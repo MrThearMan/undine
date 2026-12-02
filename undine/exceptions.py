@@ -305,6 +305,19 @@ class FunctionSignatureParsingError(UndineError):
     )
 
 
+class GraphQLChoicesEnumNameCollisionError(UndineError):
+    """
+    Error raised when a CharField-generated choices enum name collides with
+    another GraphQL enum (for example a TextChoices class) with different contents.
+    """
+
+    msg = (
+        "Cannot create GraphQL enum '{name}' from '{source_new}' because a different type "
+        "with that name already exists from '{source_existing}'. "
+        "Rename one of them, or use TextChoicesField so the field reuses the choices class enum."
+    )
+
+
 class InterfaceFieldDoesNotExistError(UndineError):
     """
     Error raised when a QueryType is trying to inherit a field from an InterfaceType,
@@ -372,6 +385,15 @@ class InvalidEntrypointMutationTypeError(UndineError):
     msg = (
         "MutationType '{ref:dotpath}' is a '{kind}' MutationType, "
         "but only 'create', 'update', 'delete', or 'custom' MutationTypes can be used in Entrypoints."
+    )
+
+
+class InvalidGraphQLEnumChoiceKeyError(UndineError):
+    """Error raised when a choice key is not a valid GraphQL enum value name."""
+
+    msg = (
+        "Choice key '{key}' from '{source}' is not a valid GraphQL enum value name. "
+        "Names must match /[_A-Za-z][_0-9A-Za-z]*/ and cannot be 'true', 'false', or 'null'."
     )
 
 

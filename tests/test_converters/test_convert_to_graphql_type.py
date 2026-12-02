@@ -85,7 +85,12 @@ from undine import (
 )
 from undine.converters import convert_to_graphql_type
 from undine.dataclasses import LazyGenericForeignKey, LazyLambda, LazyRelation, LookupRef, MaybeManyOrNonNull, TypeRef
-from undine.exceptions import FunctionDispatcherError, GraphQLTypedDictAnnotatedIncorrectMetadataError
+from undine.exceptions import (
+    FunctionDispatcherError,
+    GraphQLChoicesEnumNameCollisionError,
+    GraphQLTypedDictAnnotatedIncorrectMetadataError,
+    InvalidGraphQLEnumChoiceKeyError,
+)
 from undine.pagination import OffsetPagination
 from undine.relay import Connection
 from undine.resolvers.query import TypedDictFieldResolver
@@ -108,6 +113,7 @@ from undine.scalars import (
     GraphQLUUID,
 )
 from undine.typing import DjangoExpression
+from undine.utils.graphql.type_registry import GRAPHQL_REGISTRY
 from undine.utils.model_fields import TextChoicesField
 
 
@@ -280,10 +286,27 @@ def test_convert_to_graphql_type__str_enum() -> None:
     assert isinstance(result, GraphQLEnumType)
     assert result.name == "MyStrEnum"
     assert result.values == {
-        "foo": GraphQLEnumValue(value=MyStrEnum.FOO),
-        "bar": GraphQLEnumValue(value=MyStrEnum.BAR),
+        "foo": GraphQLEnumValue(value=MyStrEnum.FOO, description="FOO"),
+        "bar": GraphQLEnumValue(value=MyStrEnum.BAR, description="BAR"),
     }
     assert result.description == "Description."
+
+
+class MyStrEnumMatchingName(StrEnum):
+    """Description."""
+
+    FOO = "FOO"
+    BAR = "BAR"
+
+
+def test_convert_to_graphql_type__str_enum__name_equals_value() -> None:
+    result = convert_to_graphql_type(MyStrEnumMatchingName)
+
+    assert isinstance(result, GraphQLEnumType)
+    assert result.values == {
+        "FOO": GraphQLEnumValue(value=MyStrEnumMatchingName.FOO),
+        "BAR": GraphQLEnumValue(value=MyStrEnumMatchingName.BAR),
+    }
 
 
 class MyIntEnum(IntEnum):
@@ -326,6 +349,23 @@ def test_convert_to_graphql_type__text_choices() -> None:
     assert result.parse_value("foo") == MyTextChoices.FOO
     assert result.serialize(MyTextChoices.FOO) == "foo"
     assert result.serialize("foo") == "foo"
+
+
+class MyTextChoicesLabelEqualsValue(TextChoices):
+    """Description."""
+
+    FOO = "foo", "foo"
+    BAR = "bar", "bar"
+
+
+def test_convert_to_graphql_type__text_choices__label_equals_value() -> None:
+    result = convert_to_graphql_type(MyTextChoicesLabelEqualsValue)
+
+    assert isinstance(result, GraphQLEnumType)
+    assert result.values == {
+        "foo": GraphQLEnumValue(value=MyTextChoicesLabelEqualsValue.FOO, description="foo"),
+        "bar": GraphQLEnumValue(value=MyTextChoicesLabelEqualsValue.BAR, description="bar"),
+    }
 
 
 class MyIntChoices(IntegerChoices):
@@ -722,6 +762,170 @@ def test_convert_to_graphql_type__text_choices_field__help_text() -> None:
     result = convert_to_graphql_type(input_type)
 
     assert result.description == "Roles"
+
+
+class GroupedMediaChoicesModel(Model):
+    MEDIA_CHOICES = [
+        ("Audio", [("vinyl", "Vinyl"), ("cd", "CD")]),
+        ("Video", [("vhs", "VHS Tape"), ("dvd", "DVD")]),
+        ("unknown", "Unknown"),
+    ]
+    media = CharField(max_length=10, choices=MEDIA_CHOICES)
+
+    class Meta:
+        managed = False
+        app_label = __name__
+
+
+def test_convert_to_graphql_type__char_field__grouped_choices() -> None:
+    input_type = GroupedMediaChoicesModel._meta.get_field("media")
+    result = convert_to_graphql_type(input_type)
+
+    assert isinstance(result, GraphQLEnumType)
+    assert result.name == "GroupedMediaChoicesModelMediaChoices"
+    assert result.values == {
+        "vinyl": GraphQLEnumValue(value="vinyl", description="Vinyl"),
+        "cd": GraphQLEnumValue(value="cd", description="CD"),
+        "vhs": GraphQLEnumValue(value="vhs", description="VHS Tape"),
+        "dvd": GraphQLEnumValue(value="dvd", description="DVD"),
+        "unknown": GraphQLEnumValue(value="unknown", description="Unknown"),
+    }
+    assert result.serialize("vinyl") == "vinyl"
+    assert result.parse_value("vinyl") == "vinyl"
+
+
+class DictMediaChoicesModel(Model):
+    media = CharField(
+        max_length=10,
+        choices={"Audio": {"vinyl": "Vinyl", "cd": "CD"}, "unknown": "Unknown"},
+    )
+
+    class Meta:
+        managed = False
+        app_label = __name__
+
+
+def test_convert_to_graphql_type__char_field__grouped_dict_choices() -> None:
+    input_type = DictMediaChoicesModel._meta.get_field("media")
+    result = convert_to_graphql_type(input_type)
+
+    assert isinstance(result, GraphQLEnumType)
+    assert result.values == {
+        "vinyl": GraphQLEnumValue(value="vinyl", description="Vinyl"),
+        "cd": GraphQLEnumValue(value="cd", description="CD"),
+        "unknown": GraphQLEnumValue(value="unknown", description="Unknown"),
+    }
+
+
+class InvalidChoiceKeyModel(Model):
+    media = CharField(max_length=10, choices=[("x-y", "X Y"), ("ok", "OK")])
+
+    class Meta:
+        managed = False
+        app_label = __name__
+
+
+def test_convert_to_graphql_type__char_field__invalid_choice_key() -> None:
+    input_type = InvalidChoiceKeyModel._meta.get_field("media")
+    msg = (
+        "Choice key 'x-y' from 'InvalidChoiceKeyModel.media' is not a valid GraphQL enum value name. "
+        "Names must match /[_A-Za-z][_0-9A-Za-z]*/ and cannot be 'true', 'false', or 'null'."
+    )
+    with pytest.raises(InvalidGraphQLEnumChoiceKeyError, match=exact(msg)):
+        convert_to_graphql_type(input_type)
+
+
+class DigitChoiceKeyModel(Model):
+    media = CharField(max_length=10, choices=[("1", "One")])
+
+    class Meta:
+        managed = False
+        app_label = __name__
+
+
+def test_convert_to_graphql_type__char_field__choice_key_starts_with_digit() -> None:
+    input_type = DigitChoiceKeyModel._meta.get_field("media")
+    msg = (
+        "Choice key '1' from 'DigitChoiceKeyModel.media' is not a valid GraphQL enum value name. "
+        "Names must match /[_A-Za-z][_0-9A-Za-z]*/ and cannot be 'true', 'false', or 'null'."
+    )
+    with pytest.raises(InvalidGraphQLEnumChoiceKeyError, match=exact(msg)):
+        convert_to_graphql_type(input_type)
+
+
+class EnumNameCollisionModelTypeChoices(TextChoices):
+    """Named like a CharField-generated enum."""
+
+    TODO = "todo", "Todo"
+    DONE = "done", "Done"
+
+
+class EnumNameCollisionModel(Model):
+    type = CharField(max_length=10, choices=[("a", "A"), ("b", "B")], help_text="Task type.")
+
+    class Meta:
+        managed = False
+        app_label = __name__
+
+
+def test_convert_to_graphql_type__char_field__name_collision_with_text_choices() -> None:
+    convert_to_graphql_type(EnumNameCollisionModelTypeChoices)
+    field = EnumNameCollisionModel._meta.get_field("type")
+    msg = (
+        "Cannot create GraphQL enum 'EnumNameCollisionModelTypeChoices' from "
+        "'EnumNameCollisionModel.type' because a different type with that name already exists from "
+        "'EnumNameCollisionModelTypeChoices (Named like a CharField-generated enum.)'. "
+        "Rename one of them, or use TextChoicesField so the field reuses the choices class enum."
+    )
+    with pytest.raises(GraphQLChoicesEnumNameCollisionError, match=exact(msg)):
+        convert_to_graphql_type(field)
+
+
+class NoDescriptionCollisionModelTypeChoices(TextChoices):
+    TODO = "todo", "Todo"
+    DONE = "done", "Done"
+
+
+class NoDescriptionCollisionModel(Model):
+    type = CharField(max_length=10, choices=[("a", "A"), ("b", "B")])
+
+    class Meta:
+        managed = False
+        app_label = __name__
+
+
+def test_convert_to_graphql_type__char_field__name_collision_without_description() -> None:
+    convert_to_graphql_type(NoDescriptionCollisionModelTypeChoices)
+    field = NoDescriptionCollisionModel._meta.get_field("type")
+    msg = (
+        "Cannot create GraphQL enum 'NoDescriptionCollisionModelTypeChoices' from "
+        "'NoDescriptionCollisionModel.type' because a different type with that name already exists from "
+        "'NoDescriptionCollisionModelTypeChoices'. "
+        "Rename one of them, or use TextChoicesField so the field reuses the choices class enum."
+    )
+    with pytest.raises(GraphQLChoicesEnumNameCollisionError, match=exact(msg)):
+        convert_to_graphql_type(field)
+
+
+class NonEnumCollisionModel(Model):
+    type = CharField(max_length=10, choices=[("a", "A")])
+
+    class Meta:
+        managed = False
+        app_label = f"{__name__}_non_enum_collision"
+
+
+def test_convert_to_graphql_type__char_field__name_collision_with_non_enum() -> None:
+    GRAPHQL_REGISTRY["NonEnumCollisionModelTypeChoices"] = GraphQLString
+    field = NonEnumCollisionModel._meta.get_field("type")
+    msg = (
+        "Cannot create GraphQL enum 'NonEnumCollisionModelTypeChoices' from "
+        "'NonEnumCollisionModel.type' because a different type with that name already exists from "
+        "'<GraphQLScalarType 'String'>'. "
+        "Rename one of them, or use TextChoicesField so the field reuses the choices class enum."
+    )
+    with pytest.raises(GraphQLChoicesEnumNameCollisionError, match=exact(msg)):
+        convert_to_graphql_type(field)
 
 
 @pytest.mark.parametrize(
