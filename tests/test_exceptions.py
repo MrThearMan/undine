@@ -53,6 +53,7 @@ from undine.exceptions import (
     GraphQLCannotUseSSEForQueriesError,
     GraphQLCannotUseWebSocketsForMutationsError,
     GraphQLCannotUseWebSocketsForQueriesError,
+    GraphQLChoicesEnumNameCollisionError,
     GraphQLDataLoaderDidNotReturnSortedSequenceError,
     GraphQLDataLoaderPrimingError,
     GraphQLDataLoaderWrongNumberOfValuesReturnedError,
@@ -138,6 +139,7 @@ from undine.exceptions import (
     InterfaceTypeRequiresMultipleModelsError,
     InvalidDocstringParserError,
     InvalidEntrypointMutationTypeError,
+    InvalidGraphQLEnumChoiceKeyError,
     InvalidInputMutationTypeError,
     MismatchingModelError,
     MissingCalculationReturnTypeError,
@@ -410,6 +412,19 @@ class UndineErrorParams(NamedTuple):
                 "the signature of 'my_func' can be inspected."
             ),
         ),
+        GraphQLChoicesEnumNameCollisionError.__name__: UndineErrorParams(
+            cls=GraphQLChoicesEnumNameCollisionError,
+            args={
+                "name": "TaskTypeChoices",
+                "source_new": "Task.type",
+                "source_existing": "TaskTypeChoices (Task types.)",
+            },
+            message=(
+                "Cannot create GraphQL enum 'TaskTypeChoices' from 'Task.type' because a different type "
+                "with that name already exists from 'TaskTypeChoices (Task types.)'. "
+                "Rename one of them, or use TextChoicesField so the field reuses the choices class enum."
+            ),
+        ),
         InterfaceFieldDoesNotExistError.__name__: UndineErrorParams(
             cls=InterfaceFieldDoesNotExistError,
             args={"interface": MyClass, "field": "foo", "model": Task},
@@ -462,6 +477,14 @@ class UndineErrorParams(NamedTuple):
             message=(
                 "MutationType 'tests.test_exceptions.MyClass' is a 'related' MutationType, "
                 "but only 'create', 'update', 'delete', or 'custom' MutationTypes can be used in Entrypoints."
+            ),
+        ),
+        InvalidGraphQLEnumChoiceKeyError.__name__: UndineErrorParams(
+            cls=InvalidGraphQLEnumChoiceKeyError,
+            args={"key": "x-y", "source": "Task.media"},
+            message=(
+                "Choice key 'x-y' from 'Task.media' is not a valid GraphQL enum value name. "
+                "Names must match /[_A-Za-z][_0-9A-Za-z]*/ and cannot be 'true', 'false', or 'null'."
             ),
         ),
         InvalidInputMutationTypeError.__name__: UndineErrorParams(

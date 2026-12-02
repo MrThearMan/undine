@@ -58,6 +58,7 @@ from graphql import (
     GraphQLBoolean,
     GraphQLEnumType,
     GraphQLEnumValue,
+    GraphQLError,
     GraphQLField,
     GraphQLFloat,
     GraphQLID,
@@ -74,6 +75,7 @@ from graphql import (
     GraphQLString,
     GraphQLUnionType,
     Undefined,
+    assert_enum_value_name,
 )
 
 from undine import Calculation, Field, InterfaceField, InterfaceType, MutationType, QueryType, UnionType
@@ -89,7 +91,10 @@ from undine.dataclasses import (
 )
 from undine.exceptions import (
     FunctionDispatcherError,
+    GraphQLChoicesEnumNameCollisionError,
+    GraphQLDuplicateTypeError,
     GraphQLTypedDictAnnotatedIncorrectMetadataError,
+    InvalidGraphQLEnumChoiceKeyError,
     RegistryMissingTypeError,
 )
 from undine.federation import FederationType
@@ -121,6 +126,7 @@ from undine.settings import undine_settings
 from undine.subscriptions import QueryTypeSignalSubscription
 from undine.typing import ID, CombinableExpression, ModelField, eval_type
 from undine.utils.graphql.type_registry import (
+    GRAPHQL_REGISTRY,
     get_or_create_graphql_enum,
     get_or_create_graphql_input_object_type,
     get_or_create_graphql_object_type,
@@ -198,6 +204,7 @@ def _(_: type[uuid.UUID], **kwargs: Any) -> GraphQLInputType | GraphQLOutputType
 
 @convert_to_graphql_type.register
 def _(ref: type[Enum], **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
+    source = f"{ref.__module__}.{ref.__qualname__}"
     values: dict[str, GraphQLEnumValue] = {}
     member: Enum
     for member in ref.__members__.values():
@@ -205,30 +212,34 @@ def _(ref: type[Enum], **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
         value = str(member.value)
         values[key] = GraphQLEnumValue(value=member, description=value if value != key else None)
 
-    return get_or_create_graphql_enum(
+    return _get_or_create_choices_enum(
         name=ref.__name__,
         values=values,
         description=convert_to_description(ref),
+        source=source,
     )
 
 
 @convert_to_graphql_type.register
 def _(ref: type[StrEnum], **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
+    source = f"{ref.__module__}.{ref.__qualname__}"
     values: dict[str, GraphQLEnumValue] = {}
     member: StrEnum
     for member in ref.__members__.values():
         key = str(member.value)
-        values[key] = GraphQLEnumValue(value=member, description=key if key != member else None)
+        values[key] = GraphQLEnumValue(value=member, description=member.name if member.name != key else None)
 
-    return get_or_create_graphql_enum(
+    return _get_or_create_choices_enum(
         name=ref.__name__,
         values=values,
         description=convert_to_description(ref),
+        source=source,
     )
 
 
 @convert_to_graphql_type.register
 def _(ref: type[IntEnum], **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
+    source = f"{ref.__module__}.{ref.__qualname__}"
     values: dict[str, GraphQLEnumValue] = {}
     member: IntEnum
     for member in ref.__members__.values():
@@ -236,42 +247,45 @@ def _(ref: type[IntEnum], **kwargs: Any) -> GraphQLInputType | GraphQLOutputType
         value = str(member.value)
         values[key] = GraphQLEnumValue(value=member, description=f"Value: {value}")
 
-    return get_or_create_graphql_enum(
+    return _get_or_create_choices_enum(
         name=ref.__name__,
         values=values,
         description=convert_to_description(ref),
+        source=source,
     )
 
 
 @convert_to_graphql_type.register
 def _(ref: type[TextChoices], **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
+    source = f"{ref.__module__}.{ref.__qualname__}"
     values: dict[str, GraphQLEnumValue] = {}
     member: TextChoices
     for member in ref.__members__.values():
         key = str(member.value)
-        description = force_str(member.label)
-        values[key] = GraphQLEnumValue(value=member, description=description if description != member else None)
+        values[key] = GraphQLEnumValue(value=member, description=force_str(member.label))
 
-    return get_or_create_graphql_enum(
+    return _get_or_create_choices_enum(
         name=ref.__name__,
         values=values,
         description=convert_to_description(ref),
+        source=source,
     )
 
 
 @convert_to_graphql_type.register
 def _(ref: type[IntegerChoices], **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
+    source = f"{ref.__module__}.{ref.__qualname__}"
     values: dict[str, GraphQLEnumValue] = {}
     member: IntegerChoices
     for member in ref.__members__.values():
         key = str(member.name)
-        description = force_str(member.label)
-        values[key] = GraphQLEnumValue(value=member, description=description if description != member else None)
+        values[key] = GraphQLEnumValue(value=member, description=force_str(member.label))
 
-    return get_or_create_graphql_enum(
+    return _get_or_create_choices_enum(
         name=ref.__name__,
         values=values,
         description=convert_to_description(ref),
+        source=source,
     )
 
 
@@ -531,11 +545,17 @@ def _(ref: CharField, **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
     # This is required, since CharField doesn't know the name of the enum it is used in.
     # Use `TextChoicesField` instead to not get multiple enums in the GraphQL schema for different fields.
     name = ref.model.__name__ + to_pascal_case(ref.name) + "Choices"
+    source = f"{ref.model.__name__}.{ref.name}"
 
-    return get_or_create_graphql_enum(
+    values: dict[str, GraphQLEnumValue] = {
+        str(key): GraphQLEnumValue(value=str(key), description=force_str(label)) for key, label in ref.flatchoices
+    }
+
+    return _get_or_create_choices_enum(
         name=name,
-        values={key: str(value) for key, value in ref.choices},
+        values=values,
         description=convert_to_description(ref),
+        source=source,
     )
 
 
@@ -546,13 +566,17 @@ def _(_: TextField, **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
 
 @convert_to_graphql_type.register
 def _(ref: TextChoicesField, **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
-    return get_or_create_graphql_enum(
+    source = f"{ref.model.__name__}.{ref.name}"
+    values: dict[str, GraphQLEnumValue] = {
+        str(value.value): GraphQLEnumValue(value=value, description=force_str(value.label))
+        for value in ref.choices_enum.__members__.values()
+    }
+
+    return _get_or_create_choices_enum(
         name=ref.choices_enum.__name__,
-        values={
-            str(value.value): GraphQLEnumValue(value=value, description=str(value.label))
-            for value in ref.choices_enum.__members__.values()
-        },
+        values=values,
         description=convert_to_description(ref) or convert_to_description(ref.choices_enum),
+        source=source,
     )
 
 
@@ -997,3 +1021,43 @@ with suppress(ImportError):  # pragma: no cover
     @convert_to_graphql_type.register
     def _(_: PostgresFTS, **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
         return GraphQLString
+
+
+def _get_or_create_choices_enum(
+    *,
+    name: str,
+    values: dict[str, GraphQLEnumValue],
+    description: str | None,
+    source: str,
+) -> GraphQLEnumType:
+    for key in values:
+        _validate_enum_value_name(key, source=source)
+
+    try:
+        return get_or_create_graphql_enum(
+            name=name,
+            values=values,
+            description=description,
+        )
+    except GraphQLDuplicateTypeError:
+        existing = GRAPHQL_REGISTRY[name]
+        raise GraphQLChoicesEnumNameCollisionError(
+            name=name,
+            source_new=source,
+            source_existing=_describe_enum_source(existing),
+        ) from None
+
+
+def _validate_enum_value_name(key: str, *, source: str) -> None:
+    try:
+        assert_enum_value_name(key)
+    except GraphQLError:
+        raise InvalidGraphQLEnumChoiceKeyError(key=key, source=source) from None
+
+
+def _describe_enum_source(existing: object) -> str:
+    if isinstance(existing, GraphQLEnumType):
+        if existing.description:
+            return f"{existing.name} ({existing.description})"
+        return existing.name
+    return repr(existing)
