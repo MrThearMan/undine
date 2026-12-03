@@ -6,21 +6,21 @@ changelog:
         - "*"
       exclude:
         labels:
-          - bug
-          - maintenance
+          - fix
+          - refactor
         authors:
           - dependabot[bot]
           - pre-commit-ci[bot]
     - title: Fixes
       labels:
-        - bug
+        - fix
       exclude:
         authors:
           - dependabot[bot]
           - pre-commit-ci[bot]
     - title: Maintenance
       labels:
-        - maintenance
+        - refactor
       exclude:
         authors:
           - dependabot[bot]
