@@ -2100,7 +2100,7 @@ wheels = [
 
 [[package]]
 name = "undine"
-version = "0.5.1"
+version = "0.5.2"
 source = { editable = "." }
 default-groups = "all"
 dependencies = [
