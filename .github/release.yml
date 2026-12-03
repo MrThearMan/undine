@@ -8,13 +8,23 @@ changelog:
         labels:
           - bug
           - maintenance
-          - dependencies
+        authors:
+          - dependabot[bot]
+          - pre-commit-ci[bot]
     - title: Fixes
       labels:
         - bug
+      exclude:
+        authors:
+          - dependabot[bot]
+          - pre-commit-ci[bot]
     - title: Maintenance
       labels:
         - maintenance
+      exclude:
+        authors:
+          - dependabot[bot]
+          - pre-commit-ci[bot]
     - title: Automated
       labels:
-        - dependencies
+        - "*"
