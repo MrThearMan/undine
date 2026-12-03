@@ -1,0 +1,141 @@
+# Configuration for actions/labeler.
+# See: https://github.com/actions/labeler
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "*.md"
+
+github_actions:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/**"
+
+"area: caching":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/utils/graphql/caching.py"
+          - "undine/utils/lru_cache.py"
+          - "docs/caching.md"
+          - "docs/snippets/caching/**"
+
+"area: dataloaders":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/dataloaders.py"
+          - "tests/test_dataloaders.py"
+          - "docs/dataloaders.md"
+          - "docs/snippets/dataloaders/**"
+
+"area: errors":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/exceptions.py"
+          - "undine/utils/graphql/error_unions.py"
+          - "tests/test_exceptions.py"
+
+"area: federation":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/federation/**"
+          - "tests/test_federation/**"
+          - "docs/federation.md"
+          - "docs/snippets/federation/**"
+
+"area: filtering":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/filtering.py"
+          - "undine/resolvers/filter.py"
+          - "tests/test_filtering/**"
+          - "docs/filtering.md"
+          - "docs/snippets/filtering/**"
+
+"area: http":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/http/**"
+          - "tests/test_http/**"
+
+"area: mutations":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/mutation.py"
+          - "undine/resolvers/mutation.py"
+          - "tests/test_mutation/**"
+          - "docs/mutations.md"
+          - "docs/snippets/mutations/**"
+
+"area: observability":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/integrations/datadog.py"
+          - "undine/integrations/opentelemetry.py"
+          - "undine/integrations/sentry.py"
+          - "undine/federation/tracing.py"
+          - "tests/test_integrations/test_datadog.py"
+          - "tests/test_integrations/test_opentelemetry.py"
+          - "tests/test_integrations/test_sentry.py"
+
+"area: pagination":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/pagination.py"
+          - "undine/relay/**"
+          - "tests/test_pagination.py"
+          - "tests/test_keyset_pagination.py"
+          - "tests/test_relay.py"
+          - "docs/pagination.md"
+          - "docs/snippets/pagination/**"
+
+"area: performance":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/optimizer/**"
+          - "tests/test_optimizer/**"
+          - "docs/optimizer.md"
+          - "docs/snippets/optimizer/**"
+
+"area: persisted documents":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/persisted_documents/**"
+          - "tests/test_persisted_documents/**"
+          - "docs/persisted-documents.md"
+          - "docs/snippets/persisted_documents/**"
+
+"area: postgres":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/utils/full_text_search.py"
+          - "tests/test_utils/test_full_text_search.py"
+
+"area: schema":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/schema.py"
+          - "undine/utils/graphql/sdl_printer.py"
+          - "undine/management/commands/print_schema.py"
+          - "undine/management/commands/check_schema_changes.py"
+          - "tests/test_schema/**"
+          - "docs/schema.md"
+          - "docs/snippets/schema/**"
+
+"area: security":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/utils/graphql/validation_rules/**"
+          - "undine/resolvers/query/limits.py"
+          - "undine/converters/impl/convert_to_*_complexity.py"
+          - "docs/validation-rules.md"
+          - "docs/snippets/validation_rules/**"
+
+"area: subscriptions":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "undine/subscriptions.py"
+          - "undine/resolvers/subscription.py"
+          - "tests/test_subscriptions.py"
+          - "docs/subscriptions.md"
+          - "docs/snippets/subscriptions/**"
