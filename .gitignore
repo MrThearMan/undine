@@ -31,7 +31,6 @@
 /.vscode
 /.claude
 /pytest.ini
-/mypy.ini
 /pyrightconfig.json
 /CLAUDE.md
 
