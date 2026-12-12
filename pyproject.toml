@@ -156,6 +156,23 @@ filterwarnings = [
     'ignore:Module globals; __loader__ != __spec__\.loader:DeprecationWarning:linecache',
 ]
 
+[tool.mypy]
+plugins = [
+    "mypy_django_plugin.main",
+    "mypy_undine",
+]
+exclude = [
+    "tests/.*",
+    "docs/.*",
+]
+
+[[tool.mypy.overrides]]
+module = "debug_toolbar.*"
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "example_project.project.settings"
+
 [build-system]
 requires = ["uv_build>=0.13.9"]
 build-backend = "uv_build"

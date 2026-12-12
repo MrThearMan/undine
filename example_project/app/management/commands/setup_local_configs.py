@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 class Command(BaseCommand):
-    help = "Set up local config files (mypy.ini, pyrightconfig.json, pytest.ini)."
+    help = "Set up local config files (pyrightconfig.json, pytest.ini)."
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--claude", action="store_true", default=False, help="Create symlinks for Claude")
@@ -21,38 +21,12 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         root = Path(__file__).resolve().parents[4]
         venv = Path(sys.prefix)
-        python_exe = Path(sys.executable)
 
-        self.setup_mypy_ini(root, python_exe)
         self.setup_pyrightconfig(root, venv)
         self.setup_pytest_ini(root)
 
         if options["claude"]:
             self.setup_claude(root)
-
-    def setup_mypy_ini(self, root: Path, python_exe: Path) -> None:
-        path = root / "mypy.ini"
-        path.write_text(
-            cleandoc(
-                f"""
-                [mypy]
-                python_executable = {python_exe}
-                plugins = mypy_django_plugin.main, mypy_undine
-                exclude = (?x)(
-                    tests/.*
-                    | docs/.*
-                  )
-
-                [mypy.plugins.django-stubs]
-                django_settings_module = example_project.project.settings
-
-                [mypy-debug_toolbar.*]
-                ignore_missing_imports = True
-                """
-            )
-            + "\n"
-        )
-        self.stdout.write(f"Created {path}")
 
     def setup_pyrightconfig(self, root: Path, venv: Path) -> None:
         path = root / "pyrightconfig.json"
