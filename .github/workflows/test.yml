@@ -42,6 +42,9 @@ jobs:
       group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
 
+    env:
+      UV_PYTHON: "3.14"
+
     defaults:
       run:
         shell: bash
@@ -53,7 +56,6 @@ jobs:
           persist-credentials: false
 
       - name: "Set up python"
-        id: setup-python
         uses: actions/setup-python@v7
         with:
           python-version: "3.14"
@@ -66,7 +68,7 @@ jobs:
 
       - name: "Install dependencies"
         run: |
-          uv sync --locked --all-extras --all-groups --python "${{ steps.setup-python.outputs.python-path }}"
+          uv sync --locked --all-extras --all-groups
 
       - name: "Run mypy tests"
         run: |
@@ -82,6 +84,9 @@ jobs:
       group: ${{ github.workflow }}-mypy-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
 
+    env:
+      UV_PYTHON: "3.14"
+
     defaults:
       run:
         shell: bash
@@ -93,7 +98,6 @@ jobs:
           persist-credentials: false
 
       - name: "Set up python"
-        id: setup-python
         uses: actions/setup-python@v7
         with:
           python-version: "3.14"
@@ -106,7 +110,7 @@ jobs:
 
       - name: "Install dependencies"
         run: |
-          uv sync --locked --all-extras --all-groups --python "${{ steps.setup-python.outputs.python-path }}"
+          uv sync --locked --all-extras --all-groups
 
       - name: "Run mypy"
         run: |
