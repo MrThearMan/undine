@@ -3,7 +3,7 @@ from __future__ import annotations
 from importlib import import_module
 from pathlib import Path
 
-from django.apps import AppConfig
+from django.apps import AppConfig, apps
 from graphql import GraphQLWrappingType
 
 
@@ -46,11 +46,16 @@ class UndineConfig(AppConfig):
 
     def patch_debug_toolbar_if_installed(self) -> None:
         """Patch `django-debug-toolbar` to work with Undine if it's installed."""
+        # Importing the toolbar's middleware when it's not in `INSTALLED_APPS` raises
+        # `ImproperlyConfigured` on debug-toolbar 9.0.0+, so check this before importing.
+        if not apps.is_installed("debug_toolbar"):
+            return
+
         try:
             from undine.integrations.debug_toolbar import monkeypatch_middleware  # noqa: PLC0415
 
         # `ImportError` raised if debug-toolbar is not installed in Python environment
-        # `RuntimeError` raised if debug-toolbar is not installed in Django project
+        # `RuntimeError` raised by debug-toolbar before 9.0.0 if it's not installed in Django project
         except (ImportError, RuntimeError):
             return
 

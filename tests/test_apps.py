@@ -24,6 +24,16 @@ def test_apps__patch_debug_toolbar_if_installed__debug_toolbar_installed() -> No
     mock_patch.assert_called_once()
 
 
+def test_apps__patch_debug_toolbar_if_installed__not_in_installed_apps() -> None:
+    config = get_undine_config()
+
+    path = "undine.integrations.debug_toolbar.monkeypatch_middleware"
+    with patch.object(apps, "is_installed", return_value=False), patch(path) as mock_patch:
+        config.patch_debug_toolbar_if_installed()
+
+    mock_patch.assert_not_called()
+
+
 def test_apps__patch_debug_toolbar_if_installed__import_error() -> None:
     config = get_undine_config()
 
