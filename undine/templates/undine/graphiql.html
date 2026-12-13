@@ -25,6 +25,13 @@
     #graphiql {
       height: 100dvh;
     }
+    /* GraphiQL doesn't set 'color-scheme', so native scrollbars would ignore the selected theme */
+    [data-theme="dark"] {
+      color-scheme: dark;
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+    }
   </style>
 {% endblock %}
 
