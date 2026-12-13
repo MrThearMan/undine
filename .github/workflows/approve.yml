@@ -8,4 +8,15 @@ jobs:
     permissions:
       pull-requests: write
       contents: write
-    uses: MrThearMan/CI/.github/workflows/approve.yml@v0.6.2
+    uses: MrThearMan/CI/.github/workflows/approve.yml@v0.6.3
+
+  # Stacked pull requests can't be merged with the admin bypass, so the owner's pull requests
+  # are approved here. They are not set to auto-merge, so that stacks can be merged together.
+  approve-owner:
+    permissions:
+      pull-requests: write
+      contents: write
+    uses: MrThearMan/CI/.github/workflows/approve.yml@v0.6.3
+    with:
+      users: '["MrThearMan"]'
+      auto-merge: false
