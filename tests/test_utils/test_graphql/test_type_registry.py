@@ -54,6 +54,16 @@ def test_undine_extensions__get_or_create_graphql_enum__same() -> None:
     assert enum_1 == enum_2
 
 
+def test_undine_extensions__get_or_create_graphql_enum__string_value_is_description() -> None:
+    enum = get_or_create_graphql_enum(
+        name="foo",
+        values={"foo": "Foo description"},
+    )
+
+    assert enum.values["foo"].value == "foo"
+    assert enum.values["foo"].description == "Foo description"
+
+
 def test_undine_extensions__get_or_create_graphql_enum__different_values() -> None:
     get_or_create_graphql_enum(
         name="foo",
