@@ -671,6 +671,8 @@ def test_sentry__variables_are_left_out_of_spans_when_the_callback_opts_out(undi
     assert payloads.events[0]["request"]["data"]["variables"] == {"value": "***"}
 
 
+# sentry-sdk deprecated "send_default_pii" for "data_collection". Supporting it is in #326.
+@pytest.mark.filterwarnings("ignore:The send_default_pii option is deprecated:DeprecationWarning")
 def test_sentry__document_and_variables_are_recorded_with_pii_enabled(undine_settings) -> None:
     undine_settings.SCHEMA = build_telemetry_schema()
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
@@ -709,6 +711,8 @@ def test_sentry__issue_carries_no_query_when_the_document_does_not_parse(undine_
     assert payloads.events[0]["request"] == {"api_target": "graphql", "data": {"operationName": "Echo"}}
 
 
+# sentry-sdk deprecated "send_default_pii" for "data_collection". Supporting it is in #326.
+@pytest.mark.filterwarnings("ignore:The send_default_pii option is deprecated:DeprecationWarning")
 def test_sentry__span_document_stays_redacted_with_pii_enabled(undine_settings) -> None:
     """The span attribute is always redacted, so traces keep a bounded set of values."""
     undine_settings.SCHEMA = build_telemetry_schema()
