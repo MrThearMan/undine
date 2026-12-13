@@ -59,7 +59,7 @@ to the GraphQL endpoint in a browser.
 
 [GraphiQL]: https://github.com/graphql/graphiql
 
-GraphiQL includes the explorer and history plugins. The URL encodes the current
+GraphiQL includes the query builder, history, and collections plugins. The URL encodes the current
 document, variables, and headers, so it can be shared with others.
 
 By default, [subscriptions](subscriptions.md) use [WebSockets](subscriptions.md#websockets).

@@ -8,18 +8,18 @@
   <link rel="shortcut icon" type="image/png" href="data:image/png;base64,iVBORw0KGgo=" />
 
   <link rel="stylesheet" href="{{ graphiql_css }}" integrity="{{ graphiql_css_integrity }}" crossorigin="anonymous" />
-  <link rel="stylesheet" href="{{ explorer_css }}" integrity="{{ explorer_css_integrity }}" crossorigin="anonymous" />
 
 {% block style %}
   <style>
     body {
       margin: 0;
 
+      /* Matches the '--bg-canvas' token of GraphiQL's default 'auto' theme */
       @media (prefers-color-scheme: dark) {
-        background-color: hsl(219, 28%, 18%);
+        background-color: oklch(17.63% .014 258);
       }
       @media (prefers-color-scheme: light) {
-        background-color: hsl(0, 0%, 100%);
+        background-color: oklch(99% .005 248);
       }
     }
     #graphiql {
@@ -35,18 +35,18 @@
 {% block js %}
   <script type="module">
     /*
-    * Based on this example: https://github.com/graphql/graphiql/blob/54ed55cbb75c1dd5b38f7afa6a1a14c2b58ed0ab/examples/graphiql-cdn/index.html
+    * Based on this example: https://github.com/graphql/graphiql/blob/c095844f557934ec23e9604a19a964baf20ee7ab/examples/graphiql-cdn/index.html
     * To update, see the latest version: https://github.com/graphql/graphiql/blob/main/examples/graphiql-cdn/index.html
     * */
 
     import React from 'react';
     import ReactDOM from 'react-dom/client';
-    import { GraphiQL, HISTORY_PLUGIN } from 'graphiql';
-    import { createGraphiQLFetcher, StorageAPI } from '@graphiql/toolkit';
-    import { explorerPlugin } from '@graphiql/plugin-explorer';
+    import { GraphiQL } from 'graphiql';
+    import { createTransport, StorageAPI } from '@graphiql/toolkit';
 {% if sse_enabled %}
-    import { visit } from 'graphql';
-    import { createClient as createSSEClient } from 'graphql-sse';
+    import { createClient as createSubscriptionClient } from 'graphql-sse';
+{% else %}
+    import { createClient as createSubscriptionClient } from 'graphql-ws';
 {% endif %}
     import 'graphiql/setup-workers/esm.sh';
 
@@ -148,6 +148,24 @@
     const csrftoken = document.querySelector("[name=csrfmiddlewaretoken]").value;
     if (csrftoken) defaultHeaders['X-CSRFToken'] = csrftoken;
 
+{% if sse_enabled %}
+    const subscriptionClient = createSubscriptionClient({
+      url,
+      headers: defaultHeaders,
+      singleConnection: {{ sse_single_connection|yesno:"true,false" }},
+    });
+{% else %}
+    const subscriptionClient = createSubscriptionClient({ url: websocketUrl });
+{% endif %}
+
+    const transport = createTransport({
+      url,
+      headers: defaultHeaders,
+      subscriptionClient,
+      // Skips discovering the supported methods with an OPTIONS request, which Undine doesn't support.
+      supportedMethods: ["GET", "POST"],
+    });
+
     function App() {
       const initialGraphQLDocument = params.get("document");
       const initialVariables = parseStringRecord(params.get("variables"));
@@ -203,77 +221,8 @@
         updateHistory();
       }
 
-      const httpFetcher = createGraphiQLFetcher({ url, subscriptionUrl: websocketUrl, headers: defaultHeaders });
-
-{% if sse_enabled %}
-      const sseClient = createSSEClient({ url, headers: defaultHeaders, singleConnection: {{ sse_single_connection|yesno:"true,false" }} });
-
-      // Based on this gist: https://gist.github.com/enisdenjo/d7bc1a013433502349d2763c3d2f2b79
-      const fetcher = (graphQLParams, fetcherOpts) => {
-        let isSubscription = false;
-
-        if (fetcherOpts?.documentAST) {
-          const operationName = graphQLParams.operationName || undefined;
-          visit(fetcherOpts.documentAST, {
-            OperationDefinition(node) {
-              if (operationName === node.name?.value && node.operation === "subscription") {
-                isSubscription = true;
-              }
-            },
-          });
-        }
-
-        if (!isSubscription) {
-          return httpFetcher(graphQLParams, fetcherOpts);
-        }
-
-        const pending = [];
-        let deferred = null;
-        let throwMe = null;
-        let done = false;
-
-        const dispose = sseClient.subscribe(graphQLParams, {
-          next: (data) => {
-            pending.push(data);
-            deferred?.resolve(false);
-          },
-          error: (err) => {
-            throwMe = err;
-            deferred?.reject(throwMe);
-          },
-          complete: () => {
-            done = true;
-            deferred?.resolve(true);
-          },
-        });
-
-        return {
-          [Symbol.asyncIterator]() {
-            return this;
-          },
-          async next() {
-            if (done) return { done: true, value: undefined };
-            if (throwMe) throw throwMe;
-            if (pending.length) return { value: pending.shift() };
-            return (
-              await new Promise((resolve, reject) => (deferred = { resolve, reject }))
-            )
-              ? { done: true, value: undefined }
-              : { value: pending.shift() };
-          },
-          async return() {
-            dispose();
-            return { done: true, value: undefined };
-          },
-        };
-      }
-{% else %}
-      const fetcher = httpFetcher;
-{% endif %}
-
       return React.createElement(GraphiQL, {
-        fetcher: fetcher,
-        plugins: [HISTORY_PLUGIN, explorerPlugin()],
+        transport: transport,
         initialQuery: graphQLDocument,
         initialVariables: variables,
         initialHeaders: headers,
