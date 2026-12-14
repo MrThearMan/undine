@@ -47,7 +47,11 @@ def _(expression: Expression, **kwargs: Any) -> Expression:
     field_name: str = kwargs["field_name"]
     expression = deepcopy(expression)
 
-    expressions = [extend_expression(expr, field_name=field_name) for expr in expression.get_source_expressions()]
+    # Django keeps a slot for optional expressions, such as an aggregate's filter.
+    expressions = [
+        extend_expression(expr, field_name=field_name) if expr is not None else None
+        for expr in expression.get_source_expressions()
+    ]
     expression.set_source_expressions(expressions)  # type: ignore[arg-type]
     return expression
 
