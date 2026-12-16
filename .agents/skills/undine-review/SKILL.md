@@ -16,6 +16,10 @@ Code should follow the conventions as described in these docs:
 - `.agents/docs/code-style.md`
 - `.agents/docs/testing.md`
 
+When the target touches `undine/`, `mypy_undine/`, `pytest_undine/`, `pyproject.toml`
+or `.agents/skills/undine-api-review/`, also run the `undine-api-review` skill on the same target,
+and include its findings.
+
 Flag any inconsistency with the conventions, even if there is a precedent
 for ignoring the convention in the codebase. The goal is to align the codebase
 with the conventions, not to take shortcuts or follow bad practices from the past.
