@@ -83,11 +83,42 @@ Everything not listed under "Public".
 ## What counts as breaking
 
 - A removed or renamed name.
-- A changed signature: a removed or renamed parameter, a new required parameter, a changed return type.
+- A breaking signature change (see "Signature changes").
 - A changed default value of a parameter or a setting.
 - A changed schema shape (see [Schema shape](schema-shape.md)).
 - Changed wire behavior.
 - A changed error code or error message that users can match on.
+
+### Signature changes
+
+The rules depend on who calls the callable:
+
+- **Called**: users call it. Most public functions and methods.
+- **Overridden**: Undine calls it, and users supply their own version. These are the hooks that users override,
+  the methods that subclasses of replaceable classes override, and the functions that users replace through settings.
+
+| Change | Called | Overridden |
+|---|---|---|
+| New keyword-only parameter with a default | safe | breaking |
+| New positional parameter with a default, at the end | safe | breaking |
+| New positional parameter before others | breaking | breaking |
+| New required parameter | breaking | breaking |
+| Removed parameter | breaking | breaking |
+| Renamed parameter | breaking, unless positional-only | breaking |
+| Reordered positional parameters | breaking | breaking |
+| Positional-or-keyword to keyword-only | breaking | safe |
+| Positional-or-keyword to positional-only | breaking | safe |
+| Required to optional | safe | safe |
+| Changed default value | breaking | safe |
+| New `*args` or `**kwargs` | safe | safe |
+| Wider parameter type | safe | breaking |
+| Narrower parameter type | breaking | safe |
+| Narrower return type | safe | breaking |
+| Wider return type | breaking | safe |
+| New key in a class keyword `TypedDict` | safe | does not apply |
+| Removed key in a class keyword `TypedDict` | breaking | does not apply |
+
+For an overridden callable, a new parameter breaks every existing override, because Undine passes it.
 
 ## Review by level
 
