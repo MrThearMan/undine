@@ -1,64 +1,58 @@
 # Public API
 
 Undine does not use the "underscore means private" rule. Users can import almost any module.
-So the name of a module does not tell whether it is public. This doc does.
-It has two levels: **public** and **internal**. A change to public API gets a strict review.
+So the name of a module does not tell whether it is public. The contract does, and this doc gives its rules.
+There are two levels: **public** and **internal**. A change to public API gets a strict review.
 
 ## Public
 
-### Python names
+The contract, [`contract.toml`](../skills/undine-api-review/contract.toml), defines the public API.
+It is the rule that replaces the underscore convention.
+`just api-check` checks the code against the contract and its snapshots, and CI runs the same check.
 
-- `undine`: the root exports in `undine/__init__.py`.
-- `undine.federation`: the whole module.
-- `undine.relay`: the exports in `undine/relay/__init__.py`.
-- `undine.pagination`: the exports in `__all__`.
-- `undine.subscriptions`: the exports in `__all__`.
-- `undine.scalars`: `ScalarType`, every custom scalar type (`GraphQLAny` to `GraphQLUUID`),
-  and every scalar entity (`datetime_scalar`, `uuid_scalar` and the others in `undine/scalars/*.py`).
-  The graphql-core built-ins that `undine/scalars/__init__.py` re-exports belong to graphql-core.
-- `undine.exceptions`: `GraphQLPermissionError`, `GraphQLValidationError`, `EmptyFilterResult`, `GraphQLErrorGroup`.
-- `undine.hooks`: `LifecycleHook`, `LifecycleHookContext`, `HookPriority`.
-  For `LifecycleHook`, the methods that subclasses override are part of the contract.
-- `undine.optimizer.OptimizationData` and `undine.optimizer.optimize_sync`.
-- `undine.typing`: `DjangoRequestProtocol`, `DjangoExpression`, `Lambda`, and the values of `UndineErrorCodes`.
-- `undine.converters.convert_to_graphql_type` and its `.register` extension point.
-- `undine.integrations.channels`: `get_websocket_enabled_app`, `get_sse_enabled_app`, `get_websocket_and_sse_enabled_app`.
+### Public scope
 
-### Hooks that users override
+The public scope is where public and internal names mix:
 
-- Dunder methods: `__permissions__`, `__is_visible__`, `__validate__`, `__mutate__`, `__bulk_mutate__`,
-  `__filter_queryset__`, `__after__`, `__optimize__`, `__resolve_reference__`, `__get_queryset__`,
-  and on `MutationType` also `__query_type__` and `__output_type__`.
-- Decorators on members: `.permissions`, `.visible`, `.resolve`, `.validate`, `.aliases`, `.optimize`,
-  `.register`, `.mark`, `.serialize`, `.parse`, `.convert`.
-- The other dunder methods are internal. They wire classes together:
-  `__connect__`, `__connected__`, `__build__`, `__add_to_query_type__`, `__add_to_interface_type__`,
-  `__add_to_union_type__`, `__input_type__`, `__input_fields__`, `__output_fields__`,
-  `__output_type__` (except on `MutationType`), `__convert_input__`, `__enum_type__`, `__enum_values__`,
-  `__directive__`, `__interface__`, `__concrete_implementations__`, `__register_as_implementation__`,
-  `__union_type__`, `__resolve_type__`.
+- The root exports of `undine`.
+- The names in the `__all__` of every module in `[modules]`, the modules that have a public name.
+- The members of every public class, including the members of its metaclass and its Undine base classes.
+
+The contract lists every name and member in the public scope as public or internal, and the check fails on an unlisted one.
+Everything outside the public scope is internal, and the contract does not list it.
+
+### What is public
+
+Use these rules when you put a new name in the contract:
+
+- Names that the docs import or show, and the members that the docs use.
+- Hooks that users override. Dunder methods that users override, such as `__permissions__`, are public.
+  Dunder methods that wire classes together, such as `__connect__`, are internal.
+- Decorators on members, such as `.permissions` and `.resolve`.
+- Constructor arguments, including class keyword arguments and directive arguments.
+- Callables that settings point at by default, the base classes and protocols that replacements implement,
+  and the documented alternatives such as `never_mask_error`.
+- The `pytest_undine` fixtures and the client API they return. The `mypy_undine` plugin is public only by the name
+  that users enable. Its internals can change freely.
+
+Put a public callable under `[overridden]` when Undine calls it and users supply their own version:
+a hook, an override point of a replaceable class, or a function that users replace through settings.
+The signature rules depend on it (see "Signature changes").
+
+### Contract of import-string defaults
+
+For a callable that a setting points at by default, the import path is part of the contract,
+because a user setting can point at it. The rest of the contract depends on the target:
+
+- Classes that users subclass: the methods that Undine calls and that subclasses override.
+- Functions that users replace: the signature and the meaning of the return value.
+- No-op functions: the signature. For `default_permission_callback`, "raise `GraphQLError` to deny" is part of it.
+- `example_schema`: an example only, no contract.
 
 ### Generated schema
 
 The shape of the schema that Undine generates. [Schema shape](schema-shape.md) lists what decides it,
 the code that looks internal but changes it, and how to check a change.
-
-### Settings
-
-Every setting in `undine/settings.py`, reviewed by its kind. See "Review settings" below.
-
-The defaults that are import strings to Undine code are public too. The import path is part of the contract,
-because a user setting can point at it. The rest of the contract depends on the target:
-
-- Classes that users subclass (`UndineExecutor`, `QueryOptimizer`, `SDLPrinter`, `RSTDocstringParser`,
-  `InMemorySubscriptionBroker`): the methods that Undine calls and that subclasses override.
-- Functions that users replace (`should_mask_error`, `redacted_variables` and the like): the signature and the meaning of the return value.
-- No-op functions (`no_op_span_callback`, `pong_hook`, `default_permission_callback`): the signature.
-  For `default_permission_callback`, "raise `GraphQLError` to deny" is part of it.
-- `example_schema`: an example only, no contract.
-
-The documented alternatives (`never_mask_error`, `report_all_errors`, `no_traced_variables`,
-`never_skip_field_spans`, `PlainDocstringParser`) are public by import path and signature.
 
 ### Wire behavior
 
@@ -68,17 +62,14 @@ The documented alternatives (`never_mask_error`, `report_all_errors`, `no_traced
   Judge a change against the standard, not against the old behavior.
   A change toward the standard is correct, even when it breaks. A change away from it is `must fix`.
 
-### Tooling
+### Other public surfaces
 
-- `mypy_undine`: the plugin name that users enable, and the types that users see. The internals can change freely.
-- `pytest_undine`: the fixtures `graphql`, `graphql_async` and `undine_settings`, and the client API they return.
-  The internals can change freely.
-- Management commands: `print_schema`, `check_schema_changes`, `generate_mutation_input_types`, their names and flags.
+- Management commands: their names and flags.
 - The persisted documents model and its migrations.
 
 ## Internal
 
-Everything not listed under "Public".
+Everything that is not public.
 
 ## What counts as breaking
 
@@ -129,53 +120,18 @@ For an overridden callable, a new parameter breaks every existing override, beca
 
 ## Review settings
 
-Rate a changed default by the kind of the setting.
-
-- **Strict kinds.** A changed default is `must fix`. It changes behavior silently or weakens security.
-  - Schema shape: `AUTOGENERATION`, `CAMEL_CASE_SCHEMA_FIELDS`, `DOCSTRING_PARSER`, `ENABLE_CLASS_ATTRIBUTE_DOCSTRINGS`,
-    `MUTATION_INPUT_DATA_KEY`, `QUERY_TYPE_FILTER_INPUT_KEY`, `QUERY_TYPE_ORDER_INPUT_KEY`, `TOTAL_COUNT_PARAM_NAME`,
-    `MODELTRANSLATION_INCLUDE_TRANSLATABLE`, `MODELTRANSLATION_INCLUDE_TRANSLATIONS`,
-    `EXPERIMENTAL_DISABLE_ERROR_PROPAGATION`, `FEDERATION_VERSION`, `RESOLVER_ROOT_PARAM_NAME`.
-  - Result semantics: `MUTATION_FULL_CLEAN`, `EMPTY_VALUES`, `PAGINATION_PAGE_SIZE`, `LIST_ENTRYPOINT_LIMIT`, `ROOT_VALUE`.
-  - Security limits, in both directions: `MAX_*`, `MUTATION_INSTANCE_LIMIT`, `EXECUTION_TIMEOUT_SECONDS`.
-  - Attack surface toggles: `ALLOW_INTROSPECTION_QUERIES`, `ALLOW_DID_YOU_MEAN_SUGGESTIONS`, `GRAPHIQL_ENABLED`,
-    `FILE_UPLOAD_ENABLED`, `AUTOMATIC_PERSISTED_QUERIES`, `PERSISTED_DOCUMENTS_ONLY`, `ALLOW_MUTATIONS_WITH_*`.
-  - Error output: `INCLUDE_ERROR_TRACEBACK`, `NO_ERROR_LOCATION`, `ERROR_MASKING_PREDICATE`.
-  - Routing and deployment: `GRAPHQL_PATH`, `GRAPHQL_VIEW_NAME`, `WEBSOCKET_PATH`, `PERSISTED_DOCUMENTS_PATH`,
-    `PERSISTED_DOCUMENTS_VIEW_NAME`, `ASYNC`, `SCHEMA`, `REQUEST_CACHE_ALIAS`, `VISIBILITY_CACHE_ALIAS`.
-  - Integration hooks: `ADDITIONAL_LIFECYCLE_HOOKS`, `ADDITIONAL_VALIDATION_RULES`, `PERSISTED_DOCUMENTS_PERMISSION_CALLBACK`,
-    `WEBSOCKET_CONNECTION_INIT_HOOK`, `WEBSOCKET_PING_HOOK`, `WEBSOCKET_PONG_HOOK`.
-- **Mixed kinds.** Only part of each kind is strict. The rest is a `nit`.
-  - Wire protocol: names and toggles are strict (`ALLOW_QUERIES_WITH_*`, `EXPERIMENTAL_INCREMENTAL_DELIVERY`,
-    `EXPERIMENTAL_FRAGMENT_ARGUMENTS`, `SSE_TOKEN_*`, `USE_SSE_DISTINCT_CONNECTIONS_FOR_HTTP_1`,
-    `INCREMENTAL_DELIVERY_EARLY_EXECUTION`). Intervals and timeouts are a `nit`
-    (`SSE_KEEP_ALIVE_INTERVAL`, `SSE_OPERATION_STREAM_OPEN_TIMEOUT`, `MULTIPART_MIXED_HEARTBEAT_INTERVAL`,
-    `INCREMENTAL_DELIVERY_HEARTBEAT_INTERVAL`, `WEBSOCKET_CONNECTION_INIT_TIMEOUT_SECONDS`).
-  - Caching: turning a cache on or changing a predicate or extra context is strict
-    (`ENTRYPOINT_DEFAULT_CACHE_TIME`, `REQUEST_CACHE_READ_PREDICATE`, `REQUEST_CACHE_WRITE_PREDICATE`,
-    `REQUEST_CACHE_EXTRA_CONTEXT`, `VISIBILITY_CACHE_EXTRA_CONTEXT`). A prefix or timeout is a `nit`
-    (`REQUEST_CACHE_PREFIX`, `VISIBILITY_CACHE_PREFIX`, `VISIBILITY_CACHE_TIMEOUT`).
-  - Replaceable classes (`EXECUTOR_CLASS`, `OPTIMIZER_CLASS`, `SDL_PRINTER`, `SUBSCRIPTION_BROKER_CLASS`):
-    strict when observable behavior changes.
-  - Observability: the variables callbacks (`*_VARIABLES_CALLBACK`), `DATADOG_SERVICE_NAME` and
-    `SENTRY_REPORT_ERROR_PREDICATE` are strict, because they can leak personal data or break alerts.
-    Span callbacks (`*_SPAN_CALLBACK`) and skip predicates (`*_SKIP_FIELD_SPANS_PREDICATE`) are a `nit`.
-  - `ERROR_MASKING_MESSAGE`: a `nit`.
-- **Light kinds.** A changed default is a `nit`.
-  - Performance: `PARSE_CACHE_MAX_SIZE`, `VALIDATION_CACHE_MAX_SIZE`, `DISABLE_ONLY_FIELDS_OPTIMIZATION`.
-  - Developer tooling: `TESTING_CLIENT_*`, `GRAPHIQL_SSE_*`, `MUTATION_INPUT_DATA_TYPES_MODULE`.
-  - Extension keys (`*_EXTENSIONS_KEY`). Users read them through `undine_settings`, so a removal is still `must fix`.
-  - Internal name keys get no finding: `PAGINATION_*_KEY`, `PREFETCH_HACK_CACHE_KEY`, `PG_TEXT_SEARCH_PREFIX`,
-    `VISIBILITY_MEMO_ATTRIBUTE`, `SSE_STREAM_SESSION_PREFIX`.
+Every setting is public. Each one has a kind in `[settings]` of the contract,
+and `[kinds]` gives the rule for a changed default of each kind.
 
 Renames and removals:
 
 - A rename with an entry in `REMOVED_SETTINGS` that maps the old name to the new one gets no finding.
   The user gets an error at startup that names the new setting.
 - A rename that changes what the setting holds is a removal plus a new setting.
-- A removal is `must fix`, except for performance, developer tooling and internal name keys.
+- A removal is `must fix`, except for the kinds `performance`, `tooling` and `internal-key`.
 - A rename or removal without a `REMOVED_SETTINGS` entry is `must fix`.
 
-## Keeping this doc current
+## Keeping the contract current
 
-A new public name, hook, setting or command gets its place in this doc in the same pull request.
+A new name or member in the public scope, and a new setting, gets its entry in the contract in the same pull request.
+Run `just api` after the change, and commit the snapshots with it.
