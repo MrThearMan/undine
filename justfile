@@ -2,6 +2,14 @@
 help:
     @just -l
 
+# Write the public API snapshots from the contract
+api:
+    @uv run python manage.py public_api
+
+# Check the code against the public API snapshots
+api-check:
+    @uv run python manage.py public_api --check
+
 # Start the development server in async mode
 async port="8000":
     @uv run python async.py --port {{port}}
