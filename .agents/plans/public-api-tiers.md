@@ -78,3 +78,21 @@ The API is more than Python imports. These also reach users:
 
 - The user has accepted the tier table.
 - Every name exported by `undine/__init__.py` and every module under `undine/` has a tier.
+
+## Corrections after implementation
+
+Added during implementation. The original steps above are unchanged.
+
+- **No GitHub data.** No public code on GitHub uses Undine. Every hit for "from undine" outside the
+  undine repository is a different project with the same name. So the doc uses only the docs data.
+- **Two levels, not three.** The plan gave tier 1 and tier 2 the same review rule, so tier 2 did nothing
+  for the reviewer. The user chose two levels: public and internal.
+- **Settings have kinds.** A changed default does not matter the same for every setting. The doc rates
+  settings by the kind of their effect. A rename with a `REMOVED_SETTINGS` entry gets no finding,
+  because the user sees a startup error that names the new setting.
+- **Schema shape is its own doc.** What decides the generated schema is large enough for a separate review.
+  It is in `.agents/docs/schema-shape.md`, and `public-api.md` links to it.
+- **More public surfaces.** The plan missed `mypy_undine`, `pytest_undine`, the management commands,
+  the persisted documents model, and the transport standards. Undine follows GraphQL over HTTP,
+  WebSocket and SSE, so a change is judged against the standard, not against the old behavior.
+- **No `RENAMED_SETTINGS`.** `library-settings.md` named a dict that does not exist. Renames go to `REMOVED_SETTINGS`.
