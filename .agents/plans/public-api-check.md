@@ -11,6 +11,8 @@ The design has three parts:
 - **Snapshots**: generated files that record the current shape of everything the contract lists.
   A command writes them, and CI fails when the code no longer matches them.
   A breaking change shows as a diff in a snapshot file, inside the pull request.
+  The command also classifies each signature change as safe, breaking or review,
+  with the rules in "Signature changes" in `.agents/docs/public-api.md`.
 - A **skill** that reads the snapshot diff, rates each change with `.agents/docs/public-api.md`,
   and checks that each break is justified and that the contract is complete.
 
@@ -77,6 +79,11 @@ internal = ["undine.hooks.ExecutionLifecycleHookManager", ...]
 public = ["undine.QueryType.__permissions__", "undine.Field.resolve", ...]
 internal = ["undine.QueryType.__connect__", ...]
 
+[overridden]
+# Public names and members that Undine calls and users supply their own version of.
+# Every entry is also in names.public or members.public. Everything else that is public is called.
+public = ["undine.QueryType.__permissions__", "undine.gql.errors.should_mask_error", ...]
+
 [settings]
 # Every setting is public, so every setting has a kind.
 CAMEL_CASE_SCHEMA_FIELDS = "schema-shape"
@@ -93,10 +100,28 @@ Each kind is one short slug.
 - Classes with a metaclass: the class keyword arguments, expanded from the `Unpack[...]` TypedDict
   into one line per key with its type.
 - `TypedDict` and `Enum` classes: their keys or members and values. This covers `UndineErrorCodes`.
-- Signatures: parameter names, kinds, annotation text and default `repr`.
+- Signatures: written as Python parameter syntax, for example
+  `undine.Field.resolve(self, func: GraphQLFieldResolver | None = None, /) -> GraphQLFieldResolver`,
+  so that the check can parse an old line back with `ast`. Annotations are the source text.
   Memory addresses in a `repr` (`at 0x...`) are replaced with a fixed text, so that sentinel defaults are stable.
 - Settings: `NAME = repr(default)  [kind]`.
 - Commands: the command name, then one line per flag with its `dest`, `nargs`, `const` and `default`, from `create_parser`.
+
+## Signature classification
+
+`--check` compares each changed signature in the old snapshot with the current code, parameter by parameter.
+It uses the "Called" or "Overridden" column of the table in `.agents/docs/public-api.md`,
+by whether the contract lists the callable under `[overridden]`. Each change gets one of three results:
+
+- **breaking**: a row that says breaking.
+- **safe**: a row that says safe.
+- **review**: a changed annotation. Wider or narrower needs type knowledge, so the skill decides.
+
+When one signature has several changes, the worst result wins. Class keyword arguments use the `TypedDict` rows.
+A removed name or member is breaking. A new name or member is safe.
+
+`--check` prints the result next to each diff line. The result does not change the exit code:
+any difference fails the check, so that the snapshots stay current.
 
 ## The work
 
@@ -104,15 +129,20 @@ Each kind is one short slug.
    - Write a throwaway script that lists the candidates: the root exports, the `__all__` of every module that
      `.agents/docs/public-api.md` names, every member of every candidate class, and every setting.
    - Classify them with the rules in `.agents/docs/public-api.md`. Use the settings kinds from its "Review settings" section.
+   - Include the classes and functions that settings point at by default, and the base classes and protocols
+     that replacements implement (`SubscriptionBroker`, `DocstringParserProtocol`), as public names.
+   - Put the user hooks, the override points of the replaceable classes, and the functions that users replace
+     through settings under `[overridden]`.
    - Show the user the member classification per class, because it is the largest part. Move members as the user says.
    - Write `.agents/skills/undine-api-review/contract.toml`.
 2. **Write the `public_api` command** in `example_project/app/management/commands/public_api.py`.
    - `python manage.py public_api` writes every snapshot.
    - `python manage.py public_api --check` compares the code with the snapshots and exits non-zero on any difference.
-     It prints a unified diff per file.
+     It prints a unified diff per file, with the result from "Signature classification" on each signature change.
 3. **Add contract errors** to `--check`. Each one fails the check and names the item:
    - A name or member in the public scope that the contract lists as neither public nor internal.
    - A name in both lists.
+   - An `[overridden]` entry that is not also public.
    - A setting with no kind, or with a kind that is not one of the known slugs.
    - A contract entry that does not resolve to an object, unless the snapshot diff already shows its removal.
 4. **Write the snapshots** with the command and commit them.
@@ -125,8 +155,9 @@ Each kind is one short slug.
 8. **Write the skill** `.agents/skills/undine-api-review/SKILL.md`. Read `writing-for-agents` first. Its steps:
    1. Run `just api-check`. A contract error is a `must fix` finding.
    2. Take the snapshot diff against the merge base.
-   3. Rate each changed line with `.agents/docs/public-api.md`: the level of the name, "What counts as breaking",
-      and the setting kind.
+   3. Rate each changed line with `.agents/docs/public-api.md`. A breaking signature change is `must fix`,
+      and a safe one gets no finding. Decide each review result with the type rows of "Signature changes".
+      Rate other lines by "What counts as breaking" and the setting kind.
    4. For each `must fix` break, find the justification in the linked issue or the pull request description
       (`gh pr view`). With no pull request, ask the user. A break without a justification stays `must fix`.
    5. Check each name that the change adds to the contract. A new public name needs a reason to be public,
@@ -148,4 +179,8 @@ Each kind is one short slug.
   a removed public name, a removed parameter, a changed default, a changed setting default,
   a new setting without a kind, a removed member of a public class, a changed class keyword argument,
   a new unlisted member on a public class, and a new unlisted name in the `__all__` of a public module.
+- The check prints the right result for each of these test edits:
+  a new keyword-only parameter with a default on a called method (safe),
+  the same on an overridden hook (breaking), a parameter moved to keyword-only on a called method (breaking),
+  a required parameter made optional (safe), and a changed annotation (review).
 - The CI job runs on a pull request.
