@@ -184,3 +184,24 @@ any difference fails the check, so that the snapshots stay current.
   the same on an overridden hook (breaking), a parameter moved to keyword-only on a called method (breaking),
   a required parameter made optional (safe), and a changed annotation (review).
 - The CI job runs on a pull request.
+
+## Corrections after implementation
+
+Added during implementation. The original steps above are unchanged.
+
+- **One line per parameter.** Signatures are not written as Python syntax for `ast`. Each callable has a header line
+  (`name -> return`) and one line per parameter (`name [index] kind parameter: annotation = default`).
+  The diff then shows the exact parameter that changed, and a `repr` such as `<object object at 0x...>`
+  does not need to parse as Python.
+- **`Unpack` in every signature.** `Field.__init__` and other constructors take `**kwargs: Unpack[FieldParams]`,
+  so the real parameters are `TypedDict` keys. The snapshot expands them into keyword-only parameters
+  in every signature, not only for class keyword arguments. `typing.get_type_hints` fails on these signatures,
+  because the `TypedDict`s are imported only under `TYPE_CHECKING`, so the command looks them up in `undine.typing`.
+- **`--base REF`.** When the author has already run `just api`, `--check` shows no difference.
+  `--check --base <merge-base>` reads the old snapshots from git, so the skill gets the classification of the whole change.
+- **`[kinds]` in the contract.** The command needs the list of setting kinds, so the contract holds each kind slug
+  with its review rule. `.agents/docs/public-api.md` points to it instead of listing settings per kind.
+- **Generated members are skipped.** Functions that a library adds to Undine classes, such as the `__init__`
+  of `typing.Protocol` and the `__replace__` of dataclasses, are not members.
+- **Python versions.** Before Python 3.14, `TypedDict` annotations are `ForwardRef` objects. The command unwraps them,
+  so the snapshots are the same on Python 3.12 to 3.15.
