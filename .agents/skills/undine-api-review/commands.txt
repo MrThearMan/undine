@@ -1,0 +1,5 @@
+check_schema_changes [command]
+check_schema_changes path default='schema.graphql' nargs='?'
+generate_mutation_input_types [command]
+print_schema [command]
+print_schema --check const='schema.graphql' default=None metavar='PATH' nargs='?'
