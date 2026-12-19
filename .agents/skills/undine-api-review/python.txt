@@ -799,9 +799,17 @@ undine.DataLoader.__init__ [5] keyword-only lock: asyncio.Lock | None = None
 undine.DataLoader.clear -> Self
 undine.DataLoader.clear [0] positional-or-keyword self
 undine.DataLoader.clear [1] positional-or-keyword key: TKey
+undine.DataLoader.clear_all -> Self
+undine.DataLoader.clear_all [0] positional-or-keyword self
+undine.DataLoader.clear_many -> Self
+undine.DataLoader.clear_many [0] positional-or-keyword self
+undine.DataLoader.clear_many [1] positional-or-keyword keys: Iterable[TKey]
 undine.DataLoader.load -> Future[TResult]
 undine.DataLoader.load [0] positional-or-keyword self
 undine.DataLoader.load [1] positional-or-keyword key: TKey
+undine.DataLoader.load_many -> Future[list[TResult | BaseException]]
+undine.DataLoader.load_many [0] positional-or-keyword self
+undine.DataLoader.load_many [1] positional-or-keyword keys: Iterable[TKey]
 undine.DataLoader.prime -> Self
 undine.DataLoader.prime [0] positional-or-keyword self
 undine.DataLoader.prime [1] positional-or-keyword key: TKey
