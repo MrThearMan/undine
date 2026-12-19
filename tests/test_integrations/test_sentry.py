@@ -2,29 +2,22 @@ from __future__ import annotations
 
 import importlib
 import sys
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from sentry_sdk.integrations.logging import LoggingIntegration
-from sentry_sdk.traces import StreamedSpan
 
 from tests.helpers import MockRequest, exact
 from tests.test_integrations.helpers import (
-    SENTRY_HTTP_TRANSACTION_NAME,
+    SENTRY_HTTP_SEGMENT_NAME,
     ExecutionStepBoomHook,
     build_telemetry_schema,
     collect_sentry_payloads,
-    collect_sentry_payloads_with_span_streaming,
-    collect_sentry_payloads_with_span_streaming_without_a_segment,
-    collect_sentry_payloads_without_a_transaction,
+    collect_sentry_payloads_without_a_segment,
     collect_sentry_payloads_without_tracing,
     get_sentry_span,
-    get_sentry_span_data,
+    get_sentry_span_attributes,
     get_sentry_span_names,
-    get_sentry_streamed_span,
-    get_sentry_streamed_span_attributes,
-    get_sentry_streamed_span_names,
-    get_sentry_transaction,
     run_telemetry_query_async,
     run_telemetry_query_sync,
     run_telemetry_subscription,
@@ -42,6 +35,13 @@ from undine.integrations.sentry import (
     report_all_errors,
 )
 
+if TYPE_CHECKING:
+    from sentry_sdk.traces import Span
+
+
+NO_GRAPHQL_DATA_COLLECTION: dict[str, Any] = {"graphql": {"document": False, "variables": False}}
+"""Sentry's `data_collection` option for an application that keeps the client's data off issues."""
+
 
 def test_sentry__records_spans_for_the_operation_steps(undine_settings) -> None:
     undine_settings.SCHEMA = build_telemetry_schema()
@@ -52,36 +52,38 @@ def test_sentry__records_spans_for_the_operation_steps(undine_settings) -> None:
 
     assert result.data == {"greeting": "hello"}
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_names(transaction) == [
-        "query Greet",
+    # The spans are streamed in the order they end, so the operation span comes after its children.
+    assert get_sentry_span_names(payloads) == [
         "graphql.parse",
         "graphql.validate",
         "graphql.execute",
+        "query Greet",
+        "Greet",
     ]
 
-    operation_span = get_sentry_span(transaction, "query Greet")
-    assert operation_span["op"] == "graphql.query"
-    assert operation_span["origin"] == "auto.graphql.undine"
-    assert get_sentry_span_data(operation_span) == {
+    operation_span = get_sentry_span(payloads, "query Greet")
+    assert get_sentry_span_attributes(operation_span) == {
+        "sentry.op": "graphql.query",
+        "sentry.origin": "auto.graphql.undine",
         "graphql.document": "query Greet {\n  greeting\n}",
         "graphql.operation.name": "Greet",
         "graphql.operation.type": "query",
     }
 
-    for step_name in ["graphql.parse", "graphql.validate"]:
-        step_span = get_sentry_span(transaction, step_name)
-        assert step_span["op"] == step_name
+    segment_span = get_sentry_span(payloads, "Greet")
+    assert operation_span["parent_span_id"] == segment_span["span_id"]
+
+    for step_name in ["graphql.parse", "graphql.validate", "graphql.execute"]:
+        step_span = get_sentry_span(payloads, step_name)
         assert step_span["parent_span_id"] == operation_span["span_id"]
-        assert get_sentry_span_data(step_span) == {}
+        assert get_sentry_span_attributes(step_span) == {
+            "sentry.op": step_name,
+            "sentry.origin": "auto.graphql.undine",
+        }
 
-    execution_span = get_sentry_span(transaction, "graphql.execute")
-    assert execution_span["op"] == "graphql.execute"
-    assert execution_span["parent_span_id"] == operation_span["span_id"]
 
-
-def test_sentry__names_the_transaction_after_the_operation(undine_settings) -> None:
-    """Without this, every GraphQL request collapses into one transaction for the HTTP route."""
+def test_sentry__names_the_segment_after_the_operation(undine_settings) -> None:
+    """Without this, every GraphQL request collapses into one trace name for the HTTP route."""
     undine_settings.SCHEMA = build_telemetry_schema()
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
 
@@ -90,10 +92,9 @@ def test_sentry__names_the_transaction_after_the_operation(undine_settings) -> N
 
     assert result.data == {"greeting": "hello"}
 
-    transaction = get_sentry_transaction(payloads)
-    assert transaction["transaction"] == "Greet"
-    assert transaction["transaction_info"] == {"source": "component"}
-    assert transaction["contexts"]["trace"]["op"] == "graphql.query"
+    segment_span = get_sentry_span(payloads, "Greet")
+    assert segment_span["is_segment"] is True
+    assert get_sentry_span_attributes(segment_span)["sentry.segment.name.source"] == "component"
 
 
 def test_sentry__mutation_operation_type(undine_settings) -> None:
@@ -105,10 +106,8 @@ def test_sentry__mutation_operation_type(undine_settings) -> None:
 
     assert result.data == {"shout": "HELLO"}
 
-    transaction = get_sentry_transaction(payloads)
-    assert transaction["transaction"] == "Shout"
-    assert transaction["contexts"]["trace"]["op"] == "graphql.mutation"
-    assert get_sentry_span(transaction, "mutation Shout")["op"] == "graphql.mutation"
+    assert get_sentry_span(payloads, "Shout")["is_segment"] is True
+    assert get_sentry_span_attributes(get_sentry_span(payloads, "mutation Shout"))["sentry.op"] == "graphql.mutation"
 
 
 async def test_sentry__subscription_operation_type(undine_settings) -> None:
@@ -120,40 +119,37 @@ async def test_sentry__subscription_operation_type(undine_settings) -> None:
 
     assert [result.data for result in results] == [{"countdown": 2}, {"countdown": 1}]
 
-    transaction = get_sentry_transaction(payloads)
-    assert transaction["transaction"] == "Countdown"
-    assert transaction["contexts"]["trace"]["op"] == "graphql.subscription"
-    assert get_sentry_span(transaction, "subscription Countdown")["op"] == "graphql.subscription"
+    assert get_sentry_span(payloads, "Countdown")["is_segment"] is True
+    operation_span = get_sentry_span(payloads, "subscription Countdown")
+    assert get_sentry_span_attributes(operation_span)["sentry.op"] == "graphql.subscription"
 
 
-async def test_sentry__subscription_starts_its_own_transaction(undine_settings) -> None:
-    """A subscription arrives on a connection that Sentry doesn't start a transaction for."""
+async def test_sentry__subscription_becomes_the_segment(undine_settings) -> None:
+    """A subscription arrives on a connection that Sentry doesn't start a segment for."""
     undine_settings.SCHEMA = build_telemetry_schema()
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
 
-    with collect_sentry_payloads_without_a_transaction() as payloads:
+    with collect_sentry_payloads_without_a_segment() as payloads:
         results = await run_telemetry_subscription("subscription Countdown { countdown }")
 
     assert [result.data for result in results] == [{"countdown": 2}, {"countdown": 1}]
 
-    transaction = get_sentry_transaction(payloads)
-    assert transaction["transaction"] == "Countdown"
-    assert transaction["transaction_info"] == {"source": "component"}
-    assert get_sentry_span_names(transaction) == [
+    assert get_sentry_span_names(payloads) == [
         "graphql.parse",
         "graphql.validate",
         "graphql.execute",
         "graphql.execute",
         "graphql.execute",
+        "Countdown",
     ]
 
-    # The operation is the transaction itself, so what other connections put on the operation span
-    # is in the trace context instead.
-    trace_context = transaction["contexts"]["trace"]
-    assert trace_context["op"] == "graphql.subscription"
-    assert trace_context["origin"] == "auto.graphql.undine"
-    assert trace_context["description"] == "subscription Countdown"
-    assert get_sentry_span_data(trace_context) == {
+    segment_span = get_sentry_span(payloads, "Countdown")
+    assert segment_span["is_segment"] is True
+    assert segment_span.get("parent_span_id") is None
+    assert get_sentry_span_attributes(segment_span) == {
+        "sentry.op": "graphql.subscription",
+        "sentry.origin": "auto.graphql.undine",
+        "sentry.segment.name.source": "component",
         "graphql.document": "subscription Countdown {\n  countdown\n}",
         "graphql.operation.name": "Countdown",
         "graphql.operation.type": "subscription",
@@ -170,9 +166,9 @@ def test_sentry__operation_type_survives_a_leading_comment(undine_settings) -> N
 
     assert result.data == {"shout": "HELLO"}
 
-    transaction = get_sentry_transaction(payloads)
-    assert transaction["contexts"]["trace"]["op"] == "graphql.mutation"
-    assert get_sentry_span_data(get_sentry_span(transaction, "mutation Shout"))["graphql.operation.type"] == "mutation"
+    attributes = get_sentry_span_attributes(get_sentry_span(payloads, "mutation Shout"))
+    assert attributes["sentry.op"] == "graphql.mutation"
+    assert attributes["graphql.operation.type"] == "mutation"
 
 
 def test_sentry__operation_type_of_non_first_operation_in_a_multi_operation_document(undine_settings) -> None:
@@ -187,13 +183,13 @@ def test_sentry__operation_type_of_non_first_operation_in_a_multi_operation_docu
 
     assert result.data == {"shout": "HELLO"}
 
-    transaction = get_sentry_transaction(payloads)
-    assert transaction["transaction"] == "Second"
-    assert transaction["contexts"]["trace"]["op"] == "graphql.mutation"
-    assert get_sentry_span_data(get_sentry_span(transaction, "mutation Second"))["graphql.operation.type"] == "mutation"
+    assert get_sentry_span(payloads, "Second")["is_segment"] is True
+    attributes = get_sentry_span_attributes(get_sentry_span(payloads, "mutation Second"))
+    assert attributes["sentry.op"] == "graphql.mutation"
+    assert attributes["graphql.operation.type"] == "mutation"
 
 
-def test_sentry__anonymous_operation_keeps_the_route_transaction_name(undine_settings) -> None:
+def test_sentry__anonymous_operation_keeps_the_route_segment_name(undine_settings) -> None:
     undine_settings.SCHEMA = build_telemetry_schema()
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
 
@@ -202,9 +198,10 @@ def test_sentry__anonymous_operation_keeps_the_route_transaction_name(undine_set
 
     assert result.data == {"greeting": "hello"}
 
-    transaction = get_sentry_transaction(payloads)
-    assert transaction["transaction"] == SENTRY_HTTP_TRANSACTION_NAME
-    assert get_sentry_span_data(get_sentry_span(transaction, "query")) == {
+    assert get_sentry_span(payloads, SENTRY_HTTP_SEGMENT_NAME)["is_segment"] is True
+    assert get_sentry_span_attributes(get_sentry_span(payloads, "query")) == {
+        "sentry.op": "graphql.query",
+        "sentry.origin": "auto.graphql.undine",
         "graphql.document": "{\n  greeting\n}",
         "graphql.operation.type": "query",
     }
@@ -219,8 +216,10 @@ def test_sentry__syntax_error_leaves_the_operation_span_generic(undine_settings)
 
     assert result.errors is not None
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_data(get_sentry_span(transaction, "graphql.operation")) == {}
+    assert get_sentry_span_attributes(get_sentry_span(payloads, "graphql.operation")) == {
+        "sentry.op": "graphql.query",
+        "sentry.origin": "auto.graphql.undine",
+    }
 
 
 def test_sentry__document_without_an_operation_leaves_the_operation_span_generic(undine_settings) -> None:
@@ -232,8 +231,10 @@ def test_sentry__document_without_an_operation_leaves_the_operation_span_generic
 
     assert result.errors is not None
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_data(get_sentry_span(transaction, "graphql.operation")) == {}
+    assert get_sentry_span_attributes(get_sentry_span(payloads, "graphql.operation")) == {
+        "sentry.op": "graphql.query",
+        "sentry.origin": "auto.graphql.undine",
+    }
 
 
 async def test_sentry__async_execution_records_the_same_spans(undine_settings) -> None:
@@ -245,18 +246,17 @@ async def test_sentry__async_execution_records_the_same_spans(undine_settings) -
 
     assert result.data == {"asyncGreeting": "async hello"}
 
-    transaction = get_sentry_transaction(payloads)
-    assert transaction["transaction"] == "Greet"
-    assert get_sentry_span_names(transaction) == [
-        "query Greet",
+    assert get_sentry_span_names(payloads) == [
         "graphql.parse",
         "graphql.validate",
         "graphql.execute",
+        "query Greet",
+        "Greet",
     ]
 
-    operation_span = get_sentry_span(transaction, "query Greet")
+    operation_span = get_sentry_span(payloads, "query Greet")
     for step_name in ["graphql.parse", "graphql.validate", "graphql.execute"]:
-        assert get_sentry_span(transaction, step_name)["parent_span_id"] == operation_span["span_id"]
+        assert get_sentry_span(payloads, step_name)["parent_span_id"] == operation_span["span_id"]
 
 
 def test_sentry__unexpected_step_failure_still_finishes_the_operation_span(undine_settings) -> None:
@@ -268,12 +268,12 @@ def test_sentry__unexpected_step_failure_still_finishes_the_operation_span(undin
 
     assert [error.message for error in result.errors or []] == ["Unexpected error."]
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_names(transaction) == [
-        "query Greet",
+    assert get_sentry_span_names(payloads) == [
         "graphql.parse",
         "graphql.validate",
         "graphql.execute",
+        "query Greet",
+        "Greet",
     ]
 
 
@@ -295,13 +295,14 @@ def test_sentry__failing_resolver_is_reported_as_an_issue(undine_settings) -> No
     assert event["transaction"] == "Crash"
     assert event["request"] == {
         "api_target": "graphql",
-        "data": {"query": "query Crash {\n  crash\n}", "operationName": "Crash"},
+        "data": {"query": "query Crash { crash }", "operationName": "Crash"},
     }
 
     exception = event["exception"]["values"][-1]
     assert exception["type"] == "RuntimeError"
     assert exception["value"] == "the database is on fire"
-    assert exception["mechanism"] == {"type": "undine", "handled": False}
+    assert exception["mechanism"]["type"] == "undine"
+    assert exception["mechanism"]["handled"] is False
 
 
 def test_sentry__client_errors_are_not_reported(undine_settings) -> None:
@@ -358,108 +359,6 @@ async def test_sentry__failing_async_resolver_is_reported_as_an_issue(undine_set
     assert exception["value"] == "the async database is on fire"
 
 
-def test_sentry__span_streaming__records_spans_for_the_operation_steps(undine_settings) -> None:
-    """Sentry's span streaming mode has a span API of its own, and streams each span separately."""
-    undine_settings.SCHEMA = build_telemetry_schema()
-    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
-
-    with collect_sentry_payloads_with_span_streaming() as payloads:
-        result = run_telemetry_query_sync("query Greet { greeting }")
-
-    assert result.data == {"greeting": "hello"}
-
-    # The spans are streamed in the order they end, so the operation span comes after its children.
-    assert get_sentry_streamed_span_names(payloads) == [
-        "graphql.parse",
-        "graphql.validate",
-        "graphql.execute",
-        "query Greet",
-        "Greet",
-    ]
-
-    operation_span = get_sentry_streamed_span(payloads, "query Greet")
-    assert get_sentry_streamed_span_attributes(operation_span) == {
-        "sentry.op": "graphql.query",
-        "sentry.origin": "auto.graphql.undine",
-        "graphql.document": "query Greet {\n  greeting\n}",
-        "graphql.operation.name": "Greet",
-        "graphql.operation.type": "query",
-    }
-
-    segment_span = get_sentry_streamed_span(payloads, "Greet")
-    assert operation_span["parent_span_id"] == segment_span["span_id"]
-
-    for step_name in ["graphql.parse", "graphql.validate", "graphql.execute"]:
-        step_span = get_sentry_streamed_span(payloads, step_name)
-        assert step_span["parent_span_id"] == operation_span["span_id"]
-        assert get_sentry_streamed_span_attributes(step_span) == {
-            "sentry.op": step_name,
-            "sentry.origin": "auto.graphql.undine",
-        }
-
-
-def test_sentry__span_streaming__names_the_segment_after_the_operation(undine_settings) -> None:
-    undine_settings.SCHEMA = build_telemetry_schema()
-    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
-
-    with collect_sentry_payloads_with_span_streaming() as payloads:
-        result = run_telemetry_query_sync("query Greet { greeting }")
-
-    assert result.data == {"greeting": "hello"}
-
-    segment_span = get_sentry_streamed_span(payloads, "Greet")
-    assert segment_span["is_segment"] is True
-    assert get_sentry_streamed_span_attributes(segment_span)["sentry.segment.name.source"] == "component"
-
-
-async def test_sentry__span_streaming__subscription_becomes_the_segment(undine_settings) -> None:
-    """A subscription arrives on a connection that Sentry doesn't start a segment for."""
-    undine_settings.SCHEMA = build_telemetry_schema()
-    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
-
-    with collect_sentry_payloads_with_span_streaming_without_a_segment() as payloads:
-        results = await run_telemetry_subscription("subscription Countdown { countdown }")
-
-    assert [result.data for result in results] == [{"countdown": 2}, {"countdown": 1}]
-
-    assert get_sentry_streamed_span_names(payloads) == [
-        "graphql.parse",
-        "graphql.validate",
-        "graphql.execute",
-        "graphql.execute",
-        "graphql.execute",
-        "Countdown",
-    ]
-
-    segment_span = get_sentry_streamed_span(payloads, "Countdown")
-    assert segment_span["is_segment"] is True
-    assert segment_span.get("parent_span_id") is None
-    assert get_sentry_streamed_span_attributes(segment_span) == {
-        "sentry.op": "graphql.subscription",
-        "sentry.origin": "auto.graphql.undine",
-        "sentry.segment.name.source": "component",
-        "graphql.document": "subscription Countdown {\n  countdown\n}",
-        "graphql.operation.name": "Countdown",
-        "graphql.operation.type": "subscription",
-    }
-
-
-def test_sentry__spans_are_not_recorded_when_sentry_is_instrumented_by_opentelemetry(undine_settings) -> None:
-    """With `instrumenter="otel"`, the Sentry SDK leaves the spans to OpenTelemetry."""
-    undine_settings.SCHEMA = build_telemetry_schema()
-    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
-
-    with collect_sentry_payloads_without_a_transaction(instrumenter="otel") as payloads:
-        result = run_telemetry_query_sync("query Crash { crash }")
-
-    assert [error.message for error in result.errors or []] == ["Unexpected error."]
-    assert payloads.transactions == []
-
-    # The issues are Undine's own, so they are reported either way.
-    assert len(payloads.events) == 1
-    assert payloads.events[0]["transaction"] == "Crash"
-
-
 def test_sentry__error_is_reported_without_sentry_tracing(undine_settings) -> None:
     """An application that only uses Sentry for issues still gets the operation name on the issue."""
     undine_settings.SCHEMA = build_telemetry_schema()
@@ -469,7 +368,7 @@ def test_sentry__error_is_reported_without_sentry_tracing(undine_settings) -> No
         result = run_telemetry_query_sync("query Crash { crash }")
 
     assert [error.message for error in result.errors or []] == ["Unexpected error."]
-    assert payloads.transactions == []
+    assert payloads.spans == []
 
     assert len(payloads.events) == 1
     assert payloads.events[0]["transaction"] == "Crash"
@@ -505,48 +404,28 @@ def test_sentry__span_callback_can_add_data_to_every_span(undine_settings) -> No
 
     assert result.data == {"greeting": "hello"}
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_data(get_sentry_span(transaction, "query Greet"))["graphql.custom"] == "value"
-    assert get_sentry_span_data(get_sentry_span(transaction, "graphql.parse"))["graphql.custom"] == "value"
+    assert get_sentry_span_attributes(get_sentry_span(payloads, "query Greet"))["graphql.custom"] == "value"
+    assert get_sentry_span_attributes(get_sentry_span(payloads, "graphql.parse"))["graphql.custom"] == "value"
 
 
-def test_sentry__span_callback_can_add_data_to_a_streamed_span(undine_settings) -> None:
-    """The same callback works in either span mode, since it doesn't touch the Sentry span itself."""
-
-    def add_custom_data(span: RecordedSpan, context: LifecycleHookContext) -> None:
-        span.set_data("graphql.custom", "value")
-
-    undine_settings.SCHEMA = build_telemetry_schema()
-    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
-    undine_settings.SENTRY_SPAN_CALLBACK = add_custom_data
-
-    with collect_sentry_payloads_with_span_streaming() as payloads:
-        result = run_telemetry_query_sync("query Greet { greeting }")
-
-    assert result.data == {"greeting": "hello"}
-
-    operation_span = get_sentry_streamed_span(payloads, "query Greet")
-    assert get_sentry_streamed_span_attributes(operation_span)["graphql.custom"] == "value"
-
-
-def test_sentry__span_callback_can_reach_the_streamed_sentry_span(undine_settings) -> None:
-    """`sentry_span` is the way to the things the two span APIs don't share."""
+def test_sentry__span_callback_can_reach_the_sentry_span(undine_settings) -> None:
+    """`sentry_span` is the way to the things that `RecordedSpan` doesn't cover."""
 
     def tag_with_the_span_name(span: RecordedSpan, context: LifecycleHookContext) -> None:
-        sentry_span: StreamedSpan = span.sentry_span  # type: ignore[assignment]
+        sentry_span: Span = span.sentry_span
         sentry_span.set_attribute("graphql.custom", sentry_span.name)
 
     undine_settings.SCHEMA = build_telemetry_schema()
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
     undine_settings.SENTRY_SPAN_CALLBACK = tag_with_the_span_name
 
-    with collect_sentry_payloads_with_span_streaming() as payloads:
+    with collect_sentry_payloads() as payloads:
         result = run_telemetry_query_sync("query Greet { greeting }")
 
     assert result.data == {"greeting": "hello"}
 
-    operation_span = get_sentry_streamed_span(payloads, "query Greet")
-    assert get_sentry_streamed_span_attributes(operation_span)["graphql.custom"] == "query Greet"
+    operation_span = get_sentry_span(payloads, "query Greet")
+    assert get_sentry_span_attributes(operation_span)["graphql.custom"] == "query Greet"
 
 
 def test_sentry__span_callback_sees_the_execution_result(undine_settings) -> None:
@@ -566,24 +445,48 @@ def test_sentry__span_callback_sees_the_execution_result(undine_settings) -> Non
 
     assert [error.message for error in result.errors or []] == ["Unexpected error."]
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_data(get_sentry_span(transaction, "query Crash"))["graphql.error.count"] == 1
+    assert get_sentry_span_attributes(get_sentry_span(payloads, "query Crash"))["graphql.error.count"] == 1
 
 
 # Sensitive data
 
 
-def test_sentry__inline_literals_are_not_recorded(undine_settings) -> None:
+def test_sentry__issue_carries_the_document_and_variables_by_default(undine_settings) -> None:
+    """Sentry's `data_collection` option collects the GraphQL document and variables by default."""
     undine_settings.SCHEMA = build_telemetry_schema()
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
 
+    document = "query Echo($value: String!) { echo(value: $value) crash }"
+    variables = {"value": "alice@example.com"}
+
     with collect_sentry_payloads() as payloads:
+        result = run_telemetry_query_sync(document, variables=variables)
+
+    assert result.data == {"echo": "alice@example.com", "crash": None}
+
+    assert len(payloads.events) == 1
+    assert payloads.events[0]["request"] == {
+        "api_target": "graphql",
+        "data": {
+            "query": document,
+            "variables": variables,
+            "operationName": "Echo",
+        },
+    }
+
+
+def test_sentry__inline_literals_are_redacted_without_document_collection(undine_settings) -> None:
+    undine_settings.SCHEMA = build_telemetry_schema()
+    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
+
+    with collect_sentry_payloads(data_collection=NO_GRAPHQL_DATA_COLLECTION) as payloads:
         result = run_telemetry_query_sync('query Echo { echo(value: "alice@example.com") crash }')
 
     assert result.data == {"echo": "alice@example.com", "crash": None}
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_data(get_sentry_span(transaction, "query Echo")) == {
+    assert get_sentry_span_attributes(get_sentry_span(payloads, "query Echo")) == {
+        "sentry.op": "graphql.query",
+        "sentry.origin": "auto.graphql.undine",
         "graphql.document": 'query Echo {\n  echo(value: "***")\n  crash\n}',
         "graphql.operation.name": "Echo",
         "graphql.operation.type": "query",
@@ -596,22 +499,23 @@ def test_sentry__inline_literals_are_not_recorded(undine_settings) -> None:
     }
 
 
-def test_sentry__variable_values_are_not_recorded(undine_settings) -> None:
+def test_sentry__variable_values_are_redacted_without_variable_collection(undine_settings) -> None:
     undine_settings.SCHEMA = build_telemetry_schema()
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
 
     document = "query Echo($value: String!) { echo(value: $value) crash }"
     variables = {"value": "alice@example.com"}
 
-    with collect_sentry_payloads() as payloads:
+    with collect_sentry_payloads(data_collection=NO_GRAPHQL_DATA_COLLECTION) as payloads:
         result = run_telemetry_query_sync(document, variables=variables)
 
     assert result.data == {"echo": "alice@example.com", "crash": None}
 
     redacted_document = "query Echo($value: String!) {\n  echo(value: $value)\n  crash\n}"
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_data(get_sentry_span(transaction, "query Echo")) == {
+    assert get_sentry_span_attributes(get_sentry_span(payloads, "query Echo")) == {
+        "sentry.op": "graphql.query",
+        "sentry.origin": "auto.graphql.undine",
         "graphql.document": redacted_document,
         "graphql.operation.name": "Echo",
         "graphql.operation.type": "query",
@@ -623,6 +527,30 @@ def test_sentry__variable_values_are_not_recorded(undine_settings) -> None:
         "api_target": "graphql",
         "data": {
             "query": redacted_document,
+            "variables": {"value": "***"},
+            "operationName": "Echo",
+        },
+    }
+
+
+def test_sentry__document_and_variables_are_collected_separately(undine_settings) -> None:
+    undine_settings.SCHEMA = build_telemetry_schema()
+    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
+
+    document = "query Echo($value: String!) { echo(value: $value) crash }"
+    variables = {"value": "alice@example.com"}
+    data_collection = {"graphql": {"document": True, "variables": False}}
+
+    with collect_sentry_payloads(data_collection=data_collection) as payloads:
+        result = run_telemetry_query_sync(document, variables=variables)
+
+    assert result.data == {"echo": "alice@example.com", "crash": None}
+
+    assert len(payloads.events) == 1
+    assert payloads.events[0]["request"] == {
+        "api_target": "graphql",
+        "data": {
+            "query": document,
             "variables": {"value": "***"},
             "operationName": "Echo",
         },
@@ -645,9 +573,8 @@ def test_sentry__variable_values_are_recorded_when_the_callback_opts_in(undine_s
 
     assert result.data == {"echo": "alice@example.com"}
 
-    transaction = get_sentry_transaction(payloads)
-    operation_span = get_sentry_span(transaction, "query Echo")
-    assert get_sentry_span_data(operation_span)["graphql.variables"] == '{"value": "alice@example.com"}'
+    operation_span = get_sentry_span(payloads, "query Echo")
+    assert get_sentry_span_attributes(operation_span)["graphql.variables"] == '{"value": "alice@example.com"}'
 
 
 def test_sentry__variables_are_left_out_of_spans_when_the_callback_opts_out(undine_settings) -> None:
@@ -659,41 +586,15 @@ def test_sentry__variables_are_left_out_of_spans_when_the_callback_opts_out(undi
     document = "query Echo($value: String!) { echo(value: $value) crash }"
     variables = {"value": "alice@example.com"}
 
-    with collect_sentry_payloads() as payloads:
+    with collect_sentry_payloads(data_collection=NO_GRAPHQL_DATA_COLLECTION) as payloads:
         result = run_telemetry_query_sync(document, variables=variables)
 
     assert result.data == {"echo": "alice@example.com", "crash": None}
 
-    transaction = get_sentry_transaction(payloads)
-    assert "graphql.variables" not in get_sentry_span_data(get_sentry_span(transaction, "query Echo"))
+    assert "graphql.variables" not in get_sentry_span_attributes(get_sentry_span(payloads, "query Echo"))
 
     assert len(payloads.events) == 1
     assert payloads.events[0]["request"]["data"]["variables"] == {"value": "***"}
-
-
-# sentry-sdk deprecated "send_default_pii" for "data_collection". Supporting it is in #326.
-@pytest.mark.filterwarnings("ignore:The send_default_pii option is deprecated:DeprecationWarning")
-def test_sentry__document_and_variables_are_recorded_with_pii_enabled(undine_settings) -> None:
-    undine_settings.SCHEMA = build_telemetry_schema()
-    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
-
-    document = "query Echo($value: String!) { echo(value: $value) crash }"
-    variables = {"value": "alice@example.com"}
-
-    with collect_sentry_payloads(send_default_pii=True) as payloads:
-        result = run_telemetry_query_sync(document, variables=variables)
-
-    assert result.data == {"echo": "alice@example.com", "crash": None}
-
-    assert len(payloads.events) == 1
-    assert payloads.events[0]["request"] == {
-        "api_target": "graphql",
-        "data": {
-            "query": document,
-            "variables": variables,
-            "operationName": "Echo",
-        },
-    }
 
 
 def test_sentry__issue_carries_no_query_when_the_document_does_not_parse(undine_settings) -> None:
@@ -702,7 +603,7 @@ def test_sentry__issue_carries_no_query_when_the_document_does_not_parse(undine_
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
     undine_settings.SENTRY_REPORT_ERROR_PREDICATE = report_all_errors
 
-    with collect_sentry_payloads() as payloads:
+    with collect_sentry_payloads(data_collection=NO_GRAPHQL_DATA_COLLECTION) as payloads:
         result = run_telemetry_query_sync('query Echo { echo(value: "alice@example.com"', operation_name="Echo")
 
     assert result.data is None
@@ -711,21 +612,34 @@ def test_sentry__issue_carries_no_query_when_the_document_does_not_parse(undine_
     assert payloads.events[0]["request"] == {"api_target": "graphql", "data": {"operationName": "Echo"}}
 
 
-# sentry-sdk deprecated "send_default_pii" for "data_collection". Supporting it is in #326.
-@pytest.mark.filterwarnings("ignore:The send_default_pii option is deprecated:DeprecationWarning")
-def test_sentry__span_document_stays_redacted_with_pii_enabled(undine_settings) -> None:
+def test_sentry__issue_carries_no_request_data_for_an_anonymous_document_that_does_not_parse(
+    undine_settings,
+) -> None:
+    undine_settings.SCHEMA = build_telemetry_schema()
+    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
+    undine_settings.SENTRY_REPORT_ERROR_PREDICATE = report_all_errors
+
+    with collect_sentry_payloads(data_collection=NO_GRAPHQL_DATA_COLLECTION) as payloads:
+        result = run_telemetry_query_sync('{ echo(value: "alice@example.com"')
+
+    assert result.data is None
+
+    assert len(payloads.events) == 1
+    assert payloads.events[0]["request"] == {"api_target": "graphql"}
+
+
+def test_sentry__span_document_stays_redacted_with_document_collection(undine_settings) -> None:
     """The span attribute is always redacted, so traces keep a bounded set of values."""
     undine_settings.SCHEMA = build_telemetry_schema()
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
 
-    with collect_sentry_payloads(send_default_pii=True) as payloads:
+    with collect_sentry_payloads() as payloads:
         result = run_telemetry_query_sync('query Echo { echo(value: "alice@example.com") }')
 
     assert result.data == {"echo": "alice@example.com"}
 
-    transaction = get_sentry_transaction(payloads)
-    span_data = get_sentry_span_data(get_sentry_span(transaction, "query Echo"))
-    assert span_data["graphql.document"] == 'query Echo {\n  echo(value: "***")\n}'
+    attributes = get_sentry_span_attributes(get_sentry_span(payloads, "query Echo"))
+    assert attributes["graphql.document"] == 'query Echo {\n  echo(value: "***")\n}'
 
 
 # Field spans
@@ -740,12 +654,12 @@ def test_sentry__no_field_spans_without_the_field_hook(undine_settings) -> None:
 
     assert result.data == {"people": [{"name": "Ada"}, {"name": "Grace"}]}
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_names(transaction) == [
-        "query",
+    assert get_sentry_span_names(payloads) == [
         "graphql.parse",
         "graphql.validate",
         "graphql.execute",
+        "query",
+        SENTRY_HTTP_SEGMENT_NAME,
     ]
 
 
@@ -758,15 +672,15 @@ def test_sentry__field_hook_records_a_span_per_field(undine_settings) -> None:
 
     assert result.data == {"people": [{"name": "Ada"}, {"name": "Grace"}]}
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_names(transaction) == [
-        "query",
+    assert get_sentry_span_names(payloads) == [
         "graphql.parse",
         "graphql.validate",
-        "graphql.execute",
         "Query.people",
         "PersonType.name",
         "PersonType.name",
+        "graphql.execute",
+        "query",
+        SENTRY_HTTP_SEGMENT_NAME,
     ]
 
 
@@ -782,12 +696,12 @@ def test_sentry__field_spans_are_skipped_for_an_introspection_query(undine_setti
 
     assert result.data == {"people": [{"name": "Ada"}, {"name": "Grace"}]}
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_names(transaction) == [
-        "query IntrospectionQuery",
+    assert get_sentry_span_names(payloads) == [
         "graphql.parse",
         "graphql.validate",
         "graphql.execute",
+        "query IntrospectionQuery",
+        "IntrospectionQuery",
     ]
 
 
@@ -803,30 +717,34 @@ def test_sentry__field_spans_of_an_introspection_query_when_the_predicate_opts_i
 
     assert result.data == {"people": [{"name": "Ada"}, {"name": "Grace"}]}
 
-    transaction = get_sentry_transaction(payloads)
-    assert get_sentry_span_names(transaction) == [
-        "query IntrospectionQuery",
+    assert get_sentry_span_names(payloads) == [
         "graphql.parse",
         "graphql.validate",
-        "graphql.execute",
         "Query.people",
         "PersonType.name",
         "PersonType.name",
+        "graphql.execute",
+        "query IntrospectionQuery",
+        "IntrospectionQuery",
     ]
 
-    execution_span = get_sentry_span(transaction, "graphql.execute")
-    people_span = get_sentry_span(transaction, "Query.people")
-    assert people_span["op"] == "graphql.resolve"
+    execution_span = get_sentry_span(payloads, "graphql.execute")
+    people_span = get_sentry_span(payloads, "Query.people")
     assert people_span["parent_span_id"] == execution_span["span_id"]
-    assert get_sentry_span_data(people_span) == {
+    assert get_sentry_span_attributes(people_span) == {
+        "sentry.op": "graphql.resolve",
+        "sentry.origin": "auto.graphql.undine",
         "graphql.field.name": "people",
         "graphql.field.parent.type": "Query",
         "graphql.field.path": "Query.people",
         "graphql.path": "people",
     }
 
-    name_spans = [span for span in transaction["spans"] if span["description"] == "PersonType.name"]
-    assert {get_sentry_span_data(span)["graphql.path"] for span in name_spans} == {"people.0.name", "people.1.name"}
+    name_spans = [span for span in payloads.spans if span["name"] == "PersonType.name"]
+    assert {get_sentry_span_attributes(span)["graphql.path"] for span in name_spans} == {
+        "people.0.name",
+        "people.1.name",
+    }
 
 
 async def test_sentry__field_hook_records_async_resolvers(undine_settings) -> None:
@@ -838,9 +756,8 @@ async def test_sentry__field_hook_records_async_resolvers(undine_settings) -> No
 
     assert result.data == {"asyncGreeting": "async hello"}
 
-    transaction = get_sentry_transaction(payloads)
-    field_span = get_sentry_span(transaction, "Query.asyncGreeting")
-    assert get_sentry_span_data(field_span)["graphql.path"] == "asyncGreeting"
+    field_span = get_sentry_span(payloads, "Query.asyncGreeting")
+    assert get_sentry_span_attributes(field_span)["graphql.path"] == "asyncGreeting"
 
 
 def test_sentry__field_hook_finishes_the_span_of_a_failing_field(undine_settings) -> None:
@@ -852,9 +769,8 @@ def test_sentry__field_hook_finishes_the_span_of_a_failing_field(undine_settings
 
     assert [error.message for error in result.errors or []] == ["kaboom"]
 
-    transaction = get_sentry_transaction(payloads)
-    field_span = get_sentry_span(transaction, "Query.boom")
-    assert get_sentry_span_data(field_span)["graphql.path"] == "boom"
+    field_span = get_sentry_span(payloads, "Query.boom")
+    assert get_sentry_span_attributes(field_span)["graphql.path"] == "boom"
 
 
 async def test_sentry__field_hook_finishes_the_span_of_a_failing_async_field(undine_settings) -> None:
@@ -866,9 +782,8 @@ async def test_sentry__field_hook_finishes_the_span_of_a_failing_async_field(und
 
     assert [error.message for error in result.errors or []] == ["async kaboom"]
 
-    transaction = get_sentry_transaction(payloads)
-    field_span = get_sentry_span(transaction, "Query.asyncBoom")
-    assert get_sentry_span_data(field_span)["graphql.path"] == "asyncBoom"
+    field_span = get_sentry_span(payloads, "Query.asyncBoom")
+    assert get_sentry_span_attributes(field_span)["graphql.path"] == "asyncBoom"
 
 
 # Cost when not used

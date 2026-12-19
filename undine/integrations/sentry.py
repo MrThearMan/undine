@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import warnings
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol, Self
 
 from graphql import ExecutionResult, GraphQLError, OperationType
 
+from undine.exceptions import SentrySDK2DeprecationWarning
 from undine.hooks import HookPriority, LifecycleHook
 from undine.settings import undine_settings
 from undine.utils.graphql.redaction import redact_document, redact_variables
@@ -19,13 +21,23 @@ try:
     from sentry_sdk.consts import OP
     from sentry_sdk.integrations.logging import ignore_logger
     from sentry_sdk.traces import SegmentNameSource
-    from sentry_sdk.tracing import TransactionSource
-    from sentry_sdk.tracing_utils import has_span_streaming_enabled
     from sentry_sdk.utils import capture_internal_exceptions, event_from_exception
 
 except ImportError as import_error:  # pragma: no cover
     msg = "The Sentry lifecycle hooks require the 'sentry-sdk' package. Install it with: pip install 'undine[sentry]'"
     raise ImportError(msg) from import_error
+
+# sentry-sdk 3.x removed the transaction API, so span streaming is the only span API left there.
+try:
+    from sentry_sdk.tracing import TransactionSource  # type: ignore[import-not-found]
+    from sentry_sdk.tracing_utils import has_span_streaming_enabled  # type: ignore[attr-defined]  # pragma: no cover
+
+except ImportError:
+    SENTRY_SDK_2: bool = False
+
+else:  # pragma: no cover
+    SENTRY_SDK_2 = True
+    warnings.warn(SentrySDK2DeprecationWarning(), stacklevel=2)
 
 
 if TYPE_CHECKING:
@@ -33,8 +45,7 @@ if TYPE_CHECKING:
 
     from graphql import GraphQLFieldResolver
     from sentry_sdk._types import Event, Hint
-    from sentry_sdk.traces import StreamedSpan
-    from sentry_sdk.tracing import Span
+    from sentry_sdk.traces import Span as StreamedSpan
 
     from undine.hooks import LifecycleHookContext
     from undine.typing import GQLInfo
@@ -86,14 +97,19 @@ class RecordedSpan(Protocol):
     """
     One span recorded for a GraphQL operation.
 
-    Sentry has two span APIs, and a client can only use the one its `trace_lifecycle`
-    option selects. The hooks record through this interface so that they don't have to
-    know which one is in use. The `SENTRY_SPAN_CALLBACK` setting receives it as well.
+    sentry-sdk 2.x has two span APIs, and a client can only use the one its `trace_lifecycle`
+    option selects. sentry-sdk 3.x has only the span streaming API. The hooks record through
+    this interface so that they don't have to know which one is in use. The `SENTRY_SPAN_CALLBACK`
+    setting receives it as well.
     """
 
     @property
-    def sentry_span(self) -> Span | StreamedSpan:
-        """The Sentry span itself, for the things the two span APIs don't share."""
+    def sentry_span(self) -> StreamedSpan:
+        """
+        The Sentry span itself, for the things the two span APIs don't share.
+
+        With sentry-sdk 2.x and the transaction API, this is a `sentry_sdk.tracing.Span` instead.
+        """
 
     def start_child(self, *, op: str, name: str) -> RecordedSpan: ...
 
@@ -272,17 +288,16 @@ async def _await_field_result(result: Awaitable[Any], span: RecordedSpan, contex
 
 
 def _start_operation_span() -> RecordedSpan:
-    client = sentry_sdk.get_client()
-    if has_span_streaming_enabled(client.options):
-        return _StreamedRecordedSpan.start_operation()
-    return _TransactionRecordedSpan.start_operation()
+    if SENTRY_SDK_2 and not has_span_streaming_enabled(sentry_sdk.get_client().options):  # pragma: no cover
+        return _TransactionRecordedSpan.start_operation()
+    return _StreamedRecordedSpan.start_operation()
 
 
 @dataclasses.dataclass(kw_only=True, slots=True)
-class _TransactionRecordedSpan:
-    """Records a span with Sentry's transaction API."""
+class _TransactionRecordedSpan:  # pragma: no cover
+    """Records a span with Sentry's transaction API, which only sentry-sdk 2.x has."""
 
-    sentry_span: Span
+    sentry_span: Any
 
     @classmethod
     def start_operation(cls) -> Self:
@@ -292,7 +307,7 @@ class _TransactionRecordedSpan:
         active_span = sentry_sdk.get_current_scope().span or sentry_sdk.get_isolation_scope().span
 
         if active_span is None:
-            transaction = sentry_sdk.start_transaction(
+            transaction = sentry_sdk.start_transaction(  # type: ignore[attr-defined]
                 op=OP.GRAPHQL_QUERY,
                 name=OPERATION_SPAN_NAME,
                 origin=SENTRY_ORIGIN,
@@ -386,17 +401,25 @@ def _capture_result_errors(context: LifecycleHookContext) -> None:
     if not isinstance(result, ExecutionResult) or not result.errors:
         return
 
-    client_options = sentry_sdk.get_client().options
+    mechanism = {"type": SENTRY_MECHANISM_TYPE, "handled": False}
 
     for error in result.errors:
         if not undine_settings.SENTRY_REPORT_ERROR_PREDICATE(error):
             continue
 
-        event, hint = event_from_exception(
-            get_unmasked_error(error),
-            client_options=client_options,
-            mechanism={"type": SENTRY_MECHANISM_TYPE, "handled": False},
-        )
+        unmasked_error = get_unmasked_error(error)
+
+        # sentry-sdk 3.x reads the client options itself.
+        if SENTRY_SDK_2:  # pragma: no cover
+            client_options = sentry_sdk.get_client().options
+            event, hint = event_from_exception(
+                unmasked_error,
+                client_options=client_options,  # type: ignore[call-arg]
+                mechanism=mechanism,
+            )
+        else:
+            event, hint = event_from_exception(unmasked_error, mechanism=mechanism)
+
         sentry_sdk.capture_event(event, hint=hint)
 
 
