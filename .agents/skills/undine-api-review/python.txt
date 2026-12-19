@@ -666,6 +666,7 @@ pytest_undine.client.GraphQLClientHTTPResponse.node [1] positional-or-keyword in
 pytest_undine.client.GraphQLClientHTTPResponse.queries [property] -> list[str]
 pytest_undine.client.GraphQLClientHTTPResponse.query_count [property] -> int
 pytest_undine.client.GraphQLClientHTTPResponse.query_log [property] -> str
+pytest_undine.client.GraphQLClientHTTPResponse.response: ? [instance attribute]
 pytest_undine.client.GraphQLClientHTTPResponse.results [property] -> dict[str, Any] | list[Any] | None
 pytest_undine.client.GraphQLClientHTTPResponse.status_code [property] -> int
 pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.DB_QUERIES_NOT_ENABLED_MSG = 'Database queries have not been captured. Enable them using the `count_queries` parameter when calling the client.'
@@ -690,6 +691,7 @@ pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.node [1] positiona
 pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.queries [property] -> list[str]
 pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.query_count [property] -> int
 pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.query_log [property] -> str
+pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.result: ? [instance attribute]
 pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.results [property] -> dict[str, Any] | list[Any] | None
 pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.DB_QUERIES_NOT_ENABLED_MSG = 'Database queries have not been captured. Enable them using the `count_queries` parameter when calling the client.'
 pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.__init__ -> None
@@ -713,6 +715,7 @@ pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.node [1
 pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.queries [property] -> list[str]
 pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.query_count [property] -> int
 pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.query_log [property] -> str
+pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.result: ? [instance attribute]
 pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.results [property] -> dict[str, Any] | list[Any] | None
 pytest_undine.client.GraphQLClientSSEResponse.DB_QUERIES_NOT_ENABLED_MSG = 'Database queries have not been captured. Enable them using the `count_queries` parameter when calling the client.'
 pytest_undine.client.GraphQLClientSSEResponse.__init__ -> None
@@ -736,6 +739,7 @@ pytest_undine.client.GraphQLClientSSEResponse.node [1] positional-or-keyword ind
 pytest_undine.client.GraphQLClientSSEResponse.queries [property] -> list[str]
 pytest_undine.client.GraphQLClientSSEResponse.query_count [property] -> int
 pytest_undine.client.GraphQLClientSSEResponse.query_log [property] -> str
+pytest_undine.client.GraphQLClientSSEResponse.result: ? [instance attribute]
 pytest_undine.client.GraphQLClientSSEResponse.results [property] -> dict[str, Any] | list[Any] | None
 pytest_undine.client.GraphQLClientWebSocketResponse.DB_QUERIES_NOT_ENABLED_MSG = 'Database queries have not been captured. Enable them using the `count_queries` parameter when calling the client.'
 pytest_undine.client.GraphQLClientWebSocketResponse.__init__ -> None
@@ -759,6 +763,7 @@ pytest_undine.client.GraphQLClientWebSocketResponse.node [1] positional-or-keywo
 pytest_undine.client.GraphQLClientWebSocketResponse.queries [property] -> list[str]
 pytest_undine.client.GraphQLClientWebSocketResponse.query_count [property] -> int
 pytest_undine.client.GraphQLClientWebSocketResponse.query_log [property] -> str
+pytest_undine.client.GraphQLClientWebSocketResponse.result: ? [instance attribute]
 pytest_undine.client.GraphQLClientWebSocketResponse.results [property] -> dict[str, Any] | list[Any] | None
 undine.Calculation.__call__ -> DjangoExpression
 undine.Calculation.__call__ [0] positional-or-keyword self
@@ -1235,6 +1240,7 @@ undine.federation.ExternalDirective.__is_visible__ [1] positional-or-keyword req
 undine.federation.FederatedTracingHook.__init__ -> None
 undine.federation.FederatedTracingHook.__init__ [0] positional-or-keyword self
 undine.federation.FederatedTracingHook.__init__ [1] positional-or-keyword context: LifecycleHookContext
+undine.federation.FederatedTracingHook.context: ? [instance attribute]
 undine.federation.FederatedTracingHook.resolve -> Any
 undine.federation.FederatedTracingHook.resolve [0] positional-or-keyword self
 undine.federation.FederatedTracingHook.resolve [1] positional-or-keyword resolver: GraphQLFieldResolver
@@ -1419,6 +1425,7 @@ undine.federation.TagDirective.name [DirectiveArgument] String! = Undefined
 undine.hooks.LifecycleHook.__init__ -> None
 undine.hooks.LifecycleHook.__init__ [0] positional-or-keyword self
 undine.hooks.LifecycleHook.__init__ [1] positional-or-keyword context: LifecycleHookContext
+undine.hooks.LifecycleHook.context: ? [instance attribute]
 undine.hooks.LifecycleHook.is_enabled [classmethod] -> bool
 undine.hooks.LifecycleHook.is_enabled [0] positional-or-keyword cls
 undine.hooks.LifecycleHook.on_execution -> Generator[None, None, None]
@@ -1618,6 +1625,9 @@ undine.optimizer.optimizer.QueryOptimizer.handle_undine_query_type -> None
 undine.optimizer.optimizer.QueryOptimizer.handle_undine_query_type [0] positional-or-keyword self
 undine.optimizer.optimizer.QueryOptimizer.handle_undine_query_type [1] positional-or-keyword query_type: type[QueryType]
 undine.optimizer.optimizer.QueryOptimizer.handle_undine_query_type [2] positional-or-keyword arg_values: dict[str, Any]
+undine.optimizer.optimizer.QueryOptimizer.info: ? [instance attribute]
+undine.optimizer.optimizer.QueryOptimizer.model: ? [instance attribute]
+undine.optimizer.optimizer.QueryOptimizer.optimization_data: ? [instance attribute]
 undine.optimizer.optimizer.QueryOptimizer.parse_filter_info -> None
 undine.optimizer.optimizer.QueryOptimizer.parse_filter_info [0] positional-or-keyword self
 undine.optimizer.optimizer.QueryOptimizer.parse_filter_info [1] positional-or-keyword parent_type: GraphQLObjectType
@@ -1649,6 +1659,8 @@ undine.pagination.OffsetPaginationHandler.__init__ [0] positional-or-keyword sel
 undine.pagination.OffsetPaginationHandler.__init__ [1] keyword-only offset: int | None = None
 undine.pagination.OffsetPaginationHandler.__init__ [2] keyword-only limit: int | None = None
 undine.pagination.OffsetPaginationHandler.__init__ [3] keyword-only page_size: int | None = None
+undine.pagination.OffsetPaginationHandler.limit: int | None [instance attribute]
+undine.pagination.OffsetPaginationHandler.offset: int [instance attribute]
 undine.pagination.OffsetPaginationHandler.optimize -> None
 undine.pagination.OffsetPaginationHandler.optimize [0] positional-or-keyword self
 undine.pagination.OffsetPaginationHandler.optimize [1] positional-or-keyword optimization_data: OptimizationData
@@ -1732,10 +1744,17 @@ undine.relay.CursorPaginationHandler.__init__ [3] keyword-only before: str | Non
 undine.relay.CursorPaginationHandler.__init__ [4] keyword-only first: int | None = None
 undine.relay.CursorPaginationHandler.__init__ [5] keyword-only last: int | None = None
 undine.relay.CursorPaginationHandler.__init__ [6] keyword-only page_size: int | None = None
+undine.relay.CursorPaginationHandler.after: ? [instance attribute]
+undine.relay.CursorPaginationHandler.before: ? [instance attribute]
+undine.relay.CursorPaginationHandler.descriptors: list[OrderingDescriptor] [instance attribute]
+undine.relay.CursorPaginationHandler.first: ? [instance attribute]
+undine.relay.CursorPaginationHandler.last: ? [instance attribute]
+undine.relay.CursorPaginationHandler.optimization_data: OptimizationData | None [instance attribute]
 undine.relay.CursorPaginationHandler.optimize -> None
 undine.relay.CursorPaginationHandler.optimize [0] positional-or-keyword self
 undine.relay.CursorPaginationHandler.optimize [1] positional-or-keyword optimization_data: OptimizationData
 undine.relay.CursorPaginationHandler.optimize [2] positional-or-keyword info: GQLInfo
+undine.relay.CursorPaginationHandler.page_size: ? [instance attribute]
 undine.relay.CursorPaginationHandler.paginate_prefetch_queryset -> QuerySet
 undine.relay.CursorPaginationHandler.paginate_prefetch_queryset [0] positional-or-keyword self
 undine.relay.CursorPaginationHandler.paginate_prefetch_queryset [1] positional-or-keyword queryset: QuerySet
@@ -1745,6 +1764,10 @@ undine.relay.CursorPaginationHandler.paginate_queryset -> QuerySet
 undine.relay.CursorPaginationHandler.paginate_queryset [0] positional-or-keyword self
 undine.relay.CursorPaginationHandler.paginate_queryset [1] positional-or-keyword queryset: QuerySet
 undine.relay.CursorPaginationHandler.paginate_queryset [2] positional-or-keyword info: GQLInfo
+undine.relay.CursorPaginationHandler.requires_total_count: bool [instance attribute]
+undine.relay.CursorPaginationHandler.reversed_ordering: bool [instance attribute]
+undine.relay.CursorPaginationHandler.total_count: int | None [instance attribute]
+undine.relay.CursorPaginationHandler.typename: ? [instance attribute]
 undine.relay.Node.__call__ -> type[T]
 undine.relay.Node.__call__ [0] positional-or-keyword cls
 undine.relay.Node.__call__ [1] positional-or-keyword implementation: type[T]
@@ -1775,6 +1798,8 @@ undine.scalars.ScalarType.__init__ [4] positional-or-keyword directives: Iterabl
 undine.scalars.ScalarType.__init__ [5] positional-or-keyword extensions: dict[str, Any] | None = None
 undine.scalars.ScalarType.as_graphql_scalar -> GraphQLScalarType
 undine.scalars.ScalarType.as_graphql_scalar [0] positional-or-keyword self
+undine.scalars.ScalarType.parse: FunctionDispatcher[TParse] [instance attribute]
+undine.scalars.ScalarType.serialize: FunctionDispatcher[TSerialize] [instance attribute]
 undine.subscriptions.ModelCreateSubscription.__init__ -> None
 undine.subscriptions.ModelCreateSubscription.__init__ [0] positional-only self
 undine.subscriptions.ModelCreateSubscription.__init__ [1] positional-only query_type: type[QueryType]
