@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import dataclasses
 import difflib
 import enum
@@ -7,6 +8,7 @@ import importlib
 import inspect
 import re
 import subprocess
+import textwrap
 import tomllib
 import typing
 from functools import cached_property
@@ -119,6 +121,19 @@ BREAKING = "breaking"
 REVIEW = "review"
 SAFE = "safe"
 SEVERITY_ORDER = {SAFE: 0, REVIEW: 1, BREAKING: 2}
+
+MISSING_ANNOTATION = "?"
+MISSING = object()
+
+
+class OptionalKey:
+    """Default value shown for a key that a caller may leave out of an unpacked TypedDict."""
+
+    def __repr__(self) -> str:
+        return "<optional>"
+
+
+OPTIONAL_KEY = OptionalKey()
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -257,13 +272,21 @@ def describe_member(qualified_name: str, *, owner: type, member_name: str) -> li
     try:
         raw = inspect.getattr_static(owner, member_name)
     except AttributeError:
-        annotation = find_class_annotation(owner, member_name)
-        return [f"{qualified_name}: {annotation} [attribute]"]
+        return [describe_attribute(qualified_name, owner=owner, member_name=member_name)]
 
     if isinstance(raw, staticmethod | classmethod | property | cached_property) or inspect.isfunction(raw):
         return describe_member_function(qualified_name, raw)
 
     return [describe_member_value(qualified_name, raw)]
+
+
+def describe_attribute(qualified_name: str, *, owner: type, member_name: str) -> str:
+    """Attributes that only an annotation or a `self.<name> = ...` assignment creates."""
+    instance_attributes = find_instance_attributes(owner)
+    annotation = find_class_annotation(owner, member_name)
+    if annotation == MISSING_ANNOTATION and member_name in instance_attributes:
+        return f"{qualified_name}: {instance_attributes[member_name]} [instance attribute]"
+    return f"{qualified_name}: {annotation} [attribute]"
 
 
 def describe_member_function(qualified_name: str, raw: Any) -> list[str]:
@@ -353,16 +376,6 @@ def find_unpacked_typed_dict(parameter: inspect.Parameter) -> Any:
     return getattr(undine.typing, match.group(1), None)
 
 
-class OptionalKey:
-    """Default value shown for a key that a caller may leave out of an unpacked TypedDict."""
-
-    def __repr__(self) -> str:
-        return "<optional>"
-
-
-OPTIONAL_KEY = OptionalKey()
-
-
 def describe_class_keywords(qualified_name: str, cls: type) -> list[str]:
     """Class keyword arguments, such as `auto=True` in `class TaskType(QueryType[Task], auto=True)`."""
     metaclass = type(cls)
@@ -391,12 +404,12 @@ def find_class_annotation(cls: type, name: str) -> str:
         annotations = inspect.get_annotations(base_class)
         if name in annotations:
             return format_annotation(annotations[name])
-    return "?"
+    return MISSING_ANNOTATION
 
 
 def format_annotation(annotation: Any) -> str:
     if annotation is inspect.Parameter.empty:
-        return "?"
+        return MISSING_ANNOTATION
     if isinstance(annotation, str):
         return annotation
     # Before Python 3.14, the string annotations of a `TypedDict` are wrapped in `ForwardRef`.
@@ -542,10 +555,92 @@ def class_members(cls: Any) -> set[str]:
         if is_own(base_class):
             names |= {name for name, value in base_class.__dict__.items() if not is_foreign_function(value)}
             names |= set(inspect.get_annotations(base_class))
+    names |= find_instance_attributes(cls).keys()
     for base_class in type(cls).__mro__:
         if is_own(base_class):
             names |= {name for name, value in base_class.__dict__.items() if not is_foreign_function(value)}
     return names - PYTHON_GENERATED_MEMBERS
+
+
+def find_instance_attributes(cls: Any) -> dict[str, str]:
+    """
+    Attributes that `self.<name> = ...` assignments create in the methods of Undine classes in the MRO,
+    mapped to their annotation. Type checkers see these attributes, but the class `__dict__` does not have them.
+    """
+    attributes: dict[str, str] = {}
+    for base_class in reversed(cls.__mro__):
+        if is_own(base_class):
+            for name, annotation in find_own_instance_attributes(base_class).items():
+                if annotation != MISSING_ANNOTATION or name not in attributes:
+                    attributes[name] = annotation
+    return attributes
+
+
+def find_own_instance_attributes(cls: type) -> dict[str, str]:
+    try:
+        source = inspect.getsource(cls)
+    except (OSError, TypeError):
+        return {}
+
+    dedented_source = textwrap.dedent(source)
+    module_tree = ast.parse(dedented_source)
+    class_definition = module_tree.body[0]
+    if not isinstance(class_definition, ast.ClassDef):
+        return {}
+
+    attributes: dict[str, str] = {}
+    for method in class_definition.body:
+        if not isinstance(method, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        if not method.args.args or is_static_or_class_method(method):
+            continue
+
+        instance_name = method.args.args[0].arg
+        for node in ast.walk(method):
+            for assignment in assignment_targets(node):
+                target = assignment.target
+                if not is_instance_attribute(target, instance_name=instance_name):
+                    continue
+                if assignment.annotation is not None:
+                    attributes[target.attr] = ast.unparse(assignment.annotation)
+                else:
+                    attributes.setdefault(target.attr, MISSING_ANNOTATION)
+    return attributes
+
+
+def is_static_or_class_method(method: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    return any(
+        isinstance(decorator, ast.Name) and decorator.id in {"staticmethod", "classmethod"}
+        for decorator in method.decorator_list
+    )
+
+
+def assignment_targets(node: ast.AST) -> list[AssignmentTarget]:
+    if isinstance(node, ast.Assign):
+        return [AssignmentTarget(target=target, annotation=None) for target in iterate_targets(node.targets)]
+    if isinstance(node, ast.AnnAssign):
+        return [AssignmentTarget(target=node.target, annotation=node.annotation)]
+    if isinstance(node, ast.AugAssign):
+        return [AssignmentTarget(target=node.target, annotation=None)]
+    return []
+
+
+def iterate_targets(targets: Iterable[ast.expr]) -> Iterable[ast.expr]:
+    for target in targets:
+        if isinstance(target, ast.Tuple | ast.List):
+            yield from iterate_targets(target.elts)
+        else:
+            yield target
+
+
+def is_instance_attribute(target: ast.expr, *, instance_name: str) -> typing.TypeGuard[ast.Attribute]:
+    return isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) and target.value.id == instance_name
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class AssignmentTarget:
+    target: ast.expr
+    annotation: ast.expr | None
 
 
 def is_own(value: Any) -> bool:
@@ -555,9 +650,6 @@ def is_own(value: Any) -> bool:
 def is_foreign_function(value: Any) -> bool:
     """Functions that a library puts on Undine classes, such as the `__init__` that `typing.Protocol` adds."""
     return inspect.isfunction(value) and not is_own(value)
-
-
-MISSING = object()
 
 
 def resolve_name(qualified_name: str) -> Any:
