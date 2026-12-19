@@ -18,7 +18,6 @@ try:
     from sentry_sdk import traces as sentry_traces
     from sentry_sdk.consts import OP
     from sentry_sdk.integrations.logging import ignore_logger
-    from sentry_sdk.scope import should_send_default_pii
     from sentry_sdk.traces import SegmentNameSource
     from sentry_sdk.tracing import TransactionSource
     from sentry_sdk.tracing_utils import has_span_streaming_enabled
@@ -423,17 +422,20 @@ def _get_graphql_request_data(hook: SentryHook) -> dict[str, Any]:
     """The operation as it is shown on an issue, which is a different payload from the spans."""
     data: dict[str, Any] = {}
 
-    if should_send_default_pii():
-        data["query"] = hook.context.source
-        if hook.context.variables:
-            data["variables"] = hook.context.variables
+    # sentry-sdk 2.x also fills this in from the deprecated `send_default_pii` option.
+    collection = sentry_sdk.get_client().options["data_collection"]["graphql"]
 
-    else:
-        # Redacted, the operation still says what the client asked for, without the client's data.
-        # A document is only available once parsing is complete, so a parse failure has none.
-        if hook.context.document is not None:
-            data["query"] = redact_document(hook.context.document)
-        if hook.context.variables:
+    if collection["document"]:
+        data["query"] = hook.context.source
+    # Redacted, the operation still says what the client asked for, without the client's data.
+    # A document is only available once parsing is complete, so a parse failure has none.
+    elif hook.context.document is not None:
+        data["query"] = redact_document(hook.context.document)
+
+    if hook.context.variables:
+        if collection["variables"]:
+            data["variables"] = hook.context.variables
+        else:
             data["variables"] = redact_variables(hook.context.variables)
 
     if hook.operation_name is not None:
