@@ -8,6 +8,7 @@ from asgiref.sync import sync_to_async
 
 from example_project.app.models import Task
 from tests.factories import TaskFactory
+from tests.helpers import TEST_WAIT_TIME
 from undine import Entrypoint, Field, QueryType, RootType, create_schema
 
 
@@ -86,7 +87,7 @@ async def test_execution_timeout__executor_build_error(graphql_async, undine_set
 async def test_execution_timeout__deferred_fields(graphql_async, undine_settings) -> None:
     undine_settings.ASYNC = True
     undine_settings.GRAPHQL_PATH = "graphql/async/"
-    undine_settings.EXECUTION_TIMEOUT_SECONDS = 0.05
+    undine_settings.EXECUTION_TIMEOUT_SECONDS = TEST_WAIT_TIME
 
     class TaskType(QueryType[Task], auto=False):
         name = Field()
@@ -150,7 +151,7 @@ async def test_execution_timeout__deferred_fields(graphql_async, undine_settings
 async def test_execution_timeout__nested_deferred_fields(graphql_async, undine_settings) -> None:
     undine_settings.ASYNC = True
     undine_settings.GRAPHQL_PATH = "graphql/async/"
-    undine_settings.EXECUTION_TIMEOUT_SECONDS = 0.05
+    undine_settings.EXECUTION_TIMEOUT_SECONDS = TEST_WAIT_TIME
 
     class TaskType(QueryType[Task], auto=False):
         name = Field()

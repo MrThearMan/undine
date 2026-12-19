@@ -1,6 +1,6 @@
 [project]
 name = "undine"
-version = "0.5.2"
+version = "0.5.3"
 description = "A GraphQL library for Django"
 authors = [
     { name = "Matti Lamppu", email = "lamppu.matti.akseli@gmail.com" },
@@ -44,7 +44,7 @@ channels = ["channels>=4.2.2"]
 federation-tracing = ["protobuf>=7.36.0"]
 opentelemetry = ["opentelemetry-api>=1.38.0"]
 datadog = ["ddtrace>=3.0.0"]
-sentry = ["sentry-sdk>=2.0.0,<3"]
+sentry = ["sentry-sdk>=2.67.0"]
 
 [project.urls]
 "Homepage" = "https://undine-graphql.dev"
@@ -66,36 +66,36 @@ dev = [
     "undine[image,debug,channels,federation-tracing,opentelemetry,datadog,sentry]",
 ]
 test = [
-    "pytest==9.1.1",
+    "pytest==9.2.0",
     "pytest-django==4.14.0",
-    "pytest-asyncio==1.4.0",
-    "pytest-mypy-plugins==4.0.3",
-    "coverage==7.16.2",
-    "hypothesis==6.168.3",
+    "pytest-asyncio==1.5.0",
+    "pytest-mypy-plugins==4.1.0",
+    "coverage==7.18.0",
+    "hypothesis==6.176.1",
     "freezegun==1.5.5",
     "factory-boy==3.3.3",
-    "nox==2026.8.17",
-    "urllib3==2.8.0",
+    "nox==2026.10.20",
+    "urllib3==2.8.1",
     "django-modeltranslation==0.20.6",
-    "psycopg[binary,pool]==3.3.6",
-    "granian[pname,uvloop,reload]==2.8.4",
+    "psycopg[binary,pool]==3.3.10",
+    "granian[pname,uvloop,reload]==2.8.10",
     "opentelemetry-sdk==1.44.0",
     "opentelemetry-exporter-otlp-proto-http==1.44.0",
 ]
 docs = [
-    "zensical==0.0.67",
-    "pymdown-extensions==12.1",
+    "zensical==0.1.6",
+    "pymdown-extensions==14.0",
     "pygments==2.21.0",
 ]
 lint = [
-    "prek==0.5.4",
-    "py-spy==0.4.2",
-    "httpx==0.28.1",
-    "ruff==0.16.10",
-    "mypy==2.4.0",
+    "prek==0.6.1",
+    "py-spy==0.4.4",
+    "httpx==0.29.0",
+    "ruff==0.17.7",
+    "mypy==2.4.1",
     "django-stubs==5.2.9",
     "channels-stubs==0.1.9",
-    "types-protobuf==7.35.1.20260906",
+    "types-protobuf==7.35.1.20261215",
 ]
 
 [tool.uv]
@@ -149,6 +149,7 @@ exclude_also = [
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "example_project.project.settings"
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
     "error",
     # From 'wrapt' (used by 'ddtrace') on Python 3.15+, where its import hook

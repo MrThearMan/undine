@@ -187,9 +187,8 @@ Run a few operations through [GraphiQL](integrations.md#graphiql), then open the
 Each operation is one trace named after the GraphQL operation, and a failing operation also shows
 up under errors.
 
-> Spotlight without a DSN is a local development mode, so the Sentry SDK turns `send_default_pii`
-> on for you. The document and the variables are attached to events there, which is not what
-> happens against a real DSN.
+> The Sentry SDK attaches the document and the variables to events by default. Set its
+> `data_collection` option to see what an application that turns them off sends.
 
 ## Guidelines for writing code
 

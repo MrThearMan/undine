@@ -1746,3 +1746,12 @@ class QueryTypeOptimizationsRenamedWarning(UndineDeprecationWarning):
         "Rename the method in '{query_type:dotpath}'. "
         "Support for '__optimizations__' will be removed in a future release."
     )
+
+
+class SentrySDK2DeprecationWarning(UndineDeprecationWarning):
+    """Warning raised if the Sentry integration is used with sentry-sdk 2.x."""
+
+    msg = (
+        "Support for sentry-sdk 2.x in the Sentry integration is deprecated, "
+        "and will be removed in a future release. Upgrade to sentry-sdk 3.x."
+    )

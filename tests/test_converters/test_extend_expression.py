@@ -3,11 +3,11 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 import pytest
-from django.db.models import F, OrderBy, OuterRef, Q, Subquery
+from django.db.models import Avg, Count, F, Max, Min, OrderBy, OuterRef, Q, Subquery, Sum
 from django.db.models.expressions import ResolvedOuterRef
 from django.db.models.functions import Now
 
-from example_project.app.models import Task
+from example_project.app.models import Person, Task
 from tests.helpers import parametrize_helper
 from undine.converters import extend_expression
 
@@ -54,6 +54,28 @@ class Params(NamedTuple):
 )
 def test_converters__extend_expression(input_value, field_name, output_value) -> None:
     assert repr(extend_expression(input_value, field_name=field_name)) == repr(output_value)
+
+
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        f"{aggregate.__name__} {case}": Params(
+            input_value=aggregate("points", filter=condition),
+            field_name="tasks",
+            output_value=aggregate("tasks__points", filter=expected_condition),
+        )
+        for aggregate in (Count, Sum, Avg, Min, Max)
+        for case, condition, expected_condition in (
+            ("unfiltered", None, None),
+            ("filtered", Q(points__gt=0), Q(tasks__points__gt=0)),
+        )
+    }),
+)
+def test_converters__extend_expression__aggregate(input_value, field_name, output_value) -> None:
+    result = extend_expression(input_value, field_name=field_name)
+    actual = Person.objects.annotate(total=result)
+    expected = Person.objects.annotate(total=output_value)
+
+    assert actual.query.sql_with_params() == expected.query.sql_with_params()
 
 
 def test_converters__extend_expression__subquery() -> None:
