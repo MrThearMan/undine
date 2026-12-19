@@ -125,7 +125,7 @@ def assert_complexity(graphql, undine_settings, *, query: str, query_count: int,
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(**parametrize_helper(MEMBER_CASES))
-def test_union_type__complexity__list(  # ruff: ignore[too-many-positional-arguments]
+def test_union_type__complexity__list(  # ruff: ignore[too-many-positional-parameters]
     graphql,
     undine_settings,
     selection: str,
@@ -142,7 +142,7 @@ def test_union_type__complexity__list(  # ruff: ignore[too-many-positional-argum
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(**parametrize_helper(MEMBER_CASES))
-def test_union_type__complexity__connection(  # ruff: ignore[too-many-positional-arguments]
+def test_union_type__complexity__connection(  # ruff: ignore[too-many-positional-parameters]
     graphql,
     undine_settings,
     selection: str,
@@ -189,7 +189,7 @@ def test_union_type__complexity__undefined_fragment(graphql, undine_settings) ->
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(**parametrize_helper(MEMBER_CASES | INTERFACE_FIELD_CASES))
-def test_interface_type__complexity__list(  # ruff: ignore[too-many-positional-arguments]
+def test_interface_type__complexity__list(  # ruff: ignore[too-many-positional-parameters]
     graphql,
     undine_settings,
     selection: str,
@@ -206,7 +206,7 @@ def test_interface_type__complexity__list(  # ruff: ignore[too-many-positional-a
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(**parametrize_helper(MEMBER_CASES | INTERFACE_FIELD_CASES))
-def test_interface_type__complexity__connection(  # ruff: ignore[too-many-positional-arguments]
+def test_interface_type__complexity__connection(  # ruff: ignore[too-many-positional-parameters]
     graphql,
     undine_settings,
     selection: str,
