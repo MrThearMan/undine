@@ -83,6 +83,7 @@ undine.UnionType[keyword].filterset: type[FilterSet] [optional]
 undine.UnionType[keyword].orderset: type[OrderSet] [optional]
 undine.UnionType[keyword].schema_name: str [optional]
 undine.converters.convert_to_graphql_type [FunctionDispatcher]
+undine.core.function_dispatcher.FunctionDispatcher [class]
 undine.create_schema -> GraphQLSchema
 undine.create_schema [0] keyword-only query: type[RootType]
 undine.create_schema [1] keyword-only mutation: type[RootType] | None = None
@@ -428,6 +429,7 @@ undine.transport.websocket.pong_hook [0] positional-or-keyword request: WebSocke
 undine.typing.DjangoExpression [class]
 undine.typing.DjangoRequestProtocol [class]
 undine.typing.DocstringParserProtocol [class]
+undine.typing.GQLContext [class]
 undine.typing.GQLInfo [class]
 undine.typing.Lambda [NewType]
 undine.typing.PersistedDocumentsPermissionsCallback [TypeAliasType]
@@ -1066,6 +1068,9 @@ undine.RootType.__is_visible__ [1] positional-or-keyword request: DjangoRequestP
 undine.UnionType.__is_visible__ [classmethod] -> bool
 undine.UnionType.__is_visible__ [0] positional-or-keyword cls
 undine.UnionType.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.core.function_dispatcher.FunctionDispatcher.register -> Callable[..., T]
+undine.core.function_dispatcher.FunctionDispatcher.register [0] positional-or-keyword self
+undine.core.function_dispatcher.FunctionDispatcher.register [1] positional-or-keyword func: Callable[..., T]
 undine.exceptions.EmptyFilterResult.__init__ -> None
 undine.exceptions.EmptyFilterResult.__init__ [0] positional-or-keyword self
 undine.exceptions.EmptyFilterResult.__init__ [1] positional-or-keyword msg: str = ''
@@ -1437,6 +1442,10 @@ undine.hooks.LifecycleHookContext.__init__ [5] keyword-only operation_name: str 
 undine.hooks.LifecycleHookContext.__init__ [6] keyword-only extensions: dict[str, Any]
 undine.hooks.LifecycleHookContext.__init__ [7] keyword-only request: DjangoRequestProtocol
 undine.hooks.LifecycleHookContext.__init__ [8] keyword-only result: AwaitableOrValue[GraphQLResult | GraphQLStream] | None
+undine.hooks.LifecycleHookContext.request: DjangoRequestProtocol [attribute]
+undine.hooks.LifecycleHookContext.result: AwaitableOrValue[GraphQLResult | GraphQLStream] | None [attribute]
+undine.hooks.LifecycleHookContext.source: str [attribute]
+undine.hooks.LifecycleHookContext.variables: dict[str, Any] [attribute]
 undine.integrations.sentry.RecordedSpan.describe -> None
 undine.integrations.sentry.RecordedSpan.describe [0] positional-or-keyword self
 undine.integrations.sentry.RecordedSpan.describe [1] keyword-only op: str
@@ -2007,6 +2016,11 @@ undine.typing.DocstringParserProtocol.parse_raise_descriptions [1] positional-or
 undine.typing.DocstringParserProtocol.parse_return_description [classmethod] -> str
 undine.typing.DocstringParserProtocol.parse_return_description [0] positional-or-keyword cls
 undine.typing.DocstringParserProtocol.parse_return_description [1] positional-or-keyword docstring: str
+undine.typing.GQLContext.auser -> T | AnonymousUser
+undine.typing.GQLContext.auser [0] positional-or-keyword self
+undine.typing.GQLContext.extensions: dict[str, Any] [attribute]
+undine.typing.GQLContext.request: DjangoRequestProtocol[T] [attribute]
+undine.typing.GQLContext.user [property] -> T | AnonymousUser
 undine.typing.GQLInfo.abort_signal [_tuplegetter]
 undine.typing.GQLInfo.async_helpers [_tuplegetter]
 undine.typing.GQLInfo.context [_tuplegetter]
