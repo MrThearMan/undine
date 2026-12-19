@@ -372,6 +372,7 @@ undine.subscriptions.SignalSubscription [class]
 undine.typing.DjangoExpression [class]
 undine.typing.DjangoRequestProtocol [class]
 undine.typing.DocstringParserProtocol [class]
+undine.typing.GQLContext [class]
 undine.typing.GQLInfo [class]
 undine.typing.Lambda [NewType]
 undine.typing.PersistedDocumentsPermissionsCallback [TypeAliasType]
@@ -471,6 +472,7 @@ undine.typing.UndineErrorCodes.VALIDATION_ERROR = 'VALIDATION_ERROR'
 undine.typing.WebSocketConnectionInitHook [TypeAliasType]
 undine.typing.WebSocketConnectionPingHook [TypeAliasType]
 undine.typing.WebSocketConnectionPongHook [TypeAliasType]
+undine.utils.function_dispatcher.FunctionDispatcher [class]
 undine.utils.graphql.sdl_printer.SDLPrinter [class]
 undine.utils.graphql.type_registry [module]
 undine.utils.graphql.type_registry.get_or_create_graphql_directive -> GraphQLDirective
@@ -1461,6 +1463,10 @@ undine.hooks.LifecycleHookContext.__init__ [5] keyword-only operation_name: str 
 undine.hooks.LifecycleHookContext.__init__ [6] keyword-only extensions: dict[str, Any]
 undine.hooks.LifecycleHookContext.__init__ [7] keyword-only request: DjangoRequestProtocol
 undine.hooks.LifecycleHookContext.__init__ [8] keyword-only result: AwaitableOrValue[GraphQLResult | GraphQLStream] | None
+undine.hooks.LifecycleHookContext.request: DjangoRequestProtocol [attribute]
+undine.hooks.LifecycleHookContext.result: AwaitableOrValue[GraphQLResult | GraphQLStream] | None [attribute]
+undine.hooks.LifecycleHookContext.source: str [attribute]
+undine.hooks.LifecycleHookContext.variables: dict[str, Any] [attribute]
 undine.integrations.sentry.RecordedSpan.describe -> None
 undine.integrations.sentry.RecordedSpan.describe [0] positional-or-keyword self
 undine.integrations.sentry.RecordedSpan.describe [1] keyword-only op: str
@@ -1914,6 +1920,11 @@ undine.typing.DocstringParserProtocol.parse_raise_descriptions [1] positional-or
 undine.typing.DocstringParserProtocol.parse_return_description [classmethod] -> str
 undine.typing.DocstringParserProtocol.parse_return_description [0] positional-or-keyword cls
 undine.typing.DocstringParserProtocol.parse_return_description [1] positional-or-keyword docstring: str
+undine.typing.GQLContext.auser -> T | AnonymousUser
+undine.typing.GQLContext.auser [0] positional-or-keyword self
+undine.typing.GQLContext.extensions: dict[str, Any] [attribute]
+undine.typing.GQLContext.request: DjangoRequestProtocol[T] [attribute]
+undine.typing.GQLContext.user [property] -> T | AnonymousUser
 undine.typing.GQLInfo.abort_signal [_tuplegetter]
 undine.typing.GQLInfo.async_helpers [_tuplegetter]
 undine.typing.GQLInfo.context [_tuplegetter]
@@ -1928,6 +1939,9 @@ undine.typing.GQLInfo.return_type [_tuplegetter]
 undine.typing.GQLInfo.root_value [_tuplegetter]
 undine.typing.GQLInfo.schema [_tuplegetter]
 undine.typing.GQLInfo.variable_values [_tuplegetter]
+undine.utils.function_dispatcher.FunctionDispatcher.register -> Callable[..., T]
+undine.utils.function_dispatcher.FunctionDispatcher.register [0] positional-or-keyword self
+undine.utils.function_dispatcher.FunctionDispatcher.register [1] positional-or-keyword func: Callable[..., T]
 undine.utils.graphql.sdl_printer.SDLPrinter.ast_from_leaf_type [classmethod] -> ValueNode
 undine.utils.graphql.sdl_printer.SDLPrinter.ast_from_leaf_type [0] positional-or-keyword cls
 undine.utils.graphql.sdl_printer.SDLPrinter.ast_from_leaf_type [1] positional-or-keyword serialized: object
