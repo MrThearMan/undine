@@ -59,7 +59,7 @@ def setup_sentry_tracing() -> None:
     spotlight_port = os.getenv("SPOTLIGHT_PORT", "8969")
 
     # No DSN is given, so nothing leaves the machine. Spotlight shows the events instead.
-    # Sentry's Django integration is what starts the transaction that the Undine hook renames.
+    # Sentry's Django integration is what starts the segment that the Undine hook renames.
     sentry_sdk.init(
         spotlight=f"http://localhost:{spotlight_port}/stream",
         traces_sample_rate=1.0,
