@@ -1,0 +1,44 @@
+"""
+### mypy_config
+[mypy]
+plugins = mypy_django_plugin.main, mypy_undine
+
+[mypy.plugins.django-stubs]
+django_settings_module = example_project.project.settings
+
+[mypy.plugins.mypy_undine]
+check_internals = true
+"""
+
+from example_project.app.models import Task
+from undine import DataLoader, Field, GQLInfo, QueryType, RootType
+from undine.hooks import LifecycleHook
+from undine.query import QueryType as DefiningModuleQueryType
+
+
+async def load(keys: list[int]) -> list[str]:  # noqa: RUF029
+    return [str(key) for key in keys]
+
+
+loader = DataLoader(load_fn=load)
+loader.load(1)
+loader.clear(1)
+
+
+class TaskType(QueryType[Task]):
+    name = Field()
+
+    @name.permissions
+    def name_permissions(self, info: GQLInfo, value: str) -> None:
+        pass
+
+
+class OtherTaskType(DefiningModuleQueryType[Task]): ...
+
+
+class Query(RootType): ...
+
+
+class MyHook(LifecycleHook):
+    def run(self) -> None:
+        pass
