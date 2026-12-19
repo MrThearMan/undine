@@ -367,20 +367,20 @@ UNDINE = {
 
 The hook does four things.
 
-**It starts a transaction when nothing else has.** Sentry only records spans that belong to a
-transaction. Its Django integration starts one for an HTTP request, but not for the WebSocket and
-SSE connections that [subscriptions](subscriptions.md) run on, so the hook starts one for those
-itself. Without it, nothing about a subscription reaches Sentry.
+**It starts a segment when nothing else has.** A segment is the root span of a trace, and the
+trace is named after it. Sentry's Django integration starts one for an HTTP request, but not for
+the WebSocket and SSE connections that [subscriptions](subscriptions.md) run on, so the operation
+span becomes the segment for those.
 
-**It names the transaction after the GraphQL operation.** Sentry's Django integration names the
-transaction after the HTTP route, so without this every GraphQL request in your service collapses
-into a single `/graphql/` transaction. The hook renames it to the operation name, e.g. `FindTask`,
-and sets the transaction operation to `graphql.query`, `graphql.mutation` or
-`graphql.subscription`. Anonymous operations keep the route name, since they have no name to use.
+**It names the trace after the GraphQL operation.** Sentry's Django integration names the segment
+after the HTTP route, so without this every GraphQL request in your service collapses into a
+single `/graphql/` trace. The hook renames it to the operation name, e.g. `FindTask`. Issues get
+the same name. Anonymous operations keep the route name, since they have no name to use.
 
 **It records spans.** One span for the operation, e.g. `query FindTask`, with a child span for the
-parsing, validation and execution steps. The operation span carries the `graphql.operation.name`,
-`graphql.operation.type` and `graphql.document` data.
+parsing, validation and execution steps. The operation span has the `graphql.query`,
+`graphql.mutation` or `graphql.subscription` operation, and it carries the
+`graphql.operation.name`, `graphql.operation.type` and `graphql.document` attributes.
 
 **It reports failing operations as issues.** Each reported error becomes a Sentry issue with the
 GraphQL context attached, so an exception raised in a resolver is reported with the exception that
@@ -431,13 +431,16 @@ function that takes the [lifecycle hook context](lifecycle-hooks.md) and returns
 field spans should be left out. Undine ships `undine.integrations.sentry.never_skip_field_spans`
 for recording every field span.
 
-### Span streaming
+### sentry-sdk 2.x
 
-Sentry has two span APIs, and a client can only use the one its `trace_lifecycle` option selects.
-The hook records through whichever one is in use, so everything above holds in either mode. In
-span streaming mode each span is sent on its own, and the name of the trace is carried by the
-segment instead of a transaction. Sentry's span streaming API is experimental, so treat this the
-same way you treat the option itself.
+> Support for `sentry-sdk` 2.x is deprecated, and will be removed in a future release. Importing
+> the integration with `sentry-sdk` 2.x emits a `SentrySDK2DeprecationWarning`. Upgrade to
+> `sentry-sdk` 3.x.
+
+`sentry-sdk` 2.x has two span APIs, and a client can only use the one its `trace_lifecycle` option
+selects. With `trace_lifecycle="stream"`, the hook works the same way as with `sentry-sdk` 3.x.
+Otherwise it records the same spans under a transaction, and names the transaction instead of the
+segment.
 
 ### Sensitive data
 
@@ -462,12 +465,19 @@ that returns the variables you want to record. Undine ships
 
 An issue is a separate payload from the spans, and Sentry doesn't show span data on it, so the
 hook attaches the operation to the issue as well. There it carries the operation name, the
-redacted document and the redacted variables. Enable Sentry's own
-[`send_default_pii`]{:target="_blank"} option to attach the document as the client wrote it, with
-the values of the variables. This is the SDK's own control, so it covers Undine's data the same
-way it covers the rest of your application.
+document and the variables. Sentry's own [`data_collection`]{:target="_blank"} option decides
+if they are sent as the client wrote them. Sentry sends both by default. Turn either one off to
+send it redacted instead:
 
-[`send_default_pii`]: https://docs.sentry.io/platforms/python/configuration/options/#send_default_pii
+```python
+-8<- "integrations/sentry_data_collection.py"
+```
+
+This is the SDK's own control, so it covers Undine's data the same way it covers the rest of your
+application. With `sentry-sdk` 2.x, the deprecated `send_default_pii` option sets both values when
+`data_collection` is not given.
+
+[`data_collection`]: https://docs.sentry.io/platforms/python/configuration/options/#data_collection
 
 ### Custom attributes
 
@@ -482,9 +492,9 @@ to record an attribute when the operation failed:
 -8<- "integrations/sentry_span_callback.py"
 ```
 
-The callback receives a `RecordedSpan`, which is Undine's view over the two
-[span APIs](#span-streaming), so `set_data` works in either mode. Reach through
-`span.sentry_span` for the things the two APIs don't share, such as setting a status.
+The callback receives a `RecordedSpan`, which is Undine's view over the
+[span APIs](#sentry-sdk-2x), so `set_data` works with every `sentry-sdk` version. Reach through
+`span.sentry_span` for the things `RecordedSpan` doesn't cover, such as setting a status.
 
 ## Mypy
 
