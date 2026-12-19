@@ -44,7 +44,7 @@ channels = ["channels>=4.2.2"]
 federation-tracing = ["protobuf>=7.36.0"]
 opentelemetry = ["opentelemetry-api>=1.38.0"]
 datadog = ["ddtrace>=3.0.0"]
-sentry = ["sentry-sdk>=2.0.0,<3"]
+sentry = ["sentry-sdk>=2.67.0,<3"]
 
 [project.urls]
 "Homepage" = "https://undine-graphql.dev"

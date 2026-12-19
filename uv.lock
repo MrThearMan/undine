@@ -2300,7 +2300,7 @@ requires-dist = [
     { name = "opentelemetry-api", marker = "extra == 'opentelemetry'", specifier = ">=1.38.0" },
     { name = "pillow", marker = "extra == 'image'", specifier = ">=12.3.0" },
     { name = "protobuf", marker = "extra == 'federation-tracing'", specifier = ">=7.36.0" },
-    { name = "sentry-sdk", marker = "extra == 'sentry'", specifier = ">=2.0.0,<3" },
+    { name = "sentry-sdk", marker = "extra == 'sentry'", specifier = ">=2.67.0,<3" },
     { name = "sqlparse", specifier = ">=0.6.0" },
 ]
 provides-extras = ["image", "debug", "channels", "federation-tracing", "opentelemetry", "datadog", "sentry"]
