@@ -539,6 +539,44 @@ The plugin adds the following additional type checks:
 
 > If there is a check that you think should be included, please open an issue or a pull request!
 
+### Checking for Undine internals
+
+The plugin can also report every place where your code uses an internal part of Undine.
+Internal parts can change in any release without notice, so this check helps you find code
+that can break when you upgrade Undine. The check is off by default.
+To turn it on, add the following to your `mypy.ini` or `setup.cfg` file:
+
+```ini
+[mypy.plugins.mypy_undine]
+check_internals = true
+```
+
+Or the following to your `pyproject.toml` file:
+
+```toml
+[tool.mypy_undine]
+check_internals = true
+```
+
+The check reports calls, attribute access, base classes and type annotations that use
+an internal function, class, method or attribute. A public object that you import from
+an internal module path is not reported.
+
+```text
+error: "undine.utils.text.to_camel_case" is internal to Undine and can change without notice.  [undine-internal]
+```
+
+Some uses are not reported, because mypy does not show them to plugins:
+
+- Imports that your code never uses.
+- Uses of an internal object as a value, such as `isinstance(value, SomeInternalClass)`.
+- Calls to an internal object that is not a function or a class.
+- Methods that your subclass overrides.
+- Methods that Python calls for you, such as operator methods like `__matmul__`.
+
+The error code is `undine-internal`. To allow a use on one line, add `# type: ignore[undine-internal]`
+to it. To allow all uses, add `undine-internal` to `disable_error_code` in your mypy config.
+
 ## Pytest
 
 Undine comes with a pytest plugin that includes a testing client and a few fixtures

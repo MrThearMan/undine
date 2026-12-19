@@ -18,3 +18,5 @@ Load these on demand when it matches what you're doing:
 - [Documentation style](.agents/docs/documentation.md): Writing pages under `docs/`
 - [Library settings](.agents/docs/library-settings.md): Editing `undine/settings.py`
 - [Rejected features](.agents/docs/rejected-features.md): Proposing a feature, or checking why one was rejected
+- [Public API](.agents/docs/public-api.md): Reviewing a change, or changing anything users import, override, configure or call
+- [Schema shape](.agents/docs/schema-shape.md): Changing anything that can alter the generated GraphQL schema

@@ -9,6 +9,7 @@ on:
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/test.yml"
+      - ".agents/skills/undine-api-review/**"
   pull_request:
   workflow_dispatch:
 
@@ -114,3 +115,44 @@ jobs:
       - name: "Run mypy"
         run: |
           uv run --no-sync mypy .
+
+  check-public-api:
+    name: "Check public API"
+    runs-on: "ubuntu-latest"
+
+    # Cancel old workflows when a new workflow is triggered for the same PR/branch/tag
+    concurrency:
+      group: ${{ github.workflow }}-api-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+
+    env:
+      UV_PYTHON: "3.15"
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: "Check out repository"
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: "Set up python"
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: "Set up uv"
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-suffix: "api"
+
+      - name: "Install dependencies"
+        run: |
+          uv sync --locked
+
+      - name: "Check public API"
+        run: |
+          uv run --no-sync python manage.py public_api --check
