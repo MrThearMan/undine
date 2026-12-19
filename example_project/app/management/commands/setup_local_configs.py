@@ -46,6 +46,7 @@ class Command(BaseCommand):
                 [pytest]
                 DJANGO_SETTINGS_MODULE = example_project.project.settings
                 asyncio_mode = auto
+                asyncio_default_fixture_loop_scope = function
                 # Keep in sync with "filterwarnings" in pyproject.toml.
                 filterwarnings =
                     error
