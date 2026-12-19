@@ -269,6 +269,7 @@ undine.integrations.opentelemetry.redacted_variables -> dict[str, Any]
 undine.integrations.opentelemetry.redacted_variables [0] positional-or-keyword context: LifecycleHookContext
 undine.integrations.opentelemetry.skip_introspection_queries -> bool
 undine.integrations.opentelemetry.skip_introspection_queries [0] positional-or-keyword context: LifecycleHookContext
+undine.integrations.sentry.RecordedSpan [class]
 undine.integrations.sentry.never_skip_field_spans -> bool
 undine.integrations.sentry.never_skip_field_spans [0] positional-or-keyword context: LifecycleHookContext
 undine.integrations.sentry.no_op_span_callback -> None
@@ -373,6 +374,7 @@ undine.typing.DjangoRequestProtocol [class]
 undine.typing.DocstringParserProtocol [class]
 undine.typing.GQLInfo [class]
 undine.typing.Lambda [NewType]
+undine.typing.PersistedDocumentsPermissionsCallback [TypeAliasType]
 undine.typing.UndineErrorCodes [enum]
 undine.typing.UndineErrorCodes.APQ_HASH_INVALID = 'APQ_HASH_INVALID'
 undine.typing.UndineErrorCodes.APQ_HASH_MISSING = 'APQ_HASH_MISSING'
@@ -466,17 +468,71 @@ undine.typing.UndineErrorCodes.UNSUPPORTED_CONTENT_TYPE = 'UNSUPPORTED_CONTENT_T
 undine.typing.UndineErrorCodes.UNSUPPORTED_PROTOCOL_FOR_SUBSCRIPTIONS = 'UNSUPPORTED_PROTOCOL_FOR_SUBSCRIPTIONS'
 undine.typing.UndineErrorCodes.VALIDATION_ABORTED = 'VALIDATION_ABORTED'
 undine.typing.UndineErrorCodes.VALIDATION_ERROR = 'VALIDATION_ERROR'
+undine.typing.WebSocketConnectionInitHook [TypeAliasType]
+undine.typing.WebSocketConnectionPingHook [TypeAliasType]
+undine.typing.WebSocketConnectionPongHook [TypeAliasType]
 undine.utils.graphql.sdl_printer.SDLPrinter [class]
+undine.utils.graphql.type_registry [module]
+undine.utils.graphql.type_registry.get_or_create_graphql_directive -> GraphQLDirective
+undine.utils.graphql.type_registry.get_or_create_graphql_directive [0] keyword-only name: str
+undine.utils.graphql.type_registry.get_or_create_graphql_directive [1] keyword-only locations: list[DirectiveLocation]
+undine.utils.graphql.type_registry.get_or_create_graphql_directive [2] keyword-only args: dict[str, GraphQLArgument] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_directive [3] keyword-only is_repeatable: bool = False
+undine.utils.graphql.type_registry.get_or_create_graphql_directive [4] keyword-only description: str | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_directive [5] keyword-only extensions: dict[str, Any] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_enum -> GraphQLEnumType
+undine.utils.graphql.type_registry.get_or_create_graphql_enum [0] keyword-only name: str
+undine.utils.graphql.type_registry.get_or_create_graphql_enum [1] keyword-only values: GraphQLEnumValueMap | dict[str, Any]
+undine.utils.graphql.type_registry.get_or_create_graphql_enum [2] keyword-only description: str | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_enum [3] keyword-only extensions: dict[str, Any] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_input_object_type -> GraphQLInputObjectType
+undine.utils.graphql.type_registry.get_or_create_graphql_input_object_type [0] keyword-only name: str
+undine.utils.graphql.type_registry.get_or_create_graphql_input_object_type [1] keyword-only fields: dict[str, GraphQLInputField] | FunctionEqualityWrapper[dict[str, GraphQLInputField]]
+undine.utils.graphql.type_registry.get_or_create_graphql_input_object_type [2] keyword-only description: str | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_input_object_type [3] keyword-only extensions: dict[str, Any] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_input_object_type [4] keyword-only out_type: GraphQLInputFieldOutType | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_input_object_type [5] keyword-only is_one_of: bool = False
+undine.utils.graphql.type_registry.get_or_create_graphql_interface_type -> GraphQLInterfaceType
+undine.utils.graphql.type_registry.get_or_create_graphql_interface_type [0] keyword-only name: str
+undine.utils.graphql.type_registry.get_or_create_graphql_interface_type [1] keyword-only fields: dict[str, GraphQLField] | FunctionEqualityWrapper[dict[str, GraphQLField]]
+undine.utils.graphql.type_registry.get_or_create_graphql_interface_type [2] keyword-only interfaces: Collection[GraphQLInterfaceType] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_interface_type [3] keyword-only resolve_type: GraphQLTypeResolver | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_interface_type [4] keyword-only description: str | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_interface_type [5] keyword-only extensions: dict[str, Any] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_object_type -> GraphQLObjectType
+undine.utils.graphql.type_registry.get_or_create_graphql_object_type [0] keyword-only name: str
+undine.utils.graphql.type_registry.get_or_create_graphql_object_type [1] keyword-only fields: dict[str, GraphQLField] | FunctionEqualityWrapper[dict[str, GraphQLField]]
+undine.utils.graphql.type_registry.get_or_create_graphql_object_type [2] keyword-only interfaces: Collection[GraphQLInterfaceType] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_object_type [3] keyword-only description: str | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_object_type [4] keyword-only is_type_of: Callable[[Any, GQLInfo], bool] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_object_type [5] keyword-only extensions: dict[str, Any] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_scalar -> GraphQLScalarType
+undine.utils.graphql.type_registry.get_or_create_graphql_scalar [0] keyword-only name: str
+undine.utils.graphql.type_registry.get_or_create_graphql_scalar [1] keyword-only serialize: GraphQLScalarSerializer | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_scalar [2] keyword-only parse_value: GraphQLScalarValueParser | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_scalar [3] keyword-only description: str | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_scalar [4] keyword-only specified_by_url: str | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_scalar [5] keyword-only extensions: dict[str, Any] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_union -> GraphQLUnionType
+undine.utils.graphql.type_registry.get_or_create_graphql_union [0] keyword-only name: str
+undine.utils.graphql.type_registry.get_or_create_graphql_union [1] keyword-only types: list[GraphQLObjectType] | FunctionEqualityWrapper[list[GraphQLObjectType]]
+undine.utils.graphql.type_registry.get_or_create_graphql_union [2] keyword-only resolve_type: Callable[[Any, GQLInfo, GraphQLAbstractType], str | None] | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_union [3] keyword-only description: str | None = None
+undine.utils.graphql.type_registry.get_or_create_graphql_union [4] keyword-only extensions: dict[str, Any] | None = None
+undine.utils.graphql.type_registry.get_registered_directives -> tuple[GraphQLDirective, ...]
+undine.utils.graphql.type_registry.register_builtins -> None
 undine.utils.graphql.utils.never_mask_error -> bool
 undine.utils.graphql.utils.never_mask_error [0] positional-or-keyword error: GraphQLError
 undine.utils.graphql.utils.should_mask_error -> bool
 undine.utils.graphql.utils.should_mask_error [0] positional-or-keyword error: GraphQLError
+undine.utils.graphql.websocket.WebSocketRequest [class]
 undine.utils.graphql.websocket.connection_init_hook -> dict[str, Any] | None
 undine.utils.graphql.websocket.connection_init_hook [0] positional-or-keyword request: WebSocketRequest
 undine.utils.graphql.websocket.ping_hook -> dict[str, Any] | None
 undine.utils.graphql.websocket.ping_hook [0] positional-or-keyword request: WebSocketRequest
 undine.utils.graphql.websocket.pong_hook -> None
 undine.utils.graphql.websocket.pong_hook [0] positional-or-keyword request: WebSocketRequest
+undine.utils.model_utils.SubqueryCount [class]
 undine.utils.visibility.default_visibility_extra_context -> Any
 undine.utils.visibility.default_visibility_extra_context [0] positional-or-keyword request: DjangoRequestProtocol
 pytest_undine.client.AsyncGraphQLClient.__call__ -> GraphQLClientHTTPResponse
@@ -1398,6 +1454,25 @@ undine.hooks.LifecycleHookContext.__init__ [5] keyword-only operation_name: str 
 undine.hooks.LifecycleHookContext.__init__ [6] keyword-only extensions: dict[str, Any]
 undine.hooks.LifecycleHookContext.__init__ [7] keyword-only request: DjangoRequestProtocol
 undine.hooks.LifecycleHookContext.__init__ [8] keyword-only result: AwaitableOrValue[GraphQLResult | GraphQLStream] | None
+undine.integrations.sentry.RecordedSpan.describe -> None
+undine.integrations.sentry.RecordedSpan.describe [0] positional-or-keyword self
+undine.integrations.sentry.RecordedSpan.describe [1] keyword-only op: str
+undine.integrations.sentry.RecordedSpan.describe [2] keyword-only name: str
+undine.integrations.sentry.RecordedSpan.finish -> None
+undine.integrations.sentry.RecordedSpan.finish [0] positional-or-keyword self
+undine.integrations.sentry.RecordedSpan.name_trace -> None
+undine.integrations.sentry.RecordedSpan.name_trace [0] positional-or-keyword self
+undine.integrations.sentry.RecordedSpan.name_trace [1] keyword-only operation_name: str
+undine.integrations.sentry.RecordedSpan.name_trace [2] keyword-only op: str
+undine.integrations.sentry.RecordedSpan.sentry_span [property] -> Span | StreamedSpan
+undine.integrations.sentry.RecordedSpan.set_data -> None
+undine.integrations.sentry.RecordedSpan.set_data [0] positional-or-keyword self
+undine.integrations.sentry.RecordedSpan.set_data [1] positional-or-keyword key: str
+undine.integrations.sentry.RecordedSpan.set_data [2] positional-or-keyword value: Any
+undine.integrations.sentry.RecordedSpan.start_child -> RecordedSpan
+undine.integrations.sentry.RecordedSpan.start_child [0] positional-or-keyword self
+undine.integrations.sentry.RecordedSpan.start_child [1] keyword-only op: str
+undine.integrations.sentry.RecordedSpan.start_child [2] keyword-only name: str
 undine.optimizer.OptimizationData.__init__ -> None
 undine.optimizer.OptimizationData.__init__ [0] positional-or-keyword self
 undine.optimizer.OptimizationData.__init__ [1] positional-or-keyword model: type[Model]
@@ -1922,3 +1997,25 @@ undine.utils.graphql.sdl_printer.SDLPrinter.print_type [2] keyword-only field_fi
 undine.utils.graphql.sdl_printer.SDLPrinter.print_union_type [classmethod] -> str
 undine.utils.graphql.sdl_printer.SDLPrinter.print_union_type [0] positional-or-keyword cls
 undine.utils.graphql.sdl_printer.SDLPrinter.print_union_type [1] positional-or-keyword union_type: GraphQLUnionType
+undine.utils.graphql.websocket.WebSocketRequest.COOKIES [property] -> dict[str, str]
+undine.utils.graphql.websocket.WebSocketRequest.FILES [property] -> MultiValueDict[str, UploadedFile]
+undine.utils.graphql.websocket.WebSocketRequest.GET [property] -> QueryDict
+undine.utils.graphql.websocket.WebSocketRequest.META [property] -> dict[str, Any]
+undine.utils.graphql.websocket.WebSocketRequest.POST [property] -> QueryDict
+undine.utils.graphql.websocket.WebSocketRequest.accepted_types [property] -> list[MediaType]
+undine.utils.graphql.websocket.WebSocketRequest.auser -> User | AnonymousUser
+undine.utils.graphql.websocket.WebSocketRequest.auser [0] positional-or-keyword self
+undine.utils.graphql.websocket.WebSocketRequest.body [property] -> bytes
+undine.utils.graphql.websocket.WebSocketRequest.content_params [property] -> dict[str, str] | None
+undine.utils.graphql.websocket.WebSocketRequest.content_type [property] -> str | None
+undine.utils.graphql.websocket.WebSocketRequest.encoding [property] -> str | None
+undine.utils.graphql.websocket.WebSocketRequest.headers [property] -> HttpHeaders
+undine.utils.graphql.websocket.WebSocketRequest.message: ConnectionInitMessage | PingMessage | PongMessage | SubscribeMessage [attribute]
+undine.utils.graphql.websocket.WebSocketRequest.method [property] -> RequestMethod
+undine.utils.graphql.websocket.WebSocketRequest.path [property] -> str
+undine.utils.graphql.websocket.WebSocketRequest.response_content_type [property] -> MediaType
+undine.utils.graphql.websocket.WebSocketRequest.response_headers [property] -> ResponseHeaders
+undine.utils.graphql.websocket.WebSocketRequest.scheme [property] -> str | None
+undine.utils.graphql.websocket.WebSocketRequest.scope: WebSocketASGIScope [attribute]
+undine.utils.graphql.websocket.WebSocketRequest.session [property] -> SessionBase
+undine.utils.graphql.websocket.WebSocketRequest.user [property] -> User | AnonymousUser
