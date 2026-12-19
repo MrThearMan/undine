@@ -111,3 +111,34 @@ Everything else in `undine` is internal.
 - The mypy test cases pass.
 - A mypy run with `check_internals = true` over `docs/snippets/` reports only
   `docs/snippets/hacking_undine/`.
+
+## Corrections after implementation
+
+Added during implementation. The original steps above are unchanged.
+
+- **Two of the four modules were already public.** `undine.integrations.sentry` and `undine.utils.graphql.websocket`
+  were in `[modules]`. Only `undine.utils.model_utils` and `undine.utils.graphql.type_registry` were added.
+  `PersistedDocumentsPermissionsCallback` is not in `undine.typing.__all__`, so it is in `[names]` directly.
+- **The docs run found more names that the docs use.** `LifecycleHookContext.request`, `.result`, `.source`
+  and `.variables` were internal. `GQLContext` (the type of `info.context`) and `FunctionDispatcher.register`
+  (`ScalarType.parse.register`) were not in the contract. All are public now, by the "members that the docs use" rule.
+- **Members are reported only when the code names them.** Python calls many dunder methods without a name in the code:
+  `@` calls `Directive.__rmatmul__`, a class statement calls `__init_subclass__`, a descriptor access calls `__get__`.
+  The check reports a member only when the hook's expression is `obj.member`, `obj.member(...)` or `super().member`.
+  Mypy creates the `__init_subclass__` call itself, and its callee has no line, so expressions without a line
+  are skipped. Calls to internal objects that are not functions or classes (`__call__`) are not reported either.
+- **The type analyze hook analyzes the type again.** A `get_type_analyze_hook` callback must return the analyzed type.
+  The callback marks the full name, calls `ctx.api.analyze_type(ctx.type)`, and the hook getter returns no hook
+  for a marked name.
+- **User code is found by module name, not path.** Checker hooks use `TypeChecker.tree.fullname`.
+  The type analyze hook reads `cur_mod_id` from the semantic analyzer behind the type analyzer.
+  `undine`, `pytest_undine` and `mypy_undine` count as Undine code.
+- **`report_config_data` includes a hash of the public names.** Without it, an Undine upgrade that changes only
+  `mypy_undine/public_api.py` does not make mypy check the user modules again.
+- **Values without a definition name.** Scalar instances and other values do not know their module,
+  so `mypy_undine/public_api.py` lists every Undine module that holds the same object.
+- **`--check` compares `mypy_undine/public_api.py` with the working tree**, also with `--base`,
+  because the file is generated from the contract.
+- **An invalid option value exits like a mypy option error.** An exception from a plugin constructor shows
+  as a mypy internal error without its message. The plugin prints the error with mypy's `CapturableArgumentParser`
+  and exits with code 2, like django-stubs.
