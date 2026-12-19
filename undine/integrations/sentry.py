@@ -368,8 +368,9 @@ class _StreamedRecordedSpan:
         self.sentry_span.name = name
 
     def name_trace(self, *, operation_name: str, op: str) -> None:
+        # The scope carries the name onto the issues, also when tracing is off.
+        sentry_sdk.get_current_scope().set_transaction_name(operation_name, source=SegmentNameSource.COMPONENT)
         if not self.owns_segment:
-            sentry_sdk.get_current_scope().set_transaction_name(operation_name, source=SegmentNameSource.COMPONENT)
             return
 
         # The operation span is the segment, so its name is the name of the whole trace.
