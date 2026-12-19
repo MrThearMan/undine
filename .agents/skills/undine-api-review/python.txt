@@ -1485,7 +1485,7 @@ undine.integrations.sentry.RecordedSpan.name_trace -> None
 undine.integrations.sentry.RecordedSpan.name_trace [0] positional-or-keyword self
 undine.integrations.sentry.RecordedSpan.name_trace [1] keyword-only operation_name: str
 undine.integrations.sentry.RecordedSpan.name_trace [2] keyword-only op: str
-undine.integrations.sentry.RecordedSpan.sentry_span [property] -> Span | StreamedSpan
+undine.integrations.sentry.RecordedSpan.sentry_span [property] -> StreamedSpan
 undine.integrations.sentry.RecordedSpan.set_data -> None
 undine.integrations.sentry.RecordedSpan.set_data [0] positional-or-keyword self
 undine.integrations.sentry.RecordedSpan.set_data [1] positional-or-keyword key: str
