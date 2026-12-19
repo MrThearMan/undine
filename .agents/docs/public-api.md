@@ -135,3 +135,5 @@ Renames and removals:
 
 A new name or member in the public scope, and a new setting, gets its entry in the contract in the same pull request.
 Run `just api` after the change, and commit the snapshots with it.
+`just api` also writes [`mypy_undine/public_api.py`](../../mypy_undine/public_api.py),
+the public names that the mypy plugin's `check_internals` option uses.
