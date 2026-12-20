@@ -235,8 +235,8 @@ def collect_datadog_spans() -> Iterator[list[DatadogSpan]]:
     try:
         yield spans
     finally:
-        for trace in _datadog_span_collector.traces:
-            spans.extend(trace)
+        for datadog_trace in _datadog_span_collector.traces:
+            spans.extend(datadog_trace)
         _datadog_span_collector.traces.clear()
 
 
