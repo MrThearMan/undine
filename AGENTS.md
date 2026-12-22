@@ -12,6 +12,7 @@ A batteries-included GraphQL library for Django.
 Load these on demand when it matches what you're doing:
 
 - [Code style](.agents/docs/code-style.md): Writing any code in any way.
+- [Architecture](.agents/docs/architecture.md): Adding a module, moving code, or changing an import in `undine/`
 - [Testing](.agents/docs/testing.md): Writing and running tests under `tests/`
 - [Mypy tests](.agents/docs/mypy-tests.md): Writing and running cases under `tests/test_mypy/`
 - [Mypy plugin development](.agents/docs/mypy-plugin-development.md): Working on the Undine mypy plugin
