@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
-from django.conf import settings
 from django.http.request import MediaType
 
 from undine.core.reflection import is_list_of
@@ -20,7 +19,6 @@ from undine.exceptions import (
     GraphQLMissingFileMapError,
     GraphQLMissingOperationsError,
     GraphQLMissingQueryError,
-    GraphQLPersistedDocumentNotFoundError,
     GraphQLPersistedDocumentsNotSupportedError,
     GraphQLRequestDecodingError,
     GraphQLUnsupportedContentTypeError,
@@ -30,6 +28,8 @@ from undine.http.request import decode_body, load_json_dict, parse_json_body
 from undine.settings import undine_settings
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from django.core.files.uploadedfile import UploadedFile
 
     from undine.typing import DjangoRequestProtocol
@@ -42,6 +42,12 @@ __all__ = [
 
 class GraphQLRequestParamsParser:
     """Parse GraphQLParams from a given HttpRequest."""
+
+    document_lookup: ClassVar[Callable[[str], str] | None] = None
+    """Finds a persisted document by its ID. Set by the persisted documents app when it's installed."""
+
+    document_lookup_async: ClassVar[Callable[[str], Awaitable[str]] | None] = None
+    """Async version of 'document_lookup'."""
 
     @classmethod
     def run(cls, request: DjangoRequestProtocol) -> GraphQLHttpParams:
@@ -182,10 +188,10 @@ class GraphQLRequestParamsParser:
             if query:
                 return query
 
-            if not cls.persisted_documents_installed():
+            if cls.document_lookup is None:
                 raise GraphQLMissingQueryError
 
-        if not cls.persisted_documents_installed():
+        if cls.document_lookup is None:
             # Add 'code' so that Apollo Client knows what's going on.
             extensions = {"code": "PERSISTED_QUERY_NOT_SUPPORTED"}
             raise GraphQLPersistedDocumentsNotSupportedError(extensions=extensions)
@@ -199,7 +205,7 @@ class GraphQLRequestParamsParser:
                 raise GraphQLMissingDocumentIDError
             raise GraphQLMissingDocumentError
 
-        return cls.get_persisted_document(document_id)
+        return cls.document_lookup(document_id)
 
     @classmethod
     async def parse_document_async(cls, data: dict[str, Any], extensions: dict[str, str]) -> str:
@@ -208,10 +214,10 @@ class GraphQLRequestParamsParser:
             if query:
                 return query
 
-            if not cls.persisted_documents_installed():
+            if cls.document_lookup_async is None:
                 raise GraphQLMissingQueryError
 
-        if not cls.persisted_documents_installed():
+        if cls.document_lookup_async is None:
             # Add 'code' so that Apollo Client knows what's going on.
             extensions = {"code": "PERSISTED_QUERY_NOT_SUPPORTED"}
             raise GraphQLPersistedDocumentsNotSupportedError(extensions=extensions)
@@ -225,11 +231,7 @@ class GraphQLRequestParamsParser:
                 raise GraphQLMissingDocumentIDError
             raise GraphQLMissingDocumentError
 
-        return await cls.get_persisted_document_async(document_id)
-
-    @classmethod
-    def persisted_documents_installed(cls) -> bool:
-        return "undine.persisted_documents" in settings.INSTALLED_APPS
+        return await cls.document_lookup_async(document_id)
 
     @classmethod
     def get_apq_document_id(cls, extensions: dict[str, Any]) -> str | None:
@@ -263,32 +265,6 @@ class GraphQLRequestParamsParser:
         extensions["persistedQueryUsed"] = True
 
         return f"sha256:{sha256_hash}"
-
-    @classmethod
-    def get_persisted_document(cls, document_id: str) -> str:
-        from undine.persisted_documents.models import PersistedDocument  # noqa: PLC0415
-
-        try:
-            persisted_document = PersistedDocument.objects.get(document_id=document_id)
-        except PersistedDocument.DoesNotExist as error:
-            # Add 'code' so that Apollo Client knows what's going on.
-            extensions = {"code": "PERSISTED_DOCUMENT_NOT_FOUND"}
-            raise GraphQLPersistedDocumentNotFoundError(document_id=document_id, extensions=extensions) from error
-
-        return persisted_document.document
-
-    @classmethod
-    async def get_persisted_document_async(cls, document_id: str) -> str:
-        from undine.persisted_documents.models import PersistedDocument  # noqa: PLC0415
-
-        try:
-            persisted_document = await PersistedDocument.objects.aget(document_id=document_id)
-        except PersistedDocument.DoesNotExist as error:
-            # Add 'code' so that Apollo Client knows what's going on.
-            extensions = {"code": "PERSISTED_DOCUMENT_NOT_FOUND"}
-            raise GraphQLPersistedDocumentNotFoundError(document_id=document_id, extensions=extensions) from error
-
-        return persisted_document.document
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

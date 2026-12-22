@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import urllib.parse
-from typing import Generator
 
 import pytest
 from asgiref.sync import sync_to_async
@@ -31,24 +30,14 @@ from undine.exceptions import (
     GraphQLUnsupportedContentTypeError,
 )
 from undine.http.params import GraphQLHttpParams, GraphQLRequestParamsParser
-from undine.persisted_documents.apps import UndinePersistedDocumentsConfig
 from undine.persisted_documents.models import to_document_id
 
 
 @pytest.fixture
-def _no_persisted_documents(settings) -> Generator[None, None, None]:
-    """Disable persisted documents for the duration of a test."""
-    app_name = UndinePersistedDocumentsConfig.name
-
-    try:
-        index: int = settings.INSTALLED_APPS.index(app_name)
-    except ValueError:
-        yield
-        return
-
-    settings.INSTALLED_APPS.pop(index)
-    yield
-    settings.INSTALLED_APPS.insert(index, app_name)
+def _no_persisted_documents(monkeypatch) -> None:
+    """Act as if the persisted documents app is not installed."""
+    monkeypatch.setattr(GraphQLRequestParamsParser, "document_lookup", None)
+    monkeypatch.setattr(GraphQLRequestParamsParser, "document_lookup_async", None)
 
 
 def test_parse_graphql_params() -> None:

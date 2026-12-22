@@ -592,6 +592,12 @@ class NotCompatibleWithError(UndineError):
     msg = "Cannot use '{obj}' with '{other}'"
 
 
+class PersistedDocumentsNotInstalledError(UndineError):
+    """Error raised when a persisted documents setting is on, but the persisted documents app is not installed."""
+
+    msg = "Setting '{setting}' requires 'undine.persisted_documents' in 'INSTALLED_APPS'."
+
+
 class QueryTypeRequiresSingleModelError(UndineError):
     """Error raised when a FilterSet or OrderSet with multiple models is added to a QueryType."""
 
