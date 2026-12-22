@@ -121,22 +121,18 @@ def skip_federation_field_definitions(field: GraphQLField) -> bool:
 
 
 def find_resolvable_entities() -> list[type[QueryType]]:
-    entities: list[type[QueryType]] = []
-    for query_type in QUERY_TYPE_REGISTRY.values():
-        for directive in query_type.__directives__:
-            if isinstance(directive, KeyDirective) and directive.__parameters__["resolvable"]:
-                entities.append(query_type)
-                break
+    entities: list[type[QueryType]] = [
+        query_type
+        for query_type in QUERY_TYPE_REGISTRY.values()
+        if any(getattr(directive, "__resolvable_key__", False) for directive in query_type.__directives__)
+    ]
     return entities
 
 
 def find_resolvable_federation_types() -> list[type[FederationType]]:
-    entities: list[type[FederationType]] = []
-    for federation_type in FEDERATION_TYPE_REGISTRY.values():
-        for directive in federation_type.__directives__:
-            if isinstance(directive, KeyDirective) and directive.__parameters__["resolvable"]:
-                entities.append(federation_type)
-                break
+    entities: list[type[FederationType]] = [
+        federation_type for federation_type in FEDERATION_TYPE_REGISTRY.values() if federation_type.__is_resolvable__()
+    ]
     return entities
 
 

@@ -165,6 +165,11 @@ class FederationType(metaclass=FederationTypeMeta):
         """Determine if the given `FederationType` is visible in the schema."""
         return True
 
+    @classmethod
+    def __is_resolvable__(cls) -> bool:
+        """Determine if this subgraph can resolve entities of this `FederationType`."""
+        return any(getattr(directive, "__resolvable_key__", False) for directive in cls.__directives__)
+
 
 class FederationField:
     """

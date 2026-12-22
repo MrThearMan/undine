@@ -129,6 +129,11 @@ class KeyDirective(
             raise ValueError(msg)
         super().__init__(fields=fields, resolvable=resolvable)
 
+    @property
+    def __resolvable_key__(self) -> bool:
+        """Whether this key lets the subgraph resolve entities of the type it is on."""
+        return self.__parameters__["resolvable"]
+
     def __connected__(self, other: Any) -> None:
         cls = type(self)
         _register_federation_directive_used(cls)
