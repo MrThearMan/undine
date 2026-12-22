@@ -97,70 +97,70 @@ To make the work resumable:
 
 ### Moves
 
-- [ ] **Root imports.** Replace the 84 `from undine import X` imports inside `undine/`
+- [x] **Root imports.** Replace the 84 `from undine import X` imports inside `undine/`
   with imports from the module that defines each name.
-- [ ] **`core/`.** From `utils/`: `reflection`, `text`, `registry`, `function_dispatcher`, `logging`.
-- [ ] **`gql/`.** From `utils/graphql/`: `utils.py` split into `types`, `info`, `document` and `errors`,
+- [x] **`core/`.** From `utils/`: `reflection`, `text`, `registry`, `function_dispatcher`, `logging`.
+- [x] **`gql/`.** From `utils/graphql/`: `utils.py` split into `types`, `info`, `document` and `errors`,
   and `type_registry`, `undine_extensions`, `fragment_arguments`, `redaction`, `error_unions`.
-- [ ] **`db/`.** `utils/model_utils.py` split into `instances`, `meta` and `expressions`, and
+- [x] **`db/`.** `utils/model_utils.py` split into `instances`, `meta` and `expressions`, and
   `constraints`, `model_fields`, `full_text_search`, `optimizer/prefetch_hack.py`.
-- [ ] **`converters/refs.py`.** `TypeRef`, `LazyLambda` and `MaybeManyOrNonNull` from `dataclasses.py`.
-- [ ] **`mutation/`.** `mutation.py` becomes `mutation/mutation_type.py`, with `tree`, `counter` and `save`.
+- [x] **`converters/refs.py`.** `TypeRef`, `LazyLambda` and `MaybeManyOrNonNull` from `dataclasses.py`.
+- [x] **`mutation/`.** `mutation.py` becomes `mutation/mutation_type.py`, with `tree`, `counter` and `save`.
   `utils/pre_mutation.py` goes to `resolvers/pre_mutation.py`.
-- [ ] **`relay/` and `scalars/`.** `relay/utils.py` goes to `relay/node.py`.
+- [x] **`relay/` and `scalars/`.** `relay/utils.py` goes to `relay/node.py`.
   `utils/validators.py` goes to `scalars/validators.py`.
-- [ ] **`subscriptions/`.** `subscriptions.py` becomes `subscriptions/signals.py`, and `brokers.py` becomes
+- [x] **`subscriptions/`.** `subscriptions.py` becomes `subscriptions/signals.py`, and `brokers.py` becomes
   `subscriptions/brokers.py`. `subscriptions/__init__.py` re-exports the user-facing classes,
   because the docs import from `undine.subscriptions`.
-- [ ] **`caching/`, `validation/` and `visibility/`.** From `utils/`: `lru_cache`, `graphql/caching`,
+- [x] **`caching/`, `validation/` and `visibility/`.** From `utils/`: `lru_cache`, `graphql/caching`,
   `graphql/validation_rules/`, `visibility`, `graphql/introspection`. Document validation moves from
   `execution.py` to `validation/document.py`. `visibility/__init__.py` and `validation/__init__.py` have no code.
-- [ ] **`schema/`.** `schema.py` becomes `schema/create.py`, with `sdl_printer` and `apply_visibility`
+- [x] **`schema/`.** `schema.py` becomes `schema/create.py`, with `sdl_printer` and `apply_visibility`
   in `schema/visibility.py`.
-- [ ] **`hook_managers.py`.** The hook list, the enabled-hooks cache and the managers move out of `hooks.py`.
-- [ ] **`http/`, `transport/` and `persisted_documents/`.** `parsers/parse_graphql_params.py` becomes
+- [x] **`hook_managers.py`.** The hook list, the enabled-hooks cache and the managers move out of `hooks.py`.
+- [x] **`http/`, `transport/` and `persisted_documents/`.** `parsers/parse_graphql_params.py` becomes
   `http/params.py`, `http/utils.py` becomes `http/request.py`, `integrations/graphiql.py` becomes
   `http/graphiql.py`, and the transports in `utils/graphql/` go to `transport/`.
   `persisted_documents/utils.py` becomes `registration.py`, and `AutomaticPersistedQueriesHook` goes to
   `persisted_documents/hooks.py`.
-- [ ] **`federation/`.** `federation/validation.py` is split between `directives.py`, `schema.py` and `version.py`.
-- [ ] **Leftovers.** `undine/utils/` and `undine/dataclasses.py` are empty and removed.
+- [x] **`federation/`.** `federation/validation.py` is split between `directives.py`, `schema.py` and `version.py`.
+- [x] **Leftovers.** `undine/utils/` and `undine/dataclasses.py` are empty and removed.
   Compare the code with the layout file, and move what is missing.
 
 ### Re-exports
 
-- [ ] Remove all re-exports from `parsers/`, `resolvers/`, `resolvers/query/` and `transport/sse/`.
-- [ ] Remove `GraphQLList`, `GraphQLNonNull`, `GraphQLString`, `GraphQLInt`, `GraphQLFloat`, `GraphQLBoolean`
+- [x] Remove all re-exports from `parsers/`, `resolvers/`, `resolvers/query/` and `transport/sse/`.
+- [x] Remove `GraphQLList`, `GraphQLNonNull`, `GraphQLString`, `GraphQLInt`, `GraphQLFloat`, `GraphQLBoolean`
   and `GraphQLID` from `scalars/__init__.py`.
-- [ ] Remove `NodeIDField`, `encode_base64` and `decode_base64` from `relay/__init__.py`.
+- [x] Remove `NodeIDField`, `encode_base64` and `decode_base64` from `relay/__init__.py`.
 
 ### Inversions
 
-- [ ] **Lifecycle hooks.** The runtime creates the hooks and gives them to `LifecycleHookContext`, so
+- [x] **Lifecycle hooks.** The runtime creates the hooks and gives them to `LifecycleHookContext`, so
   `LifecycleHookContext.__post_init__` does not call `get_enabled_lifecycle_hooks`.
   The `setting_changed` connect moves to `hook_managers.py` with the cache clear function.
-- [ ] **Persisted documents.** The app adds `AutomaticPersistedQueriesHook` to the hook list, and gives
+- [x] **Persisted documents.** The app adds `AutomaticPersistedQueriesHook` to the hook list, and gives
   `GraphQLRequestParamsParser` its document lookup function, both in `AppConfig.ready()`.
   Turning on `AUTOMATIC_PERSISTED_QUERIES` or `PERSISTED_DOCUMENTS_ONLY` without the app installed raises a clear error.
-- [ ] **Visibility overrides.** A `default_implementation` decorator in `core/reflection.py` marks the library
+- [x] **Visibility overrides.** A `default_implementation` decorator in `core/reflection.py` marks the library
   default of `__is_visible__` on each base class. One `is_overridden(method)` function replaces the 18
   `is_default_*_is_visible` and `has_*_visibility_override` functions.
-- [ ] **Resolvable federation types.** `KeyDirective` gets a `__resolvable_key__` property, and `FederationType`
+- [x] **Resolvable federation types.** `KeyDirective` gets a `__resolvable_key__` property, and `FederationType`
   gets an `__is_resolvable__` classmethod that checks it without importing `KeyDirective`.
   The SDL printer calls `__is_resolvable__`. `find_resolvable_federation_types` and `find_resolvable_entities`
   use `__resolvable_key__` too.
-- [ ] **Cache rules.** `CacheRulesDirective` does not import `Entrypoint`. The object a directive connects to
+- [x] **Cache rules.** `CacheRulesDirective` does not import `Entrypoint`. The object a directive connects to
   can define an optional hook that gives the default cache time, and the directive checks it with `hasattr`.
 
 ### Test and doc
 
-- [ ] **`tests/test_architecture.py`.** It parses `undine/` with `ast` and checks rules 1 to 6.
+- [x] **`tests/test_architecture.py`.** It parses `undine/` with `ast` and checks rules 1 to 6.
   - The layer table and the feature packages are data in the test, from the layout file.
   - The listed exception is in the test with its reason as a comment.
   - It reports each violation with file, line and the imported name.
   - Use only the standard library. Follow `.agents/docs/testing.md`.
-- [ ] **Suite.** The full suite passes, `just coverage` shows 100%, and `just nox-parallel` passes.
-- [ ] **`.agents/docs/architecture.md`.** Follow the style of the other docs: short sentences, no history.
+- [x] **Suite.** The full suite passes, `just coverage` shows 100%, and `just nox-parallel` passes.
+- [x] **`.agents/docs/architecture.md`.** Follow the style of the other docs: short sentences, no history.
   - One section per layer: what belongs there, and what does not.
   - "Rules": the rules above, and the listed exception with its reason.
   - "Where new code goes": the placement rubric.
@@ -189,3 +189,33 @@ These paths are in the docs, so each is a breaking change:
 - `tests/test_architecture.py` passes, and fails when you add a forbidden import by hand.
 - Coverage stays at 100%.
 - `.agents/docs/architecture.md` exists and is linked from `AGENTS.md` and the undine-implement skill.
+
+## Corrections found during implementation
+
+_Added during implementation. The steps above are the original plan._
+
+- **Renamed private functions.** `_validate` and `_hide_suggestions` moved from `execution.py` to
+  `validation/document.py` as `validate_graphql_document` and `should_hide_suggestions`.
+  Other modules import them, and ruff forbids imports of private names (PLC2701).
+  `validate_document` was already a name in `persisted_documents/validators.py`.
+- **Lifecycle hooks inversion done with `hook_managers.py`.** Moving the managers out of `hooks.py`
+  before the inversion makes `hooks.py` and `hook_managers.py` import each other.
+  `hook_managers.create_lifecycle_hook_context()` now creates the context and its enabled hooks.
+- **Persisted documents inversion done with its move.** The moved hook imports the model at module level,
+  so the app must add the hook in `ready()`. New pieces: `hook_managers.register_lifecycle_hook()`,
+  `GraphQLRequestParamsParser.document_lookup` and `document_lookup_async`, the lookup functions in
+  `persisted_documents/models.py`, and `PersistedDocumentsNotInstalledError`, raised by `UndineConfig.ready()`.
+- **`transport/sse/` re-exports** were removed in the `transport/` move, not in the re-exports step.
+- **`check_directives` placement.** The built-in directives in `directives.py` call it while the module loads,
+  so it is defined above them, not at the end of the module.
+- **`is_relation_id`** returns `TypeGuard[ForeignKey]`. Its old `TypeGuard[Field]` named `undine.query.Field`,
+  which clashed with Django's `Field` in `optimizer/ast_walker.py` and was not what the function checks.
+- **Test location.** The test is `tests/test_architecture/test_architecture.py`, with its data and helpers
+  in `tests/test_architecture/helpers.py`, because the testing guide puts test helpers in a `helpers.py`.
+- **More breaking changes** than the list above:
+  - `undine.schema.create_schema` is `undine.schema.create.create_schema`. `undine/schema/__init__.py` is empty.
+    The docs now show `undine.create_schema`.
+  - `undine.parsers.GraphQLRequestParamsParser` is `undine.http.params.GraphQLRequestParamsParser`.
+  - `undine.dataclasses` is gone. Its classes are next to their users, for example
+    `undine.dataclasses.GraphQLHttpParams` is `undine.http.params.GraphQLHttpParams`.
+  - `repr()` of `Input` shows `undine.mutation.mutation_type.Input`.
