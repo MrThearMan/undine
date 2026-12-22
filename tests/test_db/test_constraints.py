@@ -2,10 +2,13 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 
+import pytest
 from django.db.models import CheckConstraint, Q, UniqueConstraint
+from django.db.utils import IntegrityError
 
 from example_project.app.models import Task
-from undine.db.constraints import get_constraint_message
+from undine.db.constraints import convert_integrity_errors, get_constraint_message
+from undine.exceptions import GraphQLModelConstraintViolationError
 
 
 @contextmanager
@@ -82,3 +85,9 @@ def test_get_constraint_message__unique_sqlite__unknown_fields() -> None:
 def test_get_constraint_message__unknown_message() -> None:
     msg = "Unknown message."
     assert get_constraint_message(msg) == msg
+
+
+def test_convert_integrity_errors() -> None:
+    msg = "UNIQUE constraint failed: app_task.name"
+    with pytest.raises(GraphQLModelConstraintViolationError), convert_integrity_errors():
+        raise IntegrityError(msg)

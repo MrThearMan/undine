@@ -9,8 +9,25 @@ from inspect import Parameter
 from typing import TYPE_CHECKING, Annotated, NamedTuple, NotRequired, Required
 
 import pytest
-from graphql import GraphQLResolveInfo
+from graphql import DirectiveLocation, GraphQLResolveInfo, GraphQLString
 
+from example_project.app.models import Project, Task
+from undine import (
+    Directive,
+    Entrypoint,
+    Field,
+    Filter,
+    FilterSet,
+    Input,
+    InterfaceField,
+    InterfaceType,
+    MutationType,
+    Order,
+    OrderSet,
+    QueryType,
+    RootType,
+    UnionType,
+)
 from undine.core.reflection import (
     FunctionEqualityWrapper,
     as_coroutine_func_if_not,
@@ -34,6 +51,7 @@ from undine.core.reflection import (
     is_list_of,
     is_namedtuple,
     is_not_required_type,
+    is_overridden,
     is_required_type,
     is_same_func,
     is_subclass,
@@ -41,7 +59,8 @@ from undine.core.reflection import (
     sort_by_mro,
 )
 from undine.exceptions import FunctionSignatureParsingError, UnionTypeMultipleTypesError
-from undine.typing import GQLInfo
+from undine.federation import FederationField, FederationType, KeyDirective
+from undine.typing import DjangoRequestProtocol, GQLInfo
 
 
 def test_get_wrapped_func() -> None:
@@ -932,3 +951,144 @@ async def test_delegate_to_subgenerator__aexit_base_exception_same_object() -> N
 
     with pytest.raises(KeyboardInterrupt):
         _ = [x async for x in gen()]
+
+
+def test_is_overridden__root_type_is_visible() -> None:
+    class NoOverride(RootType):
+        @Entrypoint
+        def hello(self) -> str:
+            return "world"
+
+    class WithOverride(RootType):
+        @Entrypoint
+        def hello(self) -> str:
+            return "world"
+
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            return False
+
+    assert is_overridden(NoOverride.__is_visible__) is False
+    assert is_overridden(WithOverride.__is_visible__) is True
+
+
+def test_is_overridden__query_type_is_visible() -> None:
+    class NoOverride(QueryType[Task], auto=False):
+        pk = Field()
+
+    class WithOverride(QueryType[Project], auto=False):
+        pk = Field()
+
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            return False
+
+    assert is_overridden(NoOverride.__is_visible__) is False
+    assert is_overridden(WithOverride.__is_visible__) is True
+
+
+def test_is_overridden__mutation_type_is_visible() -> None:
+    class NoOverrideCreate(MutationType[Task], auto=False):
+        pk = Input()
+
+    class WithOverrideCreate(MutationType[Project], auto=False):
+        pk = Input()
+
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            return False
+
+    assert is_overridden(NoOverrideCreate.__is_visible__) is False
+    assert is_overridden(WithOverrideCreate.__is_visible__) is True
+
+
+def test_is_overridden__interface_type_is_visible() -> None:
+    class NoOverride(InterfaceType):
+        name = InterfaceField(GraphQLString)
+
+    class WithOverride(InterfaceType):
+        name = InterfaceField(GraphQLString)
+
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            return False
+
+    assert is_overridden(NoOverride.__is_visible__) is False
+    assert is_overridden(WithOverride.__is_visible__) is True
+
+
+def test_is_overridden__union_type_is_visible() -> None:
+    class TaskType(QueryType[Task], auto=False):
+        pk = Field()
+
+    class ProjectType(QueryType[Project], auto=False):
+        pk = Field()
+
+    class NoOverride(UnionType[TaskType, ProjectType]): ...
+
+    class WithOverride(UnionType[TaskType, ProjectType]):
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            return False
+
+    assert is_overridden(NoOverride.__is_visible__) is False
+    assert is_overridden(WithOverride.__is_visible__) is True
+
+
+def test_is_overridden__filter_set_is_visible() -> None:
+    class NoOverride(FilterSet[Task], auto=False):
+        name = Filter()
+
+    class WithOverride(FilterSet[Task], auto=False):
+        name = Filter()
+
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            return False
+
+    assert is_overridden(NoOverride.__is_visible__) is False
+    assert is_overridden(WithOverride.__is_visible__) is True
+
+
+def test_is_overridden__order_set_is_visible() -> None:
+    class NoOverride(OrderSet[Task], auto=False):
+        name = Order()
+
+    class WithOverride(OrderSet[Task], auto=False):
+        name = Order()
+
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            return False
+
+    assert is_overridden(NoOverride.__is_visible__) is False
+    assert is_overridden(WithOverride.__is_visible__) is True
+
+
+def test_is_overridden__directive_is_visible() -> None:
+    class NoOverride(Directive, locations=[DirectiveLocation.OBJECT]): ...
+
+    class WithOverride(Directive, locations=[DirectiveLocation.OBJECT]):
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            return False
+
+    assert is_overridden(NoOverride.__is_visible__) is False
+    assert is_overridden(WithOverride.__is_visible__) is True
+
+
+def test_is_overridden__federation_type_is_visible() -> None:
+    @KeyDirective(fields="id", resolvable=False)
+    class NoOverride(FederationType, schema_name="NoOverrideFT2"):
+        id = FederationField(int)
+
+    @KeyDirective(fields="id", resolvable=False)
+    class WithOverride(FederationType, schema_name="WithOverrideFT2"):
+        id = FederationField(int)
+
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            return False
+
+    assert is_overridden(NoOverride.__is_visible__) is False
+    assert is_overridden(WithOverride.__is_visible__) is True

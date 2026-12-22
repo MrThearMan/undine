@@ -14,6 +14,11 @@ from graphql.execution import (
     SubsequentIncrementalExecutionResult,
 )
 
+from tests.test_transport.helpers import (
+    MockIncrementalDeferResult,
+    MockInitialIncrementalExecutionResult,
+    MockSubsequentIncrementalExecutionResult,
+)
 from undine.transport.incremental import (
     IncrementalDeliveryComplete,
     IncrementalDeliveryHeartbeat,
@@ -198,3 +203,57 @@ async def test_with_incremental_stream_heartbeat__heartbeat_on_timeout(undine_se
 
     heartbeats = [i for i in items if isinstance(i, IncrementalDeliveryHeartbeat)]
     assert len(heartbeats) >= 2
+
+
+def test_incremental_http_response__initial__encode() -> None:
+    initial_result = MockInitialIncrementalExecutionResult(data={"count": 1})
+    response = IncrementalDeliveryResponse(result=initial_result)
+    encoded = response.encode()
+
+    assert encoded == (
+        "\r\n"
+        "--graphql\r\n"
+        "Content-Type: application/json; charset=utf-8\r\n"
+        "\r\n"
+        '{"data":{"count":1},"pending":[],"hasNext":false}'
+    )
+
+
+def test_incremental_http_response__execution_result__encode() -> None:
+    response = IncrementalDeliveryResponse(result=ExecutionResult(data={"count": 1}))
+    encoded = response.encode()
+
+    # A non-incremental result is both the first and the last part of the response,
+    # so 'hasNext' is added to it, but no empty 'pending' key.
+    assert encoded == (
+        '\r\n--graphql\r\nContent-Type: application/json; charset=utf-8\r\n\r\n{"data":{"count":1},"hasNext":false}'
+    )
+
+
+def test_incremental_http_response__subsequent__encode() -> None:
+    defer_result = MockIncrementalDeferResult(data={"count": 1}, id="1")
+    initial_result = MockSubsequentIncrementalExecutionResult(incremental=[defer_result])
+    response = IncrementalDeliveryResponse(result=initial_result)
+    encoded = response.encode()
+
+    assert encoded == (
+        "\r\n"
+        "--graphql\r\n"
+        "Content-Type: application/json; charset=utf-8\r\n"
+        "\r\n"
+        '{"hasNext":false,"incremental":[{"data":{"count":1},"id":"1"}]}'
+    )
+
+
+def test_incremental_http_complete__encode() -> None:
+    response = IncrementalDeliveryComplete()
+    encoded = response.encode()
+
+    assert encoded == "\r\n--graphql--\r\n"
+
+
+def test_incremental_http_heartbeat__encode() -> None:
+    response = IncrementalDeliveryHeartbeat()
+    encoded = response.encode()
+
+    assert encoded == "\r\n--graphql\r\nContent-Type: application/json; charset=utf-8\r\n\r\n{}"

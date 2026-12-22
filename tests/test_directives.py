@@ -17,6 +17,7 @@ from undine.directives import (
     DirectiveArgument,
     DirectiveList,
     SemanticNonNullDirective,
+    check_directives,
 )
 from undine.exceptions import (
     DirectiveLocationError,
@@ -200,9 +201,6 @@ def test_directive__contains() -> None:
     assert "other" not in ValueDirective
 
 
-# DirectiveArgument
-
-
 def test_directive__argument__repr() -> None:
     class ValueDirective(Directive, locations=[DirectiveLocation.FIELD_DEFINITION], schema_name="value"):
         value = DirectiveArgument(GraphQLNonNull(GraphQLInt))
@@ -342,9 +340,6 @@ def test_directive_argument__visible__no_func() -> None:
             return False
 
     assert ValueDirective.value.visible_func is not None
-
-
-# DirectiveList
 
 
 def test_directive_list__init():
@@ -597,9 +592,6 @@ def test_directive_list__get_other_data__generator() -> None:
     result = directive_list + (d for d in [directive_a])
 
     assert result.data == [directive_a, directive_a]
-
-
-# Custom directives
 
 
 def test_atomic_directive__str() -> None:
@@ -881,3 +873,25 @@ def test_directive_argument__get__missing_parameter_raises_value_error() -> None
 
     with pytest.raises(ValueError, match="DirectiveArgument 'value' not found"):
         _ = directive.value
+
+
+def test_check_directives__none() -> None:
+    check_directives(None, location=DirectiveLocation.FIELD)  # should not raise
+
+
+def test_check_directives__wrong_location() -> None:
+
+    class FieldOnlyDirective(Directive, locations=[DirectiveLocation.FIELD]): ...
+
+    directive = FieldOnlyDirective()
+    with pytest.raises(DirectiveLocationError):
+        check_directives([directive], location=DirectiveLocation.OBJECT)
+
+
+def test_check_directives__repeated_non_repeatable() -> None:
+
+    class SingleDirective(Directive, locations=[DirectiveLocation.FIELD]): ...
+
+    d1, d2 = SingleDirective(), SingleDirective()
+    with pytest.raises(DirectiveRepeatedError):
+        check_directives([d1, d2], location=DirectiveLocation.FIELD)
