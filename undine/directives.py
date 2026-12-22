@@ -527,11 +527,9 @@ class CacheRulesDirective(
         super().__init__(cache_time=cache_time, cache_per_user=cache_per_user)
 
     def __connected__(self, other: Any) -> None:
-        from undine.entrypoint import Entrypoint  # noqa: PLC0415
-
         if self.cache_time is ...:
-            if isinstance(other, Entrypoint):
-                self.cache_time = undine_settings.ENTRYPOINT_DEFAULT_CACHE_TIME
+            if hasattr(other, "__default_cache_time__"):
+                self.cache_time = other.__default_cache_time__()
             else:
                 self.cache_time = None  # Inherit from parent
 
