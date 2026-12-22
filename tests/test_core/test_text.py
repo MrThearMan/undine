@@ -63,8 +63,8 @@ class Example: ...
 def test_dotpath() -> None:
     class Foo: ...
 
-    assert dotpath(Foo) == "tests.test_utils.test_text.test_dotpath.<locals>.Foo"
-    assert dotpath(Example) == "tests.test_utils.test_text.Example"
+    assert dotpath(Foo) == "tests.test_core.test_text.test_dotpath.<locals>.Foo"
+    assert dotpath(Example) == "tests.test_core.test_text.Example"
 
 
 def test_get_docstring() -> None:
