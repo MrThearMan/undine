@@ -254,6 +254,10 @@ class Entrypoint:
         field = self.as_graphql_field()
         return undine_settings.SDL_PRINTER.print_field(self.schema_name, field, indent=False)
 
+    def __default_cache_time__(self) -> int:
+        """Cache time for a `CacheRulesDirective` on this `Entrypoint` that doesn't set one."""
+        return undine_settings.ENTRYPOINT_DEFAULT_CACHE_TIME
+
     def as_graphql_field(self) -> GraphQLField:
         return GraphQLField(
             type_=self.get_field_type(),
