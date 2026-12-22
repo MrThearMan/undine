@@ -29,6 +29,15 @@ non-deterministic part.
 
 Follow [code style](./code-style.md).
 
+The test layout mirrors `undine/`:
+
+- Put the tests for `undine/<package>/<module>.py` in `tests/test_<package>/test_<module>.py`.
+- A module can have a test directory instead of a test file, for example `tests/test_query/` for `undine/query.py`.
+- Put a test in the file of the module whose code it calls. Do not make a file that tests many modules.
+- Tests of behavior across many modules go in a feature directory:
+  `test_end_to_end/`, `test_optimizer/`, `test_federation/compatibility/`, `test_mypy/` or `test_architecture/`.
+- Give every test directory an empty `__init__.py`.
+
 Group new tests with the existing tests that exercise the same behavior,
 don't just append at the end of the file. Put test helpers in a `helpers.py`
 at the same directory level as the test file, never inside the test file itself.
