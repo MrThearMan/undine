@@ -53,6 +53,7 @@ from undine.gql.errors import get_error_execution_result, graphql_errors_hook, l
 from undine.hook_managers import (
     ExecutionLifecycleHookManager,
     OperationLifecycleHookManager,
+    create_lifecycle_hook_context,
     with_execution_lifecycle_hooks_manager,
     with_execution_lifecycle_hooks_manager_async,
     with_operation_lifecycle_hooks_manager,
@@ -62,7 +63,7 @@ from undine.hook_managers import (
     with_validation_lifecycle_hooks_manager,
     with_validation_lifecycle_hooks_manager_async,
 )
-from undine.hooks import LifecycleHook, LifecycleHookContext
+from undine.hooks import LifecycleHook
 from undine.http.request import get_graphql_event_stream_token
 from undine.settings import undine_settings
 from undine.typing import GQLContext
@@ -83,6 +84,7 @@ if TYPE_CHECKING:
     from graphql.execution.incremental.incremental_executor import DeliveryGroupMap
     from graphql.pyutils import AwaitableOrValue, Path
 
+    from undine.hooks import LifecycleHookContext
     from undine.http.params import GraphQLHttpParams
     from undine.typing import DjangoRequestProtocol, GraphQLResult, GraphQLStream
 
@@ -127,7 +129,7 @@ def execute_graphql_http_sync(params: GraphQLHttpParams, request: DjangoRequestP
     :param params: GraphQL request parameters.
     :param request: The request to use as the GraphQL execution context value.
     """
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     return _run_operation_sync(context)
 
 
@@ -261,7 +263,7 @@ async def execute_graphql_http_async(params: GraphQLHttpParams, request: DjangoR
     :param params: GraphQL request parameters.
     :param request: The request to use as the GraphQL execution context value.
     """
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     return await _run_operation_async(context)
 
 
@@ -415,7 +417,7 @@ async def execute_graphql_with_subscription(
     :param params: GraphQL request parameters.
     :param request: The request to use as the GraphQL execution context value.
     """
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     return await _run_operation_with_subscription(context)
 
 

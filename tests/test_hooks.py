@@ -23,6 +23,7 @@ from undine.hook_managers import (
     OperationLifecycleHookManager,
     ParseLifecycleHookManager,
     ValidationLifecycleHookManager,
+    create_lifecycle_hook_context,
 )
 from undine.hooks import (
     AtomicMutationHook,
@@ -51,6 +52,11 @@ def make_hook_context(*, source: str = "query { hello }", extensions: dict | Non
         request=MockRequest(),  # type: ignore[arg-type]
         result=None,
     )
+
+
+def make_operation_context() -> LifecycleHookContext:
+    params = GraphQLHttpParams(document="query { hello }", variables={}, operation_name=None, extensions={})
+    return create_lifecycle_hook_context(params=params, request=MockRequest())  # type: ignore[arg-type]
 
 
 def test_lifecycle_hook__base_default_sync_generators() -> None:
@@ -474,7 +480,7 @@ def test_lifecycle_hooks__registered_in_priority_order(undine_settings) -> None:
 
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [CustomHook, TracingHook]
 
-    context = make_hook_context()
+    context = make_operation_context()
 
     # The order of the setting doesn't matter, and hooks for unused features are left out.
     assert [type(hook) for hook in context.lifecycle_hooks] == [TracingHook, ParseCacheHook, CustomHook]
@@ -505,7 +511,7 @@ def test_lifecycle_hooks__built_in_hooks_registered_for_the_features_in_use(undi
 
     undine_settings.SCHEMA = create_schema(query=Query, mutation=Mutation)
 
-    context = make_hook_context()
+    context = make_operation_context()
 
     assert [type(hook) for hook in context.lifecycle_hooks] == [
         ParseCacheHook,
@@ -528,12 +534,12 @@ def test_lifecycle_hooks__registered_hooks_updated_when_django_settings_change(u
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    context = make_hook_context()
+    context = make_operation_context()
 
     assert [type(hook) for hook in context.lifecycle_hooks] == [AutomaticPersistedQueriesHook]
 
     with override_settings(UNDINE={"AUTOMATIC_PERSISTED_QUERIES": False}):
-        context = make_hook_context()
+        context = make_operation_context()
 
         assert [type(hook) for hook in context.lifecycle_hooks] == []
 
