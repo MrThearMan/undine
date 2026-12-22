@@ -7,7 +7,7 @@ from django.db.models import Value
 from graphql import DirectiveLocation, GraphQLNonNull, GraphQLString, get_introspection_query
 
 from example_project.app.models import Project, Task
-from tests.test_utils.test_graphql.test_introspection.helpers import enable_visibility_patch, get_directives, get_types
+from tests.test_visibility.helpers import enable_visibility_patch, get_directives, get_types
 from undine import (
     Calculation,
     CalculationArgument,

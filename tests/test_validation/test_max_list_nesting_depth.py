@@ -2,10 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.test_utils.test_graphql.test_validation_rules.helpers import (
-    create_list_nesting_connection_schema,
-    create_list_nesting_schema,
-)
+from tests.test_validation.helpers import create_list_nesting_connection_schema, create_list_nesting_schema
 
 
 def test_validation_rules__max_list_nesting_depth(graphql, undine_settings) -> None:
