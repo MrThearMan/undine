@@ -10,8 +10,8 @@ from typing import Any
 import httpx
 from django.core.management.base import BaseCommand
 
-from undine.integrations.graphiql import ModuleInfo, ModuleInfoItem
-from undine.utils.reflection import get_members
+from undine.core.reflection import get_members
+from undine.http.graphiql import ModuleInfo, ModuleInfoItem
 
 
 class Command(BaseCommand):

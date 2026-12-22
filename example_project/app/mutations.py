@@ -14,7 +14,7 @@ from example_project.app.models import (
     Team,
 )
 from undine import Input
-from undine.mutation import MutationType
+from undine.mutation.mutation_type import MutationType
 from undine.typing import GQLInfo
 
 

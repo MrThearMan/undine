@@ -13,20 +13,20 @@ from undine.converters import (
     convert_to_graphql_argument_map,
     convert_to_graphql_type,
 )
-from undine.dataclasses import MaybeManyOrNonNull
-from undine.directives import CacheRulesDirective, ComplexityDirective, DirectiveList
-from undine.parsers import parse_class_attribute_docstrings
-from undine.settings import undine_settings
-from undine.utils.graphql.error_unions import build_union_with_errors, error_union_resolver_wrapper
-from undine.utils.graphql.type_registry import get_or_create_graphql_object_type
-from undine.utils.reflection import (
+from undine.converters.refs import MaybeManyOrNonNull
+from undine.core.reflection import (
     FunctionEqualityWrapper,
     cache_signature_if_function,
     get_members,
     get_wrapped_func,
     sort_by_mro,
 )
-from undine.utils.text import dotpath, get_docstring, to_pascal_case, to_schema_name
+from undine.core.text import dotpath, get_docstring, to_pascal_case, to_schema_name
+from undine.directives import CacheRulesDirective, ComplexityDirective, DirectiveList
+from undine.gql.error_unions import build_union_with_errors, error_union_resolver_wrapper
+from undine.gql.type_registry import get_or_create_graphql_object_type
+from undine.parsers.parse_docstring import parse_class_attribute_docstrings
+from undine.settings import undine_settings
 
 if TYPE_CHECKING:
     from graphql import GraphQLArgumentMap, GraphQLFieldResolver, GraphQLObjectType, GraphQLOutputType

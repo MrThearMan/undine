@@ -10,7 +10,8 @@ from tests.factories import PersonFactory, TaskFactory, TaskStepFactory
 from tests.helpers import keyset_cursor
 from undine import Entrypoint, Field, Order, OrderSet, QueryType, RootType, create_schema
 from undine.exceptions import GraphQLPaginationArgumentValidationError
-from undine.relay import Connection, CursorPaginationHandler, decode_base64, encode_base64
+from undine.relay import Connection, CursorPaginationHandler
+from undine.relay.node import decode_base64, encode_base64
 
 
 def create_task_schema(*, page_size: int | None = 100):

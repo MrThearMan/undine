@@ -10,7 +10,7 @@ django_settings_module = example_project.project.settings
 from typing import assert_type
 
 from example_project.app.models import Task
-from undine.mutation import Input, MutationType
+from undine.mutation.mutation_type import Input, MutationType
 from undine.typing import DjangoRequestProtocol, GQLInfo
 
 

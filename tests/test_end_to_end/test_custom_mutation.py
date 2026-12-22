@@ -11,7 +11,7 @@ from tests.conftest import skip_if_async
 from tests.factories import ProjectFactory, TaskFactory
 from undine import Entrypoint, GQLInfo, Input, MutationType, QueryType, RootType, create_schema
 from undine.converters import convert_to_graphql_type
-from undine.utils.graphql.type_registry import get_or_create_graphql_object_type
+from undine.gql.type_registry import get_or_create_graphql_object_type
 
 
 @pytest.mark.django_db

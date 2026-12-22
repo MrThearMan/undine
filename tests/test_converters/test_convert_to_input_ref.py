@@ -12,9 +12,9 @@ from django.db.models import F, TextChoices
 from example_project.app.models import Comment, Person, Project, Report, Task, TaskResult, TaskStep
 from undine import GQLInfo, Input, MutationType
 from undine.converters import convert_to_input_ref
-from undine.dataclasses import LazyLambda, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
 from undine.exceptions import InvalidInputMutationTypeError
-from undine.utils.mutation_tree import mutate
+from undine.mutation.tree import mutate
 
 
 def test_convert_to_input_ref__str() -> None:

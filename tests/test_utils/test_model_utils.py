@@ -16,7 +16,31 @@ from django.db.utils import IntegrityError
 from example_project.app.models import AcceptanceCriteria, Comment, Project, Report, Task, Team
 from tests.factories import ProjectFactory, TaskFactory
 from tests.helpers import parametrize_helper
-from undine.dataclasses import BulkCreateKwargs
+from undine.db.constraints import convert_integrity_errors
+from undine.db.expressions import SubqueryCount, determine_output_field
+from undine.db.instances import (
+    get_instance_by_field_or_raise,
+    get_instance_by_field_or_raise_async,
+    get_instance_or_raise,
+    get_instance_or_raise_async,
+    get_instances_or_raise,
+    get_pks_from_list_of_dicts,
+)
+from undine.db.meta import (
+    generic_foreign_key_for_generic_relation,
+    generic_relations_for_generic_foreign_key,
+    get_field_name,
+    get_many_to_many_through_field,
+    get_model,
+    get_model_field,
+    get_model_fields_for_graphql,
+    get_related_query_name,
+    has_default,
+    is_generic_foreign_key,
+    is_generic_foreign_key_nullable,
+    is_to_many,
+    is_to_one,
+)
 from undine.exceptions import (
     ExpressionMultipleOutputFieldError,
     ExpressionNoOutputFieldError,
@@ -30,42 +54,21 @@ from undine.exceptions import (
     ModelFieldDoesNotExistError,
     ModelFieldNotARelationError,
 )
-from undine.utils.model_utils import (
-    SubqueryCount,
-    convert_integrity_errors,
-    create_union_queryset,
-    determine_output_field,
-    generic_foreign_key_for_generic_relation,
-    generic_relations_for_generic_foreign_key,
+from undine.filtering import lookup_to_display_name
+from undine.gql.errors import get_validation_error_messages
+from undine.mutation.save import (
+    BulkCreateKwargs,
     get_bulk_create_kwargs,
     get_bulk_create_update_fields,
-    get_db_features,
-    get_field_name,
-    get_instance_by_field_or_raise,
-    get_instance_by_field_or_raise_async,
-    get_instance_or_raise,
-    get_instance_or_raise_async,
-    get_instances_or_raise,
-    get_many_to_many_through_field,
-    get_model,
-    get_model_field,
-    get_model_fields_for_graphql,
-    get_pks_from_list_of_dicts,
-    get_related_query_name,
     get_save_update_fields,
-    get_validation_error_messages,
-    has_default,
-    is_generic_foreign_key,
-    is_generic_foreign_key_nullable,
-    is_to_many,
-    is_to_one,
-    lookup_to_display_name,
     set_forward_ids,
     use_delete_signals,
     use_m2m_add_signals,
     use_m2m_remove_signals,
     use_save_signals,
 )
+from undine.relay.cursors import get_db_features
+from undine.resolvers.query.union_query import create_union_queryset
 
 pytestmark = [
     pytest.mark.django_db,
@@ -780,7 +783,7 @@ def test_create_union_queryset__no_reorder() -> None:
     get_db_features()
     features_with_support = type("F", (), {"supports_slicing_ordering_in_compound": True})()
 
-    with patch("undine.utils.model_utils.get_db_features", return_value=features_with_support):
+    with patch("undine.resolvers.query.union_query.get_db_features", return_value=features_with_support):
         qs1 = Task.objects.filter(pk=1)
         qs2 = Task.objects.filter(pk=2)
         result = create_union_queryset([qs1, qs2])

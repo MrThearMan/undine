@@ -8,8 +8,8 @@ from example_project.app.models import Comment, Project, ServiceRequest, Task
 from tests.helpers import mock_gql_info
 from undine import Filter, FilterSet, GQLInfo
 from undine.converters import convert_to_filter_ref
-from undine.dataclasses import UnionFilterRef
 from undine.exceptions import UnionModelFieldDirectUsageError, UnionModelFieldMismatchError
+from undine.filtering import UnionFilterRef
 from undine.typing import DjangoExpression
 
 

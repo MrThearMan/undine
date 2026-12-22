@@ -25,10 +25,8 @@ from graphql.type.definition import GraphQLArgument, GraphQLField, GraphQLList, 
 
 from tests.helpers import MockRequest
 from undine import Entrypoint, RootType, create_schema
-from undine.dataclasses import GraphQLHttpParams
 from undine.exceptions import GraphQLError, GraphQLErrorGroup
 from undine.execution import (
-    UndineValidationContext,
     _get_executor,  # noqa: PLC2701
     _is_incremental_request,  # noqa: PLC2701
     _is_multipart_mixed_request,  # noqa: PLC2701
@@ -46,9 +44,11 @@ from undine.execution import (
     raised_exceptions_as_execution_results_sync,
     raised_exceptions_as_execution_results_with_subscriptions,
 )
+from undine.gql.errors import get_error_execution_result, never_mask_error
 from undine.hooks import LifecycleHook, LifecycleHookContext
+from undine.http.params import GraphQLHttpParams
 from undine.settings import example_schema
-from undine.utils.graphql.utils import get_error_execution_result, never_mask_error
+from undine.validation.document import UndineValidationContext
 
 
 def test_execute_graphql(undine_settings) -> None:
@@ -1394,7 +1394,7 @@ def test_undine_validation_context__variable_as_ast__ast_from_value_exception(un
         on_error=lambda _: None,
     )
 
-    with patch("undine.execution.ast_from_value", side_effect=ValueError("ast error")):
+    with patch("undine.validation.document.ast_from_value", side_effect=ValueError("ast error")):
         result = context.variable_as_ast("myVar", GraphQLString)
 
     assert result is None

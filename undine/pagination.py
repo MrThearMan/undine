@@ -7,19 +7,20 @@ from typing import TYPE_CHECKING
 from django.db.models import F, ManyToManyField, ManyToManyRel, OuterRef, Value, Window
 from django.db.models.functions import RowNumber
 
-from undine import InterfaceType, QueryType, UnionType
+from undine.core.reflection import is_subclass
+from undine.db.expressions import SubqueryCount
+from undine.db.prefetch_hack import register_for_prefetch_hack
 from undine.exceptions import GraphQLPaginationArgumentValidationError
-from undine.optimizer.prefetch_hack import register_for_prefetch_hack
+from undine.interface import InterfaceType
+from undine.query import QueryType
 from undine.settings import undine_settings
-from undine.utils.model_utils import SubqueryCount
-from undine.utils.reflection import is_subclass
+from undine.union import UnionType
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
 
-    from undine import GQLInfo
     from undine.optimizer import OptimizationData
-    from undine.typing import ToManyField
+    from undine.typing import GQLInfo, ToManyField
 
 
 __all__ = [

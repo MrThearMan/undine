@@ -5,15 +5,19 @@ from typing import Any
 
 from graphql import GraphQLType, UndefinedType
 
-from undine import Entrypoint, InterfaceType, MutationType, QueryType, UnionType
 from undine.converters import convert_to_entrypoint_ref, is_many
+from undine.entrypoint import Entrypoint
 from undine.exceptions import FunctionDispatcherError, MissingEntrypointRefError
 from undine.federation.entities import EntitiesRef
+from undine.interface import InterfaceType
+from undine.mutation.mutation_type import MutationType
 from undine.pagination import OffsetPagination
-from undine.parsers import parse_is_nullable
+from undine.parsers.parse_nullability import parse_is_nullable
+from undine.query import QueryType
 from undine.relay import Connection, Node
 from undine.settings import undine_settings
-from undine.subscriptions import SignalSubscription
+from undine.subscriptions.signals import SignalSubscription
+from undine.union import UnionType
 
 
 @convert_to_entrypoint_ref.register

@@ -20,7 +20,6 @@ from tests.factories.example import (
     ExampleROTOFactory,
 )
 from tests.helpers import exact
-from undine.dataclasses import RelInfo
 from undine.exceptions import (
     GraphQLInvalidInputDataError,
     GraphQLMutationInstanceLimitError,
@@ -28,8 +27,9 @@ from undine.exceptions import (
     GraphQLRelationMultipleInstancesError,
     GraphQLRelationNotNullableError,
 )
+from undine.mutation.tree import MutationNode, mutate
+from undine.parsers.parse_relation_info import RelInfo
 from undine.typing import MutationInstanceCounter, RelatedAction, RelationType
-from undine.utils.mutation_tree import MutationNode, mutate
 
 
 @pytest.mark.django_db

@@ -20,7 +20,6 @@ from graphql import (
 
 from tests.helpers import MockRequest
 from tests.test_federation._proto import reports_pb2
-from undine.dataclasses import GraphQLHttpParams
 from undine.execution import execute_graphql_http_async, execute_graphql_http_sync, execute_graphql_with_subscription
 from undine.federation import tracing as tracing_module
 from undine.federation.tracing import (
@@ -29,8 +28,9 @@ from undine.federation.tracing import (
     TRACING_HEADER_VALUE,
     FederatedTracingHook,
 )
+from undine.gql.errors import never_mask_error
 from undine.hooks import LifecycleHook
-from undine.utils.graphql.utils import never_mask_error
+from undine.http.params import GraphQLHttpParams
 
 
 def _headers(mapping: dict[str, str]) -> HttpHeaders:

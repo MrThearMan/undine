@@ -26,10 +26,7 @@ from undine import (
     create_schema,
 )
 from undine.converters import convert_to_graphql_type
-from undine.relay import Connection
-from undine.scalars import ScalarType
-from undine.typing import DjangoExpression
-from undine.utils.graphql.undine_extensions import (
+from undine.gql.undine_extensions import (
     get_undine_calculation_argument,
     get_undine_connection,
     get_undine_directive,
@@ -50,6 +47,9 @@ from undine.utils.graphql.undine_extensions import (
     get_undine_schema_directives,
     get_undine_union_type,
 )
+from undine.relay import Connection
+from undine.scalars import ScalarType
+from undine.typing import DjangoExpression
 
 
 def test_undine_extensions__get_undine_schema_directives() -> None:

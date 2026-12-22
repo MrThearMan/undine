@@ -1,7 +1,7 @@
 from typing import Any
 
 from undine.exceptions import GraphQLPermissionError
-from undine.utils.graphql.websocket import WebSocketRequest
+from undine.transport.websocket import WebSocketRequest
 
 
 def connection_init_hook(request: WebSocketRequest) -> dict[str, Any] | None:

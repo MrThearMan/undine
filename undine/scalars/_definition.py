@@ -8,14 +8,13 @@ from django.core.exceptions import ValidationError
 from graphql import DirectiveLocation, GraphQLScalarType
 from graphql.pyutils import inspect
 
-from undine import Directive
-from undine.directives import DirectiveList
+from undine.core.function_dispatcher import FunctionDispatcher
+from undine.core.text import dotpath
+from undine.directives import Directive, DirectiveList
 from undine.exceptions import GraphQLScalarConversionError, GraphQLScalarTypeNotSupportedError
+from undine.gql.type_registry import get_or_create_graphql_scalar
 from undine.settings import undine_settings
 from undine.typing import DispatchProtocol
-from undine.utils.function_dispatcher import FunctionDispatcher
-from undine.utils.graphql.type_registry import get_or_create_graphql_scalar
-from undine.utils.text import dotpath
 
 __all__ = [
     "ScalarType",

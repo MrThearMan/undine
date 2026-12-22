@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+
 from django.db.models import CharField, DateTimeField, Model, TextField
 
 from .validators import validate_document, validate_document_id
@@ -7,6 +9,7 @@ from .validators import validate_document, validate_document_id
 __all__ = [
     "PersistedDocument",
     "PersistedDocumentBase",
+    "to_document_id",
 ]
 
 
@@ -31,3 +34,8 @@ class PersistedDocument(PersistedDocumentBase):
 
     class Meta(PersistedDocumentBase.Meta):
         swappable = "UNDINE_PERSISTED_DOCUMENTS_MODEL"
+
+
+def to_document_id(document: str) -> str:
+    payload = hashlib.sha256(document.encode("utf-8")).hexdigest()
+    return f"sha256:{payload}"

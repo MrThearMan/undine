@@ -6,7 +6,7 @@ from example_project.app.models import Project, Task
 from undine import Entrypoint, InterfaceType, MutationType, QueryType, RootType, UnionType
 from undine.converters import convert_to_entrypoint_subscription
 from undine.relay import Connection, Node
-from undine.resolvers import FunctionSubscriptionResolver
+from undine.resolvers.subscription import FunctionSubscriptionResolver
 
 
 def test_convert_to_entrypoint_subscription__async_generator() -> None:

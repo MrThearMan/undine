@@ -4,7 +4,7 @@ import logging
 
 from undine import Entrypoint, RootType, create_schema
 from undine.exceptions import GraphQLPermissionError
-from undine.utils.graphql.utils import never_mask_error
+from undine.gql.errors import never_mask_error
 
 
 def test_end_to_end__error_masking__unexpected_exception(graphql, undine_settings) -> None:

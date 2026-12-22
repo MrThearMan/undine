@@ -22,7 +22,7 @@ from graphql.type.directives import GraphQLDisableErrorPropagationDirective
 
 from undine import Entrypoint, RootType, create_schema
 from undine.exceptions import GraphQLDuplicateTypeError
-from undine.utils.graphql.type_registry import (
+from undine.gql.type_registry import (
     GRAPHQL_REGISTRY,
     get_or_create_graphql_directive,
     get_or_create_graphql_enum,

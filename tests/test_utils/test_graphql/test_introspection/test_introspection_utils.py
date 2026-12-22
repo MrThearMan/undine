@@ -17,7 +17,7 @@ from graphql import (
 )
 
 from undine import Entrypoint, RootType, create_schema
-from undine.utils.graphql.introspection import (
+from undine.visibility.introspection import (
     _root_type_visible,  # noqa: PLC2701
     resolve_directive_args,
     resolve_directive_description,

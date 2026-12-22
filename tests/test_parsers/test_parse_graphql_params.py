@@ -11,7 +11,6 @@ from django.http import QueryDict
 
 from tests.factories import PersistedDocumentFactory
 from tests.helpers import MockRequest, create_graphql_multipart_spec_request, create_multipart_form_data_request, exact
-from undine.dataclasses import GraphQLHttpParams
 from undine.exceptions import (
     GraphQLAPQHashInvalidError,
     GraphQLAPQHashMissingError,
@@ -31,9 +30,9 @@ from undine.exceptions import (
     GraphQLStatusError,
     GraphQLUnsupportedContentTypeError,
 )
-from undine.parsers import GraphQLRequestParamsParser
+from undine.http.params import GraphQLHttpParams, GraphQLRequestParamsParser
 from undine.persisted_documents.apps import UndinePersistedDocumentsConfig
-from undine.persisted_documents.utils import to_document_id
+from undine.persisted_documents.models import to_document_id
 
 
 @pytest.fixture

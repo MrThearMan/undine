@@ -6,7 +6,7 @@ from typing import Any
 from graphql import TypeMetaFieldDef
 
 from pytest_undine.client import GraphQLClientHTTPResponse
-from undine.utils.graphql.introspection import (
+from undine.visibility.introspection import (
     directive_introspection_type,
     field_introspection_type,
     get_directive_fields,
@@ -21,7 +21,7 @@ from undine.utils.graphql.introspection import (
 
 @contextmanager
 def enable_visibility_patch():
-    """Mirror `undine.utils.graphql.introspection.patch_introspection_schema`."""
+    """Mirror `undine.visibility.introspection.patch_introspection_schema`."""
     type_meta_field_def_resolver = TypeMetaFieldDef.resolve
     schema_fields = schema_introspection_type._fields
     directive_fields = directive_introspection_type._fields

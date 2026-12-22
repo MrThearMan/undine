@@ -7,13 +7,14 @@ from typing import TYPE_CHECKING, Any
 
 from graphql import GraphQLAbstractType  # noqa: TC002
 
-from undine import Entrypoint, QueryType
+from undine.db.instances import get_instance_by_field_or_raise, get_instance_by_field_or_raise_async
+from undine.entrypoint import Entrypoint
 from undine.federation.directives import KeyDirective
 from undine.federation.federation_type import FederationType
+from undine.gql.info import pre_evaluate_request_user
+from undine.gql.type_registry import get_or_create_graphql_union
+from undine.query import QueryType
 from undine.settings import undine_settings
-from undine.utils.graphql.type_registry import get_or_create_graphql_union
-from undine.utils.graphql.utils import pre_evaluate_request_user
-from undine.utils.model_utils import get_instance_by_field_or_raise, get_instance_by_field_or_raise_async
 
 if TYPE_CHECKING:
     from collections.abc import Callable

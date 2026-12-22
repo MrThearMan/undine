@@ -7,7 +7,7 @@ from example_project.app.models import Project, Task
 from tests.helpers import exact, mock_gql_info
 from undine import Directive, DirectiveArgument, Input, MutationType
 from undine.exceptions import DirectiveLocationError, GraphQLPermissionError
-from undine.mutation import MutationTypeMeta
+from undine.mutation.mutation_type import MutationTypeMeta
 from undine.typing import GQLInfo
 
 
@@ -15,7 +15,10 @@ def test_input__repr() -> None:
     class TaskCreateMutation(MutationType[Task]):
         name = Input()
 
-    assert repr(TaskCreateMutation.name) == "<undine.mutation.Input(ref=<django.db.models.fields.CharField: name>)>"
+    assert (
+        repr(TaskCreateMutation.name)
+        == "<undine.mutation.mutation_type.Input(ref=<django.db.models.fields.CharField: name>)>"
+    )
 
 
 def test_input__attributes() -> None:

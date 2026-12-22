@@ -5,15 +5,15 @@ import inspect
 from typing import TYPE_CHECKING, Any
 
 from undine.exceptions import GraphQLFieldNotNullableError
+from undine.gql.info import get_queried_field_name
 from undine.settings import undine_settings
-from undine.utils.graphql.utils import get_queried_field_name
 
 if TYPE_CHECKING:
     from django.db.models import Model
     from django.db.models.manager import BaseManager
     from graphql.pyutils import AwaitableOrValue
 
-    from undine import Field
+    from undine.query import Field
     from undine.typing import GQLInfo
 
 __all__ = [

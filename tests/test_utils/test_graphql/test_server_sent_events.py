@@ -10,21 +10,24 @@ from django.http.request import MediaType
 from django.http.response import ResponseHeaders
 from graphql import ExecutionResult, GraphQLError
 
-from undine.dataclasses import CompletedEventDC, CompletedEventSC, KeepAliveSignalDC, NextEventDC, NextEventSC
 from undine.exceptions import (
     GraphQLErrorGroup,
     GraphQLSSEOperationAlreadyExistsError,
     GraphQLSSEStreamAlreadyOpenError,
     GraphQLSSEStreamNotFoundError,
 )
-from undine.typing import SSEState
-from undine.utils.graphql.server_sent_events.distinct_connections import (
+from undine.transport.sse.distinct_connections import (
+    CompletedEventDC,
+    KeepAliveSignalDC,
+    NextEventDC,
     execute_graphql_sse_dc,
     result_to_sse_dc,
     with_keep_alive_dc,
 )
-from undine.utils.graphql.server_sent_events.single_connection import (
+from undine.transport.sse.single_connection import (
+    CompletedEventSC,
     GraphQLOverSSESCHandler,
+    NextEventSC,
     SSEClaimStore,
     SSERequest,
     SSESessionStore,
@@ -35,6 +38,7 @@ from undine.utils.graphql.server_sent_events.single_connection import (
     get_sse_stream_state_key,
     get_sse_stream_token_key,
 )
+from undine.typing import SSEState
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),
@@ -49,7 +53,7 @@ async def test_execute_graphql_sse_dc__execution_result() -> None:
     result = ExecutionResult(data={"test": "value"})
 
     with patch(
-        "undine.utils.graphql.server_sent_events.distinct_connections.execute_graphql_with_subscription",
+        "undine.transport.sse.distinct_connections.execute_graphql_with_subscription",
         return_value=result,
     ):
         items = await collect(execute_graphql_sse_dc(params=None, request=None))  # type: ignore[arg-type]
@@ -62,7 +66,7 @@ async def test_execute_graphql_sse_dc__execution_result() -> None:
 
 async def test_execute_graphql_sse_dc__not_async_iterator() -> None:
     with patch(
-        "undine.utils.graphql.server_sent_events.distinct_connections.execute_graphql_with_subscription",
+        "undine.transport.sse.distinct_connections.execute_graphql_with_subscription",
         return_value="unexpected",
     ):
         items = await collect(execute_graphql_sse_dc(params=None, request=None))  # type: ignore[arg-type]
@@ -80,7 +84,7 @@ async def test_execute_graphql_sse_dc__async_iterator__graphql_error() -> None:
         raise GraphQLError(msg)
 
     with patch(
-        "undine.utils.graphql.server_sent_events.distinct_connections.execute_graphql_with_subscription",
+        "undine.transport.sse.distinct_connections.execute_graphql_with_subscription",
         return_value=fake_stream(),
     ):
         items = await collect(execute_graphql_sse_dc(params=None, request=None))  # type: ignore[arg-type]
@@ -97,7 +101,7 @@ async def test_execute_graphql_sse_dc__async_iterator__graphql_error_group() -> 
         raise GraphQLErrorGroup([GraphQLError("e1"), GraphQLError("e2")])
 
     with patch(
-        "undine.utils.graphql.server_sent_events.distinct_connections.execute_graphql_with_subscription",
+        "undine.transport.sse.distinct_connections.execute_graphql_with_subscription",
         return_value=fake_stream(),
     ):
         items = await collect(execute_graphql_sse_dc(params=None, request=None))  # type: ignore[arg-type]
@@ -115,7 +119,7 @@ async def test_execute_graphql_sse_dc__async_iterator__generic_exception() -> No
         raise RuntimeError(msg)
 
     with patch(
-        "undine.utils.graphql.server_sent_events.distinct_connections.execute_graphql_with_subscription",
+        "undine.transport.sse.distinct_connections.execute_graphql_with_subscription",
         return_value=fake_stream(),
     ):
         items = await collect(execute_graphql_sse_dc(params=None, request=None))  # type: ignore[arg-type]
@@ -257,7 +261,7 @@ async def test_execute_graphql_sse_sc__execution_result() -> None:
     result = ExecutionResult(data={"test": "value"})
 
     with patch(
-        "undine.utils.graphql.server_sent_events.single_connection.execute_graphql_with_subscription",
+        "undine.transport.sse.single_connection.execute_graphql_with_subscription",
         return_value=result,
     ):
         items = await collect(execute_graphql_sse_sc("op1", params=None, request=None))  # type: ignore[arg-type]
@@ -271,7 +275,7 @@ async def test_execute_graphql_sse_sc__execution_result() -> None:
 
 async def test_execute_graphql_sse_sc__not_async_iterator() -> None:
     with patch(
-        "undine.utils.graphql.server_sent_events.single_connection.execute_graphql_with_subscription",
+        "undine.transport.sse.single_connection.execute_graphql_with_subscription",
         return_value="unexpected",
     ):
         items = await collect(execute_graphql_sse_sc("op1", params=None, request=None))  # type: ignore[arg-type]
@@ -289,7 +293,7 @@ async def test_execute_graphql_sse_sc__graphql_error() -> None:
         raise GraphQLError(msg)
 
     with patch(
-        "undine.utils.graphql.server_sent_events.single_connection.execute_graphql_with_subscription",
+        "undine.transport.sse.single_connection.execute_graphql_with_subscription",
         return_value=fake_stream(),
     ):
         items = await collect(execute_graphql_sse_sc("op1", params=None, request=None))  # type: ignore[arg-type]
@@ -306,7 +310,7 @@ async def test_execute_graphql_sse_sc__graphql_error_group() -> None:
         raise GraphQLErrorGroup([GraphQLError("e1")])
 
     with patch(
-        "undine.utils.graphql.server_sent_events.single_connection.execute_graphql_with_subscription",
+        "undine.transport.sse.single_connection.execute_graphql_with_subscription",
         return_value=fake_stream(),
     ):
         items = await collect(execute_graphql_sse_sc("op1", params=None, request=None))  # type: ignore[arg-type]
@@ -323,7 +327,7 @@ async def test_execute_graphql_sse_sc__generic_exception() -> None:
         raise RuntimeError(msg)
 
     with patch(
-        "undine.utils.graphql.server_sent_events.single_connection.execute_graphql_with_subscription",
+        "undine.transport.sse.single_connection.execute_graphql_with_subscription",
         return_value=fake_stream(),
     ):
         items = await collect(execute_graphql_sse_sc("op1", params=None, request=None))  # type: ignore[arg-type]
@@ -545,7 +549,7 @@ async def test_handler__execute_operation__cancelled(undine_settings) -> None:
         yield  # make it a generator
 
     with patch(
-        "undine.utils.graphql.server_sent_events.single_connection.execute_graphql_sse_sc",
+        "undine.transport.sse.single_connection.execute_graphql_sse_sc",
         side_effect=raises_cancelled,
     ):
         await handler.execute_operation("tok", "op1", params=None, request=None)  # type: ignore[arg-type]
@@ -569,7 +573,7 @@ async def test_handler__execute_operation__completed_then_exception(undine_setti
     signaler.signal_operation_event.side_effect = signal_raises
 
     with patch(
-        "undine.utils.graphql.server_sent_events.single_connection.execute_graphql_sse_sc",
+        "undine.transport.sse.single_connection.execute_graphql_sse_sc",
         side_effect=yields_complete,
     ):
         await handler.execute_operation("tok", "op1", params=None, request=None)  # type: ignore[arg-type]

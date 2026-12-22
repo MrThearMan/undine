@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 
 from tests.helpers import exact
+from undine.core.registry import Registry
 from undine.exceptions import RegistryDuplicateError, RegistryMissingTypeError
-from undine.utils.registry import Registry
 
 
 def test_registry__basic() -> None:

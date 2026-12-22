@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import functools
 import itertools
 import operator
@@ -8,7 +9,7 @@ from collections import defaultdict
 from functools import reduce
 from typing import TYPE_CHECKING, Any, ClassVar, Unpack
 
-from django.db.models import Q
+from django.db.models import CharField, Q, TextField
 from django.db.models.constants import LOOKUP_SEP
 from graphql import DirectiveLocation, GraphQLInputField, Undefined
 
@@ -19,7 +20,16 @@ from undine.converters import (
     convert_to_filter_resolver,
     convert_to_graphql_type,
 )
-from undine.dataclasses import FilterResults, LookupRef, MaybeManyOrNonNull
+from undine.converters.refs import MaybeManyOrNonNull
+from undine.core.reflection import (
+    FunctionEqualityWrapper,
+    cache_signature_if_function,
+    get_members,
+    get_wrapped_func,
+    is_subclass,
+)
+from undine.core.text import dotpath, get_docstring, to_schema_name
+from undine.db.meta import get_model_field, get_model_fields_for_graphql, is_to_many
 from undine.directives import DirectiveList
 from undine.exceptions import (
     EmptyFilterResult,
@@ -32,19 +42,10 @@ from undine.exceptions import (
     UnionTypeModelsDifferentError,
     UnionTypeRequiresMultipleModelsError,
 )
-from undine.parsers import parse_class_attribute_docstrings
+from undine.gql.type_registry import get_or_create_graphql_input_object_type
+from undine.parsers.parse_docstring import parse_class_attribute_docstrings
 from undine.settings import undine_settings
 from undine.typing import ManyMatch
-from undine.utils.graphql.type_registry import get_or_create_graphql_input_object_type
-from undine.utils.model_utils import get_model_field, get_model_fields_for_graphql, is_to_many, lookup_to_display_name
-from undine.utils.reflection import (
-    FunctionEqualityWrapper,
-    cache_signature_if_function,
-    get_members,
-    get_wrapped_func,
-    is_subclass,
-)
-from undine.utils.text import dotpath, get_docstring, to_schema_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Container, Iterable
@@ -52,7 +53,8 @@ if TYPE_CHECKING:
     from django.db.models import Model, QuerySet
     from graphql import GraphQLFieldResolver, GraphQLInputObjectType, GraphQLInputType
 
-    from undine import InterfaceType, QueryType, UnionType
+    from undine.interface import InterfaceType
+    from undine.query import QueryType
     from undine.typing import (
         DjangoExpression,
         DjangoRequestProtocol,
@@ -60,12 +62,18 @@ if TYPE_CHECKING:
         FilterParams,
         FilterSetParams,
         GQLInfo,
+        ModelField,
         VisibilityFunc,
     )
+    from undine.union import UnionType
 
 __all__ = [
     "Filter",
+    "FilterResults",
     "FilterSet",
+    "LookupRef",
+    "UnionFilterRef",
+    "lookup_to_display_name",
 ]
 
 
@@ -149,7 +157,9 @@ class FilterSetMeta(type):
         >>> @TaskFilterSet
         >>> class TaskType(QueryType[Task]): ...
         """
-        from undine import InterfaceType, QueryType, UnionType  # noqa: PLC0415
+        from undine.interface import InterfaceType  # noqa: PLC0415
+        from undine.query import QueryType  # noqa: PLC0415
+        from undine.union import UnionType  # noqa: PLC0415
 
         if is_subclass(ref, QueryType):
             cls.__add_to_query_type__(ref)
@@ -580,3 +590,64 @@ def get_filters_for_models[T: Model](models: tuple[type[T], ...], *, exclude: It
             result[name] = Filter(field_name, lookup=lookup, distinct=distinct)
 
     return result
+
+
+def lookup_to_display_name(lookup: str, field: ModelField) -> str:
+    name_conversion_mapping: dict[str, str] = {
+        "exact": "",
+        "startswith": "starts_with",
+        "endswith": "ends_with",
+        "isnull": "is_null",
+        "isempty": "is_empty",
+    }
+
+    # Text fields support case-insensitive lookups, so use those as default lookups instead
+    if isinstance(field, CharField | TextField):
+        name_conversion_mapping |= {
+            "iexact": "",
+            "exact": "exact",
+            "istartswith": "starts_with",
+            "startswith": "starts_with_exact",
+            "iendswith": "ends_with",
+            "endswith": "ends_with_exact",
+            "icontains": "contains",
+            "contains": "contains_exact",
+        }
+
+    parts: list[str] = []
+    for part in lookup.split(LOOKUP_SEP):
+        name = name_conversion_mapping.get(part, part)
+        if name:
+            parts.append(name)
+
+    return "_".join(parts)
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class FilterResults:
+    """Holds the results of a QueryType filtering operation."""
+
+    filters: list[Q]
+    aliases: dict[str, DjangoExpression]
+    distinct: bool
+    none: bool = False
+    filter_count: int = 0
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class LookupRef:
+    """A reference to a lookup expression used by converters."""
+
+    ref: Any
+    lookup: str
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class UnionFilterRef:
+    """
+    A string reference that references a model field
+    that exists in all models of a FilterSet used for a UnionType.
+    """
+
+    ref: str
+    models: tuple[type[Model], ...]

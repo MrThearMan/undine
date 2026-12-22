@@ -4,7 +4,7 @@ from django.core.files import File
 from django.core.files.uploadedfile import UploadedFile
 from django.db.models.fields.files import FieldFile
 
-from undine.utils.validators import validate_file_upload, validate_file_url
+from undine.scalars.validators import validate_file_upload, validate_file_url
 
 from ._definition import ScalarType
 

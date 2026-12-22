@@ -8,6 +8,7 @@ from graphql import DirectiveLocation, GraphQLArgument, GraphQLDirective, GraphQ
 from example_project.app.models import Project, Task
 from tests.helpers import exact
 from undine import Entrypoint, Field, InterfaceField, InterfaceType, QueryType, RootType, UnionType
+from undine.core.reflection import is_subclass
 from undine.directives import (
     AtomicDirective,
     CacheRulesDirective,
@@ -25,8 +26,7 @@ from undine.exceptions import (
     NotCompatibleWithError,
     UnexpectedDirectiveArgumentError,
 )
-from undine.utils.graphql.type_registry import DIRECTIVE_REGISTRY, GRAPHQL_REGISTRY
-from undine.utils.reflection import is_subclass
+from undine.gql.type_registry import DIRECTIVE_REGISTRY, GRAPHQL_REGISTRY
 
 
 def test_directive__attributes(undine_settings) -> None:

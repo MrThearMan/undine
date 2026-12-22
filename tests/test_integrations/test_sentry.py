@@ -22,9 +22,9 @@ from tests.test_integrations.helpers import (
     run_telemetry_query_sync,
     run_telemetry_subscription,
 )
-from undine.dataclasses import GraphQLHttpParams
 from undine.execution import _get_middleware_manager  # noqa: PLC2701
 from undine.hooks import LifecycleHookContext
+from undine.http.params import GraphQLHttpParams
 from undine.integrations import sentry as sentry_module
 from undine.integrations.sentry import (
     RecordedSpan,

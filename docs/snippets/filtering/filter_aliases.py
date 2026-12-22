@@ -1,8 +1,8 @@
 from django.db.models import F, OuterRef, Q
 
 from undine import Filter, FilterSet, GQLInfo
+from undine.db.expressions import SubqueryCount
 from undine.typing import DjangoExpression
-from undine.utils.model_utils import SubqueryCount
 
 from .models import Task
 

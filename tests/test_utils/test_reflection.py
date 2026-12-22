@@ -11,9 +11,7 @@ from typing import TYPE_CHECKING, Annotated, NamedTuple, NotRequired, Required
 import pytest
 from graphql import GraphQLResolveInfo
 
-from undine.exceptions import FunctionSignatureParsingError, UnionTypeMultipleTypesError
-from undine.typing import GQLInfo
-from undine.utils.reflection import (
+from undine.core.reflection import (
     FunctionEqualityWrapper,
     as_coroutine_func_if_not,
     async_enumerate,
@@ -42,6 +40,8 @@ from undine.utils.reflection import (
     reverse_enumerate,
     sort_by_mro,
 )
+from undine.exceptions import FunctionSignatureParsingError, UnionTypeMultipleTypesError
+from undine.typing import GQLInfo
 
 
 def test_get_wrapped_func() -> None:

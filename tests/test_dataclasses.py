@@ -8,25 +8,21 @@ from graphql import ExecutionResult, GraphQLError
 
 from example_project.app.models import Comment, Project, Task
 from undine import QueryType
-from undine.dataclasses import (
-    BulkCreateKwargs,
-    CacheControlResults,
-    CompletedEventDataSC,
-    CompletedEventDC,
-    CompletedEventSC,
+from undine.caching.request_cache import CacheControlResults
+from undine.mutation.save import BulkCreateKwargs
+from undine.query import LazyGenericForeignKey, LazyRelation
+from undine.transport.incremental import (
     IncrementalDeliveryComplete,
     IncrementalDeliveryHeartbeat,
     IncrementalDeliveryResponse,
-    KeepAliveSignalDC,
-    LazyGenericForeignKey,
-    LazyRelation,
+)
+from undine.transport.multipart_mixed import (
     MultipartMixedHttpComplete,
     MultipartMixedHttpHeartbeat,
     MultipartMixedHttpResponse,
-    NextEventDataSC,
-    NextEventDC,
-    NextEventSC,
 )
+from undine.transport.sse.distinct_connections import CompletedEventDC, KeepAliveSignalDC, NextEventDC
+from undine.transport.sse.single_connection import CompletedEventDataSC, CompletedEventSC, NextEventDataSC, NextEventSC
 
 # Distinct Connections mode
 

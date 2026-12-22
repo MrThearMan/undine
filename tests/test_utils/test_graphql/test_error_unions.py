@@ -8,13 +8,13 @@ from django.core.exceptions import ValidationError
 from graphql import GraphQLError, GraphQLString
 
 from tests.helpers import mock_gql_info
-from undine.typing import ErrorUnionFieldErrorDict, ErrorUnionFieldValueDict
-from undine.utils.graphql.error_unions import (
+from undine.gql.error_unions import (
     build_union_with_errors,
     default_union_error_resolver,
     error_union_resolver_wrapper,
     resolve_field_error_message,
 )
+from undine.typing import ErrorUnionFieldErrorDict, ErrorUnionFieldValueDict
 
 
 def test_resolve_field_error_message__graphql_error() -> None:

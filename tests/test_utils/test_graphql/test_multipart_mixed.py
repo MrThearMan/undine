@@ -7,9 +7,11 @@ from unittest.mock import patch
 import pytest
 from graphql import ExecutionResult, GraphQLError
 
-from undine.dataclasses import MultipartMixedHttpComplete, MultipartMixedHttpHeartbeat, MultipartMixedHttpResponse
 from undine.exceptions import GraphQLErrorGroup
-from undine.utils.graphql.multipart_mixed import (
+from undine.transport.multipart_mixed import (
+    MultipartMixedHttpComplete,
+    MultipartMixedHttpHeartbeat,
+    MultipartMixedHttpResponse,
     execute_graphql_multipart_mixed,
     result_to_multipart_mixed_response,
     with_multipart_mixed_heartbeat,
@@ -27,7 +29,7 @@ async def collect(gen: AsyncIterator) -> list:
 async def test_execute_graphql_multipart_mixed__execution_result(undine_settings) -> None:
     result = ExecutionResult(data={"test": "value"})
 
-    path = "undine.utils.graphql.multipart_mixed.execute_graphql_with_subscription"
+    path = "undine.transport.multipart_mixed.execute_graphql_with_subscription"
     with patch(path, return_value=result):
         items = await collect(execute_graphql_multipart_mixed(params=None, request=None))  # type: ignore[arg-type]
 
@@ -38,7 +40,7 @@ async def test_execute_graphql_multipart_mixed__execution_result(undine_settings
 
 
 async def test_execute_graphql_multipart_mixed__not_async_iterator(undine_settings) -> None:
-    path = "undine.utils.graphql.multipart_mixed.execute_graphql_with_subscription"
+    path = "undine.transport.multipart_mixed.execute_graphql_with_subscription"
     with patch(path, return_value="unexpected"):
         items = await collect(execute_graphql_multipart_mixed(params=None, request=None))  # type: ignore[arg-type]
 
@@ -54,7 +56,7 @@ async def test_execute_graphql_multipart_mixed__async_iterator__graphql_error(un
         msg = "stream error"
         raise GraphQLError(msg)
 
-    path = "undine.utils.graphql.multipart_mixed.execute_graphql_with_subscription"
+    path = "undine.transport.multipart_mixed.execute_graphql_with_subscription"
     with patch(path, return_value=fake_stream()):
         items = await collect(execute_graphql_multipart_mixed(params=None, request=None))  # type: ignore[arg-type]
 
@@ -71,7 +73,7 @@ async def test_execute_graphql_multipart_mixed__async_iterator__graphql_error_gr
         yield ExecutionResult(data={"a": 1})
         raise GraphQLErrorGroup([GraphQLError("e1"), GraphQLError("e2")])
 
-    path = "undine.utils.graphql.multipart_mixed.execute_graphql_with_subscription"
+    path = "undine.transport.multipart_mixed.execute_graphql_with_subscription"
     with patch(path, return_value=fake_stream()):
         items = await collect(execute_graphql_multipart_mixed(params=None, request=None))  # type: ignore[arg-type]
 
@@ -87,7 +89,7 @@ async def test_execute_graphql_multipart_mixed__async_iterator__generic_exceptio
         msg = "unexpected"
         raise RuntimeError(msg)
 
-    path = "undine.utils.graphql.multipart_mixed.execute_graphql_with_subscription"
+    path = "undine.transport.multipart_mixed.execute_graphql_with_subscription"
     with patch(path, return_value=fake_stream()):
         items = await collect(execute_graphql_multipart_mixed(params=None, request=None))  # type: ignore[arg-type]
 

@@ -31,6 +31,7 @@ from graphql.pyutils import Path
 from example_project.app.models import Task
 from tests.helpers import mock_gql_info, parametrize_helper
 from undine import Directive
+from undine.directives import check_directives
 from undine.exceptions import (
     DirectiveLocationError,
     DirectiveRepeatedError,
@@ -41,32 +42,26 @@ from undine.exceptions import (
     GraphQLRequestOperationNotFoundError,
     GraphQLUnexpectedError,
 )
-from undine.typing import GQLContext
-from undine.utils.graphql.utils import (
-    check_directives,
-    get_arguments,
-    get_error_execution_result,
+from undine.gql.document import (
     get_fragment_definitions,
     get_operation_definition,
     get_operation_type,
-    get_queried_field_name,
-    get_underlying_type,
+    is_atomic_mutation,
+)
+from undine.gql.errors import (
+    get_error_execution_result,
     get_unmasked_error,
     graphql_error_path,
     graphql_errors_hook,
-    is_atomic_mutation,
-    is_connection,
-    is_edge,
-    is_node_interface,
-    is_non_null_default_value,
-    is_page_info,
-    is_relation_id,
-    is_typename_metafield,
     located_validation_error,
     never_mask_error,
-    pre_evaluate_request_user,
-    should_skip_node,
 )
+from undine.gql.info import get_arguments, get_queried_field_name, pre_evaluate_request_user
+from undine.gql.types import get_underlying_type, is_non_null_default_value, is_typename_metafield
+from undine.optimizer.ast_walker import is_relation_id, should_skip_node
+from undine.relay.connection import is_connection, is_edge, is_page_info
+from undine.relay.node import is_node_interface
+from undine.typing import GQLContext
 
 
 class Params(NamedTuple):

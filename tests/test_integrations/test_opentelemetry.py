@@ -23,9 +23,10 @@ from tests.test_integrations.helpers import (
     run_telemetry_query_sync,
     run_telemetry_subscription,
 )
-from undine.dataclasses import GraphQLHttpParams
 from undine.execution import _get_middleware_manager  # noqa: PLC2701
+from undine.gql.errors import never_mask_error
 from undine.hooks import LifecycleHookContext
+from undine.http.params import GraphQLHttpParams
 from undine.integrations import opentelemetry as opentelemetry_module
 from undine.integrations.opentelemetry import (
     OpenTelemetryFullHook,
@@ -33,7 +34,6 @@ from undine.integrations.opentelemetry import (
     never_skip_field_spans,
     no_traced_variables,
 )
-from undine.utils.graphql.utils import never_mask_error
 
 
 def test_opentelemetry__records_spans_for_the_operation_steps(undine_settings) -> None:

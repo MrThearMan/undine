@@ -7,13 +7,13 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import Model
 from graphql import GraphQLType
 
-from undine import Input, MutationType
 from undine.converters import is_input_hidden
-from undine.dataclasses import LazyLambda, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
+from undine.core.reflection import get_signature
+from undine.db.meta import get_model_field
 from undine.exceptions import ModelFieldDoesNotExistError
+from undine.mutation.mutation_type import Input, MutationType
 from undine.typing import ModelField
-from undine.utils.model_utils import get_model_field
-from undine.utils.reflection import get_signature
 
 
 @is_input_hidden.register

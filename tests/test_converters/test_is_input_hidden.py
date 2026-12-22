@@ -9,7 +9,7 @@ from example_project.app.models import Task
 from tests.helpers import parametrize_helper
 from undine import GQLInfo, Input, MutationType, QueryType
 from undine.converters import is_input_hidden
-from undine.dataclasses import TypeRef
+from undine.converters.refs import TypeRef
 
 
 class Params(NamedTuple):

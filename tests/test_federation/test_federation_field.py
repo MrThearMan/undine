@@ -12,7 +12,7 @@ from example_project.app.models import Project, Task
 from tests.conftest import skip_if_async
 from tests.helpers import parametrize_helper
 from undine import Entrypoint, Field, GQLInfo, InterfaceField, InterfaceType, QueryType, RootType, UnionType
-from undine.dataclasses import TypeRef
+from undine.converters.refs import TypeRef
 from undine.exceptions import (
     FederationKeyRequiresCustomResolverError,
     FunctionDispatcherError,

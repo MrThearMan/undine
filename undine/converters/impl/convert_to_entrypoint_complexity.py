@@ -2,10 +2,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from undine import InterfaceType, MutationType, QueryType, UnionType
 from undine.converters import convert_to_entrypoint_complexity
+from undine.interface import InterfaceType
+from undine.mutation.mutation_type import MutationType
 from undine.pagination import OffsetPagination
+from undine.query import QueryType
 from undine.relay import Connection, Node
+from undine.union import UnionType
 
 MEMBER_COMPLEXITY_INFO = (
     "The maximum. Undine counts one for the entrypoint, plus one for each member the operation selects fields from."

@@ -5,13 +5,8 @@ from typing import Any, get_origin
 
 from graphql import GraphQLNonNull, GraphQLType
 
+from undine.core.reflection import get_flattened_generic_params, is_not_required_type, is_required_type, is_union_origin
 from undine.typing import ParametrizedType
-from undine.utils.reflection import (
-    get_flattened_generic_params,
-    is_not_required_type,
-    is_required_type,
-    is_union_origin,
-)
 
 from .parse_annotations import parse_first_param_type, parse_return_annotation
 

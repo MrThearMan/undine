@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Model, TextChoices
 
 from tests.helpers import exact
-from undine.utils.model_fields import TextChoicesField
+from undine.db.model_fields import TextChoicesField
 
 
 class Role(TextChoices):
@@ -35,7 +35,7 @@ def test_text_choices_field() -> None:
 def test_text_choices_field__deconstruct() -> None:
     assert FIELD.deconstruct() == (
         "role",
-        "undine.utils.model_fields.TextChoicesField",
+        "undine.db.model_fields.TextChoicesField",
         [],
         {
             "choices": [("admin", "Admin"), ("user", "User")],

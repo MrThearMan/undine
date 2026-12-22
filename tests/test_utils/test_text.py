@@ -5,7 +5,7 @@ import re
 import pytest
 from hypothesis import given, strategies
 
-from undine.utils.text import comma_sep_str, dotpath, get_docstring, to_camel_case, to_pascal_case, to_snake_case
+from undine.core.text import comma_sep_str, dotpath, get_docstring, to_camel_case, to_pascal_case, to_snake_case
 
 # fmt: off
 ALLOWED_NAME = re.compile(

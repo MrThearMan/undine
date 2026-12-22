@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from django.db.models import CheckConstraint, Q, UniqueConstraint
 
 from example_project.app.models import Task
-from undine.utils.constraints import get_constraint_message
+from undine.db.constraints import get_constraint_message
 
 
 @contextmanager

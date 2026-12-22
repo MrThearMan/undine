@@ -90,7 +90,7 @@ from undine import (
 )
 from undine.exceptions import GraphQLPermissionError, GraphQLValidationError
 from undine.relay import Connection, Node
-from undine.subscriptions import ModelCreateSubscription
+from undine.subscriptions.signals import ModelCreateSubscription
 
 from .models import Task
 

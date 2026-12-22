@@ -20,7 +20,8 @@ from undine import Directive, DirectiveArgument, Entrypoint, FilterSet, GQLInfo,
 from undine.directives import ComplexityDirective
 from undine.exceptions import MissingEntrypointRefError
 from undine.optimizer.optimizer import optimize_sync
-from undine.resolvers import EntrypointFunctionResolver, QueryTypeManyResolver, QueryTypeSingleResolver
+from undine.resolvers.query.query_type import QueryTypeManyResolver, QueryTypeSingleResolver
+from undine.resolvers.query.simple import EntrypointFunctionResolver
 
 
 def test_entrypoint__missing_reference() -> None:

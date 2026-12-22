@@ -17,6 +17,7 @@ from django.http.response import ResponseHeaders
 from graphql import ExecutionResult, GraphQLError, GraphQLFormattedError
 
 from undine import Entrypoint, RootType, create_schema
+from undine.transport.websocket import GraphQLOverWebSocketHandler, WebSocketRequest
 from undine.typing import (
     CompleteMessage,
     ConnectionAckMessage,
@@ -30,7 +31,6 @@ from undine.typing import (
     SubscribeMessage,
     WebSocketASGIScope,
 )
-from undine.utils.graphql.websocket import GraphQLOverWebSocketHandler, WebSocketRequest
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),  # For sessions
@@ -1052,7 +1052,7 @@ async def test_websocket_handler__receive__subscribe__unexpected_result_type(und
         return "unexpected"
 
     # Patch execute_graphql_with_subscription to return something that is not ExecutionResult or AsyncIterator
-    path = "undine.utils.graphql.websocket.execute_graphql_with_subscription"
+    path = "undine.transport.websocket.execute_graphql_with_subscription"
     with patch(path, side_effect=fake_unexpected):
         message = SubscribeMessage(type="subscribe", id="1", payload={"query": "query { test }"})
         await handler.receive(data=json.dumps(message))
@@ -1079,7 +1079,7 @@ async def test_websocket_handler__receive__subscribe__subscription_initial_error
         yield ExecutionResult(data=None, errors=[GraphQLError("initial subscription error")])
         yield ExecutionResult(data={"events": 2})
 
-    with patch("undine.utils.graphql.websocket.execute_graphql_with_subscription", return_value=fake_stream()):
+    with patch("undine.transport.websocket.execute_graphql_with_subscription", return_value=fake_stream()):
         message = SubscribeMessage(type="subscribe", id="1", payload={"query": "subscription { events }"})
         await handler.receive(data=json.dumps(message))
 
@@ -1105,7 +1105,7 @@ async def test_websocket_handler__receive__subscribe__subscription_exception(und
         msg = "unexpected error"
         raise RuntimeError(msg)
 
-    with patch("undine.utils.graphql.websocket.execute_graphql_with_subscription", return_value=fake_stream()):
+    with patch("undine.transport.websocket.execute_graphql_with_subscription", return_value=fake_stream()):
         message = SubscribeMessage(type="subscribe", id="1", payload={"query": "subscription { events }"})
         await handler.receive(data=json.dumps(message))
 

@@ -15,29 +15,30 @@ from tests.conftest import skip_if_async
 from tests.factories import TaskFactory
 from tests.helpers import CountingValidationRule, DocumentRecordingHook, MockRequest, mock_gql_info
 from undine import Entrypoint, Field, Filter, FilterSet, GQLInfo, MutationType, QueryType, RootType, create_schema
-from undine.dataclasses import GraphQLHttpParams
+from undine.caching.request_cache import RequestCacheCalculator
 from undine.exceptions import GraphQLAsyncAtomicMutationNotSupportedError
 from undine.execution import _get_middleware_manager, execute_graphql_with_subscription  # noqa: PLC2701
+from undine.hook_managers import (
+    ExecutionLifecycleHookManager,
+    OperationLifecycleHookManager,
+    ParseLifecycleHookManager,
+    ValidationLifecycleHookManager,
+)
 from undine.hooks import (
     AtomicMutationHook,
-    AutomaticPersistedQueriesHook,
-    ExecutionLifecycleHookManager,
     HookPriority,
     LifecycleHook,
     LifecycleHookContext,
-    OperationLifecycleHookManager,
     ParseCacheHook,
-    ParseLifecycleHookManager,
     RequestCacheHook,
     ValidationCacheHook,
-    ValidationLifecycleHookManager,
     VisibilityCacheHook,
 )
-from undine.persisted_documents.models import PersistedDocument
-from undine.persisted_documents.utils import to_document_id
+from undine.http.params import GraphQLHttpParams
+from undine.persisted_documents.hooks import AutomaticPersistedQueriesHook
+from undine.persisted_documents.models import PersistedDocument, to_document_id
+from undine.schema.visibility import apply_visibility
 from undine.typing import DjangoRequestProtocol
-from undine.utils.graphql.caching import RequestCacheCalculator
-from undine.utils.visibility import apply_visibility
 
 
 def make_hook_context(*, source: str = "query { hello }", extensions: dict | None = None) -> LifecycleHookContext:
