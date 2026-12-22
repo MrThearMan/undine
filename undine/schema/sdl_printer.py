@@ -212,7 +212,7 @@ class SDLPrinter:  # noqa: PLR0904
         object_type_str = f"type {object_type.name}"
 
         undine_federation_type = get_undine_federation_type(object_type)
-        if undine_federation_type is not None and cls._is_resolvable_federation_type(undine_federation_type):
+        if undine_federation_type is not None and undine_federation_type.__is_resolvable__():
             object_type_str = f"extend {object_type_str}"
 
         if object_type.interfaces:
@@ -242,15 +242,6 @@ class SDLPrinter:  # noqa: PLR0904
             object_type_str = f"{description}\n{object_type_str}"
 
         return object_type_str
-
-    @staticmethod
-    def _is_resolvable_federation_type(federation_type: Any) -> bool:
-        from undine.federation.directives import KeyDirective  # noqa: PLC0415
-
-        return any(
-            isinstance(directive, KeyDirective) and directive.__parameters__["resolvable"]
-            for directive in federation_type.__directives__
-        )
 
     @classmethod
     def print_interface_type(
