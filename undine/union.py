@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Unpack
 from django.db.models import Model
 from graphql import DirectiveLocation
 
+from undine.core.reflection import default_implementation
 from undine.core.text import get_docstring
 from undine.directives import DirectiveList
 from undine.exceptions import (
@@ -173,6 +174,7 @@ class UnionType[*Ts](metaclass=UnionTypeMeta):
     __attribute_docstrings__: ClassVar[dict[str, str]]
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `UnionType` is visible in the schema."""
         return True

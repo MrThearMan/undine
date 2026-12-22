@@ -47,6 +47,7 @@ __all__ = [
     "cache_signature_if_function",
     "can_be_literal_arg",
     "cancel_awaitable",
+    "default_implementation",
     "get_all_subclasses",
     "get_enum_from_string",
     "get_flattened_generic_params",
@@ -64,6 +65,7 @@ __all__ = [
     "is_list_of",
     "is_namedtuple",
     "is_not_required_type",
+    "is_overridden",
     "is_protocol",
     "is_required_type",
     "is_same_func",
@@ -87,6 +89,18 @@ except ImportError:  # pragma: no cover
 def get_members[T](obj: object, type_: type[T]) -> dict[str, T]:
     """Get members of the given object that are instances of the given type."""
     return dict(inspect.getmembers(obj, lambda x: isinstance(x, type_)))
+
+
+def default_implementation[T: Callable[..., Any]](func: T) -> T:
+    """Mark a method as the library default, so that `is_overridden` can tell when a subclass replaces it."""
+    func.__undine_default_implementation__ = True  # type: ignore[attr-defined]
+    return func
+
+
+def is_overridden(method: Callable[..., Any]) -> bool:
+    """Check if the given method replaces a library default marked with `default_implementation`."""
+    func = get_wrapped_func(method)
+    return not getattr(func, "__undine_default_implementation__", False)
 
 
 def get_wrapped_func(func: Callable[..., Any]) -> Callable[..., Any]:

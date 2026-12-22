@@ -18,7 +18,7 @@ from graphql import (
 )
 
 from undine.core.logging import logger
-from undine.core.reflection import is_same_func, is_subclass
+from undine.core.reflection import is_overridden, is_subclass
 from undine.gql.types import get_underlying_type
 from undine.gql.undine_extensions import (
     get_undine_calculation_argument,
@@ -462,96 +462,6 @@ def get_connection_inner_type(connection: Connection) -> GraphQLNamedType:
     raise RuntimeError(msg)  # pragma: no cover
 
 
-def is_default_root_type_is_visible(func: Callable[..., Any]) -> bool:
-    from undine.entrypoint import RootType  # noqa: PLC0415
-
-    return is_same_func(func, RootType.__is_visible__)
-
-
-def is_default_query_type_is_visible(func: Callable[..., Any]) -> bool:
-    from undine.query import QueryType  # noqa: PLC0415
-
-    return is_same_func(func, QueryType.__is_visible__)
-
-
-def is_default_mutation_type_is_visible(func: Callable[..., Any]) -> bool:
-    from undine.mutation.mutation_type import MutationType  # noqa: PLC0415
-
-    return is_same_func(func, MutationType.__is_visible__)
-
-
-def is_default_interface_type_is_visible(func: Callable[..., Any]) -> bool:
-    from undine.interface import InterfaceType  # noqa: PLC0415
-
-    return is_same_func(func, InterfaceType.__is_visible__)
-
-
-def is_default_union_type_is_visible(func: Callable[..., Any]) -> bool:
-    from undine.union import UnionType  # noqa: PLC0415
-
-    return is_same_func(func, UnionType.__is_visible__)
-
-
-def is_default_filter_set_is_visible(func: Callable[..., Any]) -> bool:
-    from undine.filtering import FilterSet  # noqa: PLC0415
-
-    return is_same_func(func, FilterSet.__is_visible__)
-
-
-def is_default_order_set_is_visible(func: Callable[..., Any]) -> bool:
-    from undine.ordering import OrderSet  # noqa: PLC0415
-
-    return is_same_func(func, OrderSet.__is_visible__)
-
-
-def is_default_directive_is_visible(func: Callable[..., Any]) -> bool:
-    from undine.directives import Directive  # noqa: PLC0415
-
-    return is_same_func(func, Directive.__is_visible__)
-
-
-def is_default_federation_type_is_visible(func: Callable[..., Any]) -> bool:
-    from undine.federation import FederationType  # noqa: PLC0415
-
-    return is_same_func(func, FederationType.__is_visible__)
-
-
-def has_root_type_visibility_override(cls: type[RootType]) -> bool:
-    return not is_default_root_type_is_visible(cls.__is_visible__)
-
-
-def has_query_type_visibility_override(cls: type[QueryType]) -> bool:
-    return not is_default_query_type_is_visible(cls.__is_visible__)
-
-
-def has_mutation_type_visibility_override(cls: type[MutationType]) -> bool:
-    return not is_default_mutation_type_is_visible(cls.__is_visible__)
-
-
-def has_interface_type_visibility_override(cls: type[InterfaceType]) -> bool:
-    return not is_default_interface_type_is_visible(cls.__is_visible__)
-
-
-def has_union_type_visibility_override(cls: type[UnionType]) -> bool:
-    return not is_default_union_type_is_visible(cls.__is_visible__)
-
-
-def has_filter_set_visibility_override(cls: type[FilterSet]) -> bool:
-    return not is_default_filter_set_is_visible(cls.__is_visible__)
-
-
-def has_order_set_visibility_override(cls: type[OrderSet]) -> bool:
-    return not is_default_order_set_is_visible(cls.__is_visible__)
-
-
-def has_directive_visibility_override(cls: type[Directive]) -> bool:
-    return not is_default_directive_is_visible(cls.__is_visible__)
-
-
-def has_federation_type_visibility_override(cls: type[FederationType]) -> bool:
-    return not is_default_federation_type_is_visible(cls.__is_visible__)
-
-
 def has_member_visibility(member: VisibilityMember) -> bool:
     return member.visible_func is not None
 
@@ -564,7 +474,7 @@ def schema_uses_visibility(schema: GraphQLSchema) -> bool:
 
 def directive_uses_visibility(directive: GraphQLDirective) -> bool:
     undine_directive = get_undine_directive(directive)
-    if undine_directive is not None and has_directive_visibility_override(undine_directive):
+    if undine_directive is not None and is_overridden(undine_directive.__is_visible__):
         return True
 
     for arg in directive.args.values():
@@ -605,7 +515,7 @@ def named_type_uses_visibility(named_type: GraphQLNamedType) -> bool:  # noqa: C
 
         case GraphQLUnionType():
             union_type = get_undine_union_type(named_type)
-            if union_type is not None and has_union_type_visibility_override(union_type):
+            if union_type is not None and is_overridden(union_type.__is_visible__):
                 return True
 
         case GraphQLEnumType():
@@ -617,7 +527,7 @@ def named_type_uses_visibility(named_type: GraphQLNamedType) -> bool:  # noqa: C
 
 
 def root_type_uses_visibility(root_type: type[RootType]) -> bool:
-    if has_root_type_visibility_override(root_type):
+    if is_overridden(root_type.__is_visible__):
         return True
     return any(has_member_visibility(entrypoint) for entrypoint in root_type.__entrypoint_map__.values())
 
@@ -625,7 +535,7 @@ def root_type_uses_visibility(root_type: type[RootType]) -> bool:
 def query_type_uses_visibility(query_type: type[QueryType]) -> bool:
     from undine.calculation import Calculation  # noqa: PLC0415
 
-    if has_query_type_visibility_override(query_type):
+    if is_overridden(query_type.__is_visible__):
         return True
 
     for field in query_type.__field_map__.values():
@@ -639,30 +549,30 @@ def query_type_uses_visibility(query_type: type[QueryType]) -> bool:
 
 
 def mutation_type_uses_visibility(mutation_type: type[MutationType]) -> bool:
-    return has_mutation_type_visibility_override(mutation_type) or any(
+    return is_overridden(mutation_type.__is_visible__) or any(
         has_member_visibility(input_field) for input_field in mutation_type.__input_map__.values()
     )
 
 
 def filter_set_uses_visibility(filterset: type[FilterSet]) -> bool:
-    return has_filter_set_visibility_override(filterset) or any(
+    return is_overridden(filterset.__is_visible__) or any(
         has_member_visibility(undine_filter) for undine_filter in filterset.__filter_map__.values()
     )
 
 
 def order_set_uses_visibility(orderset: type[OrderSet]) -> bool:
-    return has_order_set_visibility_override(orderset) or any(
+    return is_overridden(orderset.__is_visible__) or any(
         has_member_visibility(undine_order) for undine_order in orderset.__order_map__.values()
     )
 
 
 def interface_type_uses_visibility(interface_type: type[InterfaceType]) -> bool:
-    return has_interface_type_visibility_override(interface_type) or any(
+    return is_overridden(interface_type.__is_visible__) or any(
         has_member_visibility(interface_field) for interface_field in interface_type.__field_map__.values()
     )
 
 
 def federation_type_uses_visibility(federation_type: type[FederationType]) -> bool:
-    return has_federation_type_visibility_override(federation_type) or any(
+    return is_overridden(federation_type.__is_visible__) or any(
         has_member_visibility(field) for field in federation_type.__field_map__.values()
     )
