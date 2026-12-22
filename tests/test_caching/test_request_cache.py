@@ -5,7 +5,7 @@ from graphql import GraphQLInterfaceType, GraphQLNonNull, GraphQLString, parse
 
 from example_project.app.models import Project, Task
 from undine import Entrypoint, Field, InterfaceField, InterfaceType, QueryType, RootType, UnionType, create_schema
-from undine.caching.request_cache import RequestCacheCalculator
+from undine.caching.request_cache import CacheControlResults, RequestCacheCalculator
 from undine.gql.document import get_fragment_definitions, get_operation_definition
 from undine.typing import DjangoRequestProtocol
 
@@ -381,3 +381,18 @@ def test_request_cache_calculator__union_type_with_visibility_marks_cache_per_us
     calc.parse_cache_time_from_type(union_type)
 
     assert calc.cache_per_user is True
+
+
+def test_cache_control_results__with_time_and_private() -> None:
+    result = CacheControlResults(cache_time=60, cache_per_user=True)
+    assert result.to_cache_control_header() == "max-age=60, private"
+
+
+def test_cache_control_results__time_only() -> None:
+    result = CacheControlResults(cache_time=120, cache_per_user=False)
+    assert result.to_cache_control_header() == "max-age=120"
+
+
+def test_cache_control_results__empty() -> None:
+    result = CacheControlResults(cache_time=0, cache_per_user=False)
+    assert result.to_cache_control_header() == ""

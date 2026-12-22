@@ -39,6 +39,7 @@ from graphql import (
     SelectionSetNode,
     Undefined,
     ValidationRule,
+    parse,
 )
 from graphql.pyutils import Path
 from urllib3 import encode_multipart_formdata
@@ -46,7 +47,9 @@ from urllib3.fields import RequestField
 
 from example_project.app.models import Comment, Project, Report, Task
 from undine.exceptions import UndineError
-from undine.hooks import LifecycleHook
+from undine.hook_managers import create_lifecycle_hook_context
+from undine.hooks import LifecycleHook, LifecycleHookContext
+from undine.http.params import GraphQLHttpParams
 from undine.optimizer.optimizer import OptimizationResults, QueryOptimizer
 from undine.relay.node import encode_base64
 from undine.settings import example_schema, undine_settings
@@ -567,3 +570,20 @@ class SessionStore(CacheSessionStore):
 
         value = LoggingSessionCache(value, self.log)
         return super().__setattr__(name, value)
+
+
+def make_hook_context(*, source: str = "query { hello }", extensions: dict | None = None) -> LifecycleHookContext:
+    return LifecycleHookContext(
+        source=source,
+        document=parse(source),
+        variables={},
+        operation_name=None,
+        extensions=extensions or {},
+        request=MockRequest(),  # type: ignore[arg-type]
+        result=None,
+    )
+
+
+def make_operation_context() -> LifecycleHookContext:
+    params = GraphQLHttpParams(document="query { hello }", variables={}, operation_name=None, extensions={})
+    return create_lifecycle_hook_context(params=params, request=MockRequest())  # type: ignore[arg-type]

@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 from inspect import cleandoc
+from typing import NamedTuple
 
 import pytest
-from django.db.models import Count, Q, Subquery
+from django.db.models import CharField, Count, DateField, Q, Subquery
 from graphql import DirectiveLocation, GraphQLArgument, GraphQLInputField, GraphQLNonNull, GraphQLString
 
 from example_project.app.models import Person, Project, Task, TaskTypeChoices
-from tests.helpers import mock_gql_info
+from tests.helpers import mock_gql_info, parametrize_helper
 from undine import Directive, DirectiveArgument, Field, InterfaceType, QueryType, UnionType
 from undine.converters import convert_to_graphql_argument_map
 from undine.exceptions import (
@@ -21,7 +22,7 @@ from undine.exceptions import (
     UnionTypeModelsDifferentError,
     UnionTypeRequiresMultipleModelsError,
 )
-from undine.filtering import Filter, FilterSet
+from undine.filtering import Filter, FilterSet, lookup_to_display_name
 from undine.interface import InterfaceField
 
 CREATED_AT_FIELDS = (
@@ -643,3 +644,96 @@ def test_filterset__add_to_interface_type__filter_field_matches_interface() -> N
         name = InterfaceField(GraphQLNonNull(GraphQLString))
 
     assert Named.__filterset__ == MyFilterSet
+
+
+class Params(NamedTuple):
+    lookup: str
+    display_name: str
+
+
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        "exact": Params(
+            lookup="exact",
+            display_name="",
+        ),
+        "startswith": Params(
+            lookup="startswith",
+            display_name="starts_with",
+        ),
+        "endswith": Params(
+            lookup="endswith",
+            display_name="ends_with",
+        ),
+        "contains": Params(
+            lookup="contains",
+            display_name="contains",
+        ),
+        "isnull": Params(
+            lookup="isnull",
+            display_name="is_null",
+        ),
+        "isempty": Params(
+            lookup="isempty",
+            display_name="is_empty",
+        ),
+        "with transform": Params(
+            lookup="date__contains",
+            display_name="date_contains",
+        ),
+        "with transform exact": Params(
+            lookup="date__exact",
+            display_name="date",
+        ),
+    })
+)
+def test_lookup_to_display_name(lookup, display_name) -> None:
+    assert lookup_to_display_name(lookup, DateField()) == display_name
+
+
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        "exact": Params(
+            lookup="exact",
+            display_name="exact",
+        ),
+        "iexact": Params(
+            lookup="iexact",
+            display_name="",
+        ),
+        "startswith": Params(
+            lookup="startswith",
+            display_name="starts_with_exact",
+        ),
+        "istartswith": Params(
+            lookup="istartswith",
+            display_name="starts_with",
+        ),
+        "endswith": Params(
+            lookup="endswith",
+            display_name="ends_with_exact",
+        ),
+        "iendswith": Params(
+            lookup="iendswith",
+            display_name="ends_with",
+        ),
+        "contains": Params(
+            lookup="contains",
+            display_name="contains_exact",
+        ),
+        "icontains": Params(
+            lookup="icontains",
+            display_name="contains",
+        ),
+        "with transform": Params(
+            lookup="date__icontains",
+            display_name="date_contains",
+        ),
+        "with transform iexact": Params(
+            lookup="date__iexact",
+            display_name="date",
+        ),
+    })
+)
+def test_lookup_to_display_name__text_field(lookup, display_name) -> None:
+    assert lookup_to_display_name(lookup, CharField()) == display_name

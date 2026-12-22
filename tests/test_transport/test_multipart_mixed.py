@@ -203,3 +203,34 @@ async def test_with_multipart_mixed_heartbeat__heartbeat_on_timeout(undine_setti
 
     heartbeats = [i for i in items if isinstance(i, MultipartMixedHttpHeartbeat)]
     assert len(heartbeats) >= 2  # initial + at least one timeout
+
+
+def test_multipart_mixed_http_response__encode() -> None:
+    payload = ExecutionResult(data={"count": 1})
+    event_data = MultipartMixedHttpResponse(payload=payload)
+    encoded = event_data.encode()
+
+    assert encoded == '\r\n--graphql\r\nContent-Type: application/json\r\n\r\n{"payload":{"data":{"count":1}}}'
+
+
+def test_multipart_mixed_http_response__formatted__with_errors() -> None:
+    payload = ExecutionResult(data={"count": 1})
+    errors = [GraphQLError("something went wrong")]
+    event_data = MultipartMixedHttpResponse(payload=payload, errors=errors)
+    formatted = event_data.formatted
+    assert "errors" in formatted
+    assert formatted["errors"][0]["message"] == "something went wrong"
+
+
+def test_multipart_mixed_http_complete__encode() -> None:
+    event_data = MultipartMixedHttpComplete()
+    encoded = event_data.encode()
+
+    assert encoded == "\r\n--graphql--\r\n"
+
+
+def test_multipart_mixed_http_heartbeat__encode() -> None:
+    event_data = MultipartMixedHttpHeartbeat()
+    encoded = event_data.encode()
+
+    assert encoded == "\r\n--graphql\r\nContent-Type: application/json\r\n\r\n{}"
