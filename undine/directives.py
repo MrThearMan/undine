@@ -16,7 +16,13 @@ from graphql import (
 
 from undine.converters import convert_to_graphql_type
 from undine.converters.refs import TypeRef
-from undine.core.reflection import get_enum_from_string, get_members, get_wrapped_func, is_subclass
+from undine.core.reflection import (
+    default_implementation,
+    get_enum_from_string,
+    get_members,
+    get_wrapped_func,
+    is_subclass,
+)
 from undine.core.text import dotpath, get_docstring, to_schema_name
 from undine.exceptions import (
     DirectiveLocationError,
@@ -175,6 +181,7 @@ class Directive(metaclass=DirectiveMeta):
         self.__parameters__ = parameters
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `Directive` is visible in the schema."""
         return True

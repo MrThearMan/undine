@@ -13,6 +13,7 @@ from graphql import (
     InlineFragmentNode,
 )
 
+from undine.core.reflection import is_overridden
 from undine.exceptions import NoRequestCaching
 from undine.gql.info import get_field_def
 from undine.gql.types import get_underlying_type
@@ -25,12 +26,7 @@ from undine.gql.undine_extensions import (
     get_undine_union_type,
 )
 from undine.settings import undine_settings
-from undine.visibility.checks import (
-    has_interface_type_visibility_override,
-    has_member_visibility,
-    has_query_type_visibility_override,
-    has_union_type_visibility_override,
-)
+from undine.visibility.checks import has_member_visibility
 
 if TYPE_CHECKING:
     from graphql import (
@@ -192,7 +188,7 @@ class RequestCacheCalculator:
                         self.cache_time = min(self.cache_time, query_type.__cache_time__)
                         self.cache_per_user |= query_type.__cache_per_user__
 
-                    if has_query_type_visibility_override(query_type):
+                    if is_overridden(query_type.__is_visible__):
                         self.cache_per_user = True
 
             case GraphQLInterfaceType():
@@ -202,7 +198,7 @@ class RequestCacheCalculator:
                         self.cache_time = min(self.cache_time, interface_type.__cache_time__)
                         self.cache_per_user |= interface_type.__cache_per_user__
 
-                    if has_interface_type_visibility_override(interface_type):
+                    if is_overridden(interface_type.__is_visible__):
                         self.cache_per_user = True
 
             case GraphQLUnionType():
@@ -212,7 +208,7 @@ class RequestCacheCalculator:
                         self.cache_time = min(self.cache_time, union_type.__cache_time__)
                         self.cache_per_user |= union_type.__cache_per_user__
 
-                    if has_union_type_visibility_override(union_type):
+                    if is_overridden(union_type.__is_visible__):
                         self.cache_per_user = True
 
 

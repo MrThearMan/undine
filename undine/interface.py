@@ -7,7 +7,13 @@ from graphql import DirectiveLocation, GraphQLField, Undefined
 
 from undine.converters import convert_to_graphql_argument_map, convert_to_graphql_type, is_many
 from undine.converters.refs import TypeRef
-from undine.core.reflection import FunctionEqualityWrapper, get_members, get_wrapped_func, is_subclass
+from undine.core.reflection import (
+    FunctionEqualityWrapper,
+    default_implementation,
+    get_members,
+    get_wrapped_func,
+    is_subclass,
+)
 from undine.core.text import dotpath, get_docstring, to_schema_name
 from undine.directives import CacheRulesDirective, ComplexityDirective, DirectiveList
 from undine.exceptions import InterfaceFieldTypeMismatchError
@@ -221,6 +227,7 @@ class InterfaceType(metaclass=InterfaceTypeMeta):
     __init__: Callable[[Any], None]
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `InterfaceType` is visible in the schema."""
         return True

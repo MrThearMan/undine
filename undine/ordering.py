@@ -11,7 +11,7 @@ from django.db.models import OrderBy
 from graphql import DirectiveLocation, GraphQLEnumValue, Undefined
 
 from undine.converters import convert_to_description, convert_to_graphql_type, convert_to_order_ref
-from undine.core.reflection import get_members, get_wrapped_func, is_subclass
+from undine.core.reflection import default_implementation, get_members, get_wrapped_func, is_subclass
 from undine.core.text import dotpath, get_docstring, to_schema_name
 from undine.db.meta import get_model_field, get_model_fields_for_graphql
 from undine.directives import DirectiveList
@@ -297,6 +297,7 @@ class OrderSet[*Ts](metaclass=OrderSetMeta):
     __init__: Callable[[Any], None]
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `OrderSet` is visible in the schema."""
         return True

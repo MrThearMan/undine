@@ -24,6 +24,7 @@ from undine.converters.refs import MaybeManyOrNonNull
 from undine.core.reflection import (
     FunctionEqualityWrapper,
     cache_signature_if_function,
+    default_implementation,
     get_members,
     get_wrapped_func,
     is_subclass,
@@ -358,6 +359,7 @@ class FilterSet[*Ts](metaclass=FilterSetMeta):
         return queryset  # pragma: no cover
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `FilterSet` is visible in the schema."""
         return True
