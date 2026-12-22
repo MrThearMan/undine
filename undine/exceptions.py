@@ -21,7 +21,7 @@ class ErrorMessageFormatter(Formatter):
     """Formatter for error strings."""
 
     def format_field(self, value: Any, format_spec: str) -> str:
-        from undine.utils.text import comma_sep_str, dotpath  # noqa: PLC0415
+        from undine.core.text import comma_sep_str, dotpath  # noqa: PLC0415
 
         # Render paths consistently across platforms.
         if isinstance(value, PurePath):
@@ -333,7 +333,7 @@ class InterfaceFieldNodeIDError(UndineError):
     that is not a `NodeIDField`.
     """
 
-    msg = "Interface '{interface:dotpath}' has a 'id' should use or inherit `undine.relay.NodeIDField`."
+    msg = "Interface '{interface:dotpath}' has a 'id' should use or inherit `undine.relay.node.NodeIDField`."
 
 
 class InterfaceFieldTypeMismatchError(UndineError):

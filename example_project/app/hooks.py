@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from graphql.pyutils import AwaitableOrValue
 
     from undine import GQLInfo
-    from undine.utils.graphql.websocket import WebSocketRequest
+    from undine.transport.websocket import WebSocketRequest
 
 
 logger = logging.getLogger(__name__)

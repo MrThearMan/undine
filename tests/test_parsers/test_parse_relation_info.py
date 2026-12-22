@@ -18,8 +18,7 @@ from example_project.app.models import (
     TaskStep,
 )
 from tests.helpers import exact
-from undine.parsers import parse_model_relation_info
-from undine.parsers.parse_relation_info import RelInfo
+from undine.parsers.parse_relation_info import RelInfo, parse_model_relation_info
 from undine.typing import RelationType
 
 

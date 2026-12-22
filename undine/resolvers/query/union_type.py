@@ -3,8 +3,8 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Any
 
+from undine.gql.info import get_field_path_identifier
 from undine.settings import undine_settings
-from undine.utils.graphql.utils import get_field_path_identifier
 
 from .union_query import (
     apply_shared_filters,
@@ -28,9 +28,10 @@ if TYPE_CHECKING:
     from django.db.models import Model
     from graphql.pyutils import AwaitableOrValue
 
-    from undine import Entrypoint, UnionType
+    from undine.entrypoint import Entrypoint
     from undine.relay import Connection
     from undine.typing import ConnectionDict, GQLInfo
+    from undine.union import UnionType
 
 
 __all__ = [

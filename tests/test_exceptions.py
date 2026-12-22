@@ -437,7 +437,8 @@ class UndineErrorParams(NamedTuple):
             cls=InterfaceFieldNodeIDError,
             args={"interface": MyClass},
             message=(
-                "Interface 'tests.test_exceptions.MyClass' has a 'id' should use or inherit `undine.relay.NodeIDField`."
+                "Interface 'tests.test_exceptions.MyClass' has a 'id' "
+                "should use or inherit `undine.relay.node.NodeIDField`."
             ),
         ),
         InterfaceFieldTypeMismatchError.__name__: UndineErrorParams(

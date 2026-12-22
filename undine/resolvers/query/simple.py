@@ -4,16 +4,17 @@ import dataclasses
 import inspect
 from typing import TYPE_CHECKING, Any
 
-from undine import QueryType
+from undine.core.reflection import get_root_and_info_params, is_subclass
+from undine.gql.info import pre_evaluate_request_user
+from undine.query import QueryType
 from undine.settings import undine_settings
-from undine.utils.graphql.utils import pre_evaluate_request_user
-from undine.utils.reflection import get_root_and_info_params, is_subclass
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from types import FunctionType
 
-    from undine import Entrypoint, Field
+    from undine.entrypoint import Entrypoint
+    from undine.query import Field
     from undine.typing import GQLInfo
 
 __all__ = [

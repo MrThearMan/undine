@@ -10,7 +10,7 @@ django_settings_module = example_project.project.settings
 main:5: error: MutationType must be parameterized with a single Django Model  [misc]
 """
 
-from undine.mutation import MutationType
+from undine.mutation.mutation_type import MutationType
 
 
 class TaskCreateMutation(MutationType): ...

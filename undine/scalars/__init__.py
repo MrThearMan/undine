@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-from graphql.type.definition import GraphQLList, GraphQLNonNull
-from graphql.type.scalars import GraphQLBoolean, GraphQLFloat, GraphQLID, GraphQLInt, GraphQLString
-
 from ._definition import ScalarType
 from .any import GraphQLAny
 from .base16 import GraphQLBase16
@@ -29,25 +26,18 @@ __all__ = [
     "GraphQLBase16",
     "GraphQLBase32",
     "GraphQLBase64",
-    "GraphQLBoolean",
     "GraphQLDate",
     "GraphQLDateTime",
     "GraphQLDecimal",
     "GraphQLDuration",
     "GraphQLEmail",
     "GraphQLFile",
-    "GraphQLFloat",
-    "GraphQLID",
     "GraphQLIP",
     "GraphQLIPv4",
     "GraphQLIPv6",
     "GraphQLImage",
-    "GraphQLInt",
     "GraphQLJSON",
-    "GraphQLList",
-    "GraphQLNonNull",
     "GraphQLNull",
-    "GraphQLString",
     "GraphQLTime",
     "GraphQLURL",
     "GraphQLUUID",

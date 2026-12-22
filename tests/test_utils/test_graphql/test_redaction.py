@@ -4,7 +4,7 @@ from textwrap import dedent
 
 from graphql import parse, print_ast
 
-from undine.utils.graphql.redaction import redact_document, redact_variables
+from undine.gql.redaction import redact_document, redact_variables
 
 
 def test_redact_document__replaces_literal_values() -> None:

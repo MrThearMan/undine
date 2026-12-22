@@ -35,10 +35,10 @@ from tests.test_integrations.test_channels.helpers import (
     sse_send_request,
 )
 from undine import Entrypoint, RootType, create_schema
-from undine.dataclasses import GraphQLHttpParams
+from undine.http.params import GraphQLHttpParams
 from undine.integrations.channels import SSEOperationConsumer
+from undine.transport.sse.single_connection import get_sse_operation_claim_key, get_sse_operation_key
 from undine.typing import SSEOperationCancelEvent, SSEStreamOpenEvent
-from undine.utils.graphql.server_sent_events import get_sse_operation_claim_key, get_sse_operation_key
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),

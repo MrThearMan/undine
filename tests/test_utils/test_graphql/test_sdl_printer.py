@@ -51,8 +51,8 @@ from undine.directives import AtomicDirective, CacheRulesDirective, ComplexityDi
 from undine.interface import InterfaceField
 from undine.relay import Node
 from undine.scalars import ScalarType
+from undine.schema.sdl_printer import SDLPrinter
 from undine.typing import DjangoExpression
-from undine.utils.graphql.sdl_printer import SDLPrinter
 
 
 def gql_dedent(text: str) -> str:

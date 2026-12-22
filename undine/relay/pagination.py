@@ -1,13 +1,13 @@
 from __future__ import annotations
 
+import dataclasses
 from copy import copy
 from typing import TYPE_CHECKING
 
 from django.db.models import F, ManyToManyField, ManyToManyRel, OrderBy, Window
 from django.db.models.functions import RowNumber
 
-from undine.dataclasses import PaginationCut, PaginationPage
-from undine.optimizer.prefetch_hack import register_for_prefetch_hack
+from undine.db.prefetch_hack import register_for_prefetch_hack
 from undine.pagination import PaginationHandler, _add_total_count, validate_page_size
 from undine.settings import undine_settings
 
@@ -17,9 +17,8 @@ from .validation import validate_after_and_end, validate_first, validate_last
 if TYPE_CHECKING:
     from django.db.models import Model, QuerySet
 
-    from undine import GQLInfo
     from undine.optimizer import OptimizationData
-    from undine.typing import ToManyField
+    from undine.typing import GQLInfo, ToManyField
 
 
 class CursorPaginationHandler(PaginationHandler):
@@ -261,3 +260,23 @@ class CursorPaginationHandler(PaginationHandler):
             queryset = queryset.filter(ftr)
 
         return queryset
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class PaginationCut[T: Model]:
+    """The items that make up a single page, and whether more items exist on either side of it."""
+
+    instances: list[T]
+    has_next_page: bool
+    has_previous_page: bool
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class PaginationPage[T: Model]:
+    """A single page of paginated items together with the information needed to describe it."""
+
+    instances: list[T]
+    cursors: list[str]
+    total_count: int
+    has_next_page: bool
+    has_previous_page: bool

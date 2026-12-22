@@ -18,7 +18,7 @@ from tests.test_integrations.test_channels.helpers import (
     submit_sse_operation,
 )
 from undine.exceptions import GraphQLErrorGroup
-from undine.utils.graphql.server_sent_events import get_sse_operation_key
+from undine.transport.sse.single_connection import get_sse_operation_key
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),

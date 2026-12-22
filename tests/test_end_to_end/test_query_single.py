@@ -6,8 +6,8 @@ from asgiref.sync import sync_to_async
 from example_project.app.models import Task
 from tests.factories import TaskFactory
 from undine import Entrypoint, Field, GQLInfo, QueryType, RootType, create_schema
+from undine.core.text import dotpath
 from undine.exceptions import GraphQLPermissionError
-from undine.utils.text import dotpath
 
 QUERY = """
     query Task($pk: Int!) {

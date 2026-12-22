@@ -16,10 +16,10 @@ from undine.exceptions import (
     MissingModelGenericError,
     QueryTypeOptimizationsRenamedWarning,
 )
+from undine.gql.type_registry import GRAPHQL_REGISTRY
 from undine.optimizer.optimizer import OptimizationData
 from undine.query import QUERY_TYPE_REGISTRY
 from undine.scalars import GraphQLDateTime
-from undine.utils.graphql.type_registry import GRAPHQL_REGISTRY
 
 
 def test_query_type__str() -> None:

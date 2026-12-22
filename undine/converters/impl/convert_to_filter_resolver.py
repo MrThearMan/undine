@@ -8,10 +8,9 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import Q
 from django.db.models.constants import LOOKUP_SEP
 
-from undine import Filter
 from undine.converters import convert_to_filter_resolver
-from undine.dataclasses import UnionFilterRef
-from undine.resolvers import FilterFunctionResolver, FilterModelFieldResolver, FilterQExpressionResolver
+from undine.filtering import Filter, UnionFilterRef
+from undine.resolvers.filter import FilterFunctionResolver, FilterModelFieldResolver, FilterQExpressionResolver
 from undine.typing import CombinableExpression, GraphQLFilterResolver, ModelField
 
 
@@ -55,7 +54,8 @@ def _(_: GenericForeignKey, **kwargs: Any) -> GraphQLFilterResolver:
 
 
 with suppress(ImportError):  # pragma: no cover
-    from undine.utils.full_text_search import PostgresFTS, PostgresFTSExpressionResolver
+    from undine.db.full_text_search import PostgresFTS
+    from undine.resolvers.filter import PostgresFTSExpressionResolver
 
     @convert_to_filter_resolver.register
     def _(ref: PostgresFTS, **kwargs: Any) -> GraphQLFilterResolver:

@@ -6,7 +6,8 @@ from graphql import GraphQLNonNull, GraphQLString
 from example_project.app.models import Project, Task
 from undine import InterfaceField, InterfaceType, QueryType, UnionType
 from undine.exceptions import InterfaceFieldNodeIDError
-from undine.relay import Connection, NodeIDField, decode_base64, encode_base64, from_global_id, to_global_id
+from undine.relay import Connection, from_global_id, to_global_id
+from undine.relay.node import NodeIDField, decode_base64, encode_base64
 
 
 def test_encode_base64() -> None:

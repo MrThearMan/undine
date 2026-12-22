@@ -9,14 +9,14 @@ from django.http.request import MediaType
 from django.http.response import ResponseHeaders
 
 from undine.exceptions import GraphQLMissingContentTypeError, GraphQLUnsupportedContentTypeError
+from undine.gql.errors import get_error_execution_result
+from undine.http.graphiql import render_graphiql
 from undine.http.responses import (
     HttpMethodNotAllowedResponse,
     HttpUnsupportedContentTypeResponse,
     graphql_result_response,
 )
-from undine.integrations.graphiql import render_graphiql
 from undine.settings import undine_settings
-from undine.utils.graphql.utils import get_error_execution_result
 
 if TYPE_CHECKING:
     from django.http import HttpResponse

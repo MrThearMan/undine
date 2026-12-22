@@ -26,6 +26,7 @@ from graphql import (
 )
 
 from undine.converters import convert_graphql_type_to_python_type
+from undine.core.reflection import get_flattened_generic_params
 from undine.scalars import (
     GraphQLAny,
     GraphQLBase16,
@@ -48,7 +49,6 @@ from undine.scalars import (
     GraphQLUUID,
 )
 from undine.typing import TypeHint
-from undine.utils.reflection import get_flattened_generic_params
 
 
 @convert_graphql_type_to_python_type.register

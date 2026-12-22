@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from example_project.app.models import Comment, Task
-from undine.mutation import get_inputs_for_model
+from undine.mutation.mutation_type import get_inputs_for_model
 
 
 def test_get_inputs_for_model() -> None:

@@ -6,16 +6,17 @@ from typing import Any
 from django.db.models import F, Model, Q
 from graphql import GraphQLNamedType, GraphQLWrappingType
 
-from undine import InterfaceField
 from undine.converters import convert_to_description
-from undine.dataclasses import LazyGenericForeignKey, LazyLambda, LazyRelation, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
+from undine.core.reflection import is_namedtuple
+from undine.core.text import get_docstring
+from undine.interface import InterfaceField
 from undine.pagination import OffsetPagination
-from undine.parsers import docstring_parser
+from undine.parsers.parse_docstring import docstring_parser
+from undine.query import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection
-from undine.subscriptions import SignalSubscription
+from undine.subscriptions.signals import SignalSubscription
 from undine.typing import CombinableExpression, ModelField
-from undine.utils.reflection import is_namedtuple
-from undine.utils.text import get_docstring
 
 
 @convert_to_description.register
@@ -112,7 +113,7 @@ def _(ref: SignalSubscription, **kwargs: Any) -> Any:
 
 
 with suppress(ImportError):  # pragma: no cover
-    from undine.utils.full_text_search import PostgresFTS
+    from undine.db.full_text_search import PostgresFTS
 
     @convert_to_description.register
     def _(_: PostgresFTS, **kwargs: Any) -> Any:

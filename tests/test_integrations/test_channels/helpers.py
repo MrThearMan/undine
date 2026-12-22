@@ -20,8 +20,8 @@ from tests.helpers import TEST_WAIT_TIME
 from undine import Entrypoint, RootType, create_schema
 from undine.integrations.channels import GraphQLSSEOperationRouter, GraphQLSSERouter
 from undine.settings import undine_settings
+from undine.transport.sse.single_connection import get_sse_stream_state_key, get_sse_stream_token_key
 from undine.typing import GQLInfo, RequestMethod, SSEState
-from undine.utils.graphql.server_sent_events import get_sse_stream_state_key, get_sse_stream_token_key
 
 if TYPE_CHECKING:
     from django.contrib.sessions.backends.base import SessionBase

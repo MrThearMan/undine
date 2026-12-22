@@ -187,7 +187,7 @@ UNDINE = {
     # "INCREMENTAL_DELIVERY_HEARTBEAT_INTERVAL": 1,
     "ASYNC": os.getenv("ASYNC", "false").lower() == "true",
     # "INCLUDE_ERROR_TRACEBACK": True,
-    # "ERROR_MASKING_PREDICATE": "undine.utils.graphql.utils.never_mask_error",
+    # "ERROR_MASKING_PREDICATE": "undine.gql.errors.never_mask_error",
     "AUTOMATIC_PERSISTED_QUERIES": True,
     "ADDITIONAL_LIFECYCLE_HOOKS": additional_lifecycle_hooks,
     "MUTATION_INPUT_DATA_TYPES_MODULE": "example_project.app.generated",

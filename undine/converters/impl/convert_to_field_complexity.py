@@ -4,13 +4,14 @@ from typing import Any
 
 from django.contrib.contenttypes.fields import GenericForeignKey
 
-from undine import Field as UndineField
-from undine import InterfaceField, InterfaceType, QueryType, UnionType
 from undine.converters import convert_to_field_complexity
-from undine.dataclasses import LazyGenericForeignKey, LazyRelation
+from undine.db.meta import get_model_field
 from undine.federation import FederationType
+from undine.interface import InterfaceField, InterfaceType
+from undine.query import Field as UndineField
+from undine.query import LazyGenericForeignKey, LazyRelation, QueryType
 from undine.typing import ModelField, ToManyField, ToOneField
-from undine.utils.model_utils import get_model_field
+from undine.union import UnionType
 
 
 @convert_to_field_complexity.register

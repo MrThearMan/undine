@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from factory import LazyAttribute
 
-from undine.persisted_documents.models import PersistedDocument
-from undine.persisted_documents.utils import to_document_id
+from undine.persisted_documents.models import PersistedDocument, to_document_id
 
 from ._base import GenericDjangoModelFactory
 

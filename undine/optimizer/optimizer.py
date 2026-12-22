@@ -10,22 +10,24 @@ from django.db.models.constants import LOOKUP_SEP
 from graphql import InlineFragmentNode, get_argument_values
 
 from undine.converters import extend_expression
+from undine.core.reflection import is_same_func
+from undine.db.instances import get_default_manager
+from undine.db.meta import get_field_name, get_related_name
+from undine.db.prefetch_hack import evaluate_with_prefetch_hack_async, evaluate_with_prefetch_hack_sync
 from undine.exceptions import GraphQLTooManyFiltersError, GraphQLTooManyOrdersError
-from undine.settings import undine_settings
-from undine.utils.graphql.fragment_arguments import get_fragment_variable_values
-from undine.utils.graphql.undine_extensions import (
+from undine.gql.fragment_arguments import get_fragment_variable_values
+from undine.gql.info import get_field_path_identifier
+from undine.gql.types import get_underlying_type, is_typename_metafield
+from undine.gql.undine_extensions import (
     get_undine_connection,
     get_undine_field,
     get_undine_mutation_type,
     get_undine_offset_pagination,
     get_undine_query_type,
 )
-from undine.utils.graphql.utils import get_field_path_identifier, get_underlying_type, is_typename_metafield
-from undine.utils.model_utils import get_default_manager, get_field_name, get_related_name
-from undine.utils.reflection import is_same_func
+from undine.settings import undine_settings
 
 from .ast_walker import GraphQLASTWalker
-from .prefetch_hack import evaluate_with_prefetch_hack_async, evaluate_with_prefetch_hack_sync
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -34,8 +36,10 @@ if TYPE_CHECKING:
     from django.db.models import Field, Model, OrderBy, QuerySet
     from graphql import FieldNode, GraphQLInputObjectType, GraphQLInterfaceType, GraphQLObjectType, GraphQLScalarType
 
-    from undine import Calculation, MutationType, QueryType
+    from undine.calculation import Calculation
+    from undine.mutation.mutation_type import MutationType
     from undine.pagination import PaginationHandler
+    from undine.query import QueryType
     from undine.typing import (
         DjangoExpression,
         FilterCallback,
@@ -552,7 +556,8 @@ class OptimizationData:
 
     def fill_from_query_type(self, query_type: type[QueryType]) -> OptimizationData:
         """Fill the optimization data from the given QueryType."""
-        from undine import FilterSet, QueryType  # noqa: PLC0415
+        from undine.filtering import FilterSet  # noqa: PLC0415
+        from undine.query import QueryType  # noqa: PLC0415
 
         self.model = query_type.__model__
         self.queryset_callback = query_type.__get_queryset__
@@ -576,7 +581,7 @@ class OptimizationData:
 
     def fill_from_mutation_type(self, mutation_type: type[MutationType]) -> OptimizationData:
         """Fill the optimization data from the given MutationType."""
-        from undine import MutationType  # noqa: PLC0415
+        from undine.mutation.mutation_type import MutationType  # noqa: PLC0415
 
         # Only include pre-filter callback if it's different from the default.
         if (

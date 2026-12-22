@@ -12,7 +12,7 @@ from tests.helpers import mock_gql_info
 from undine import Directive, DirectiveArgument, Filter, FilterSet
 from undine.exceptions import DirectiveLocationError
 from undine.filtering import FilterSetMeta
-from undine.resolvers import FilterFunctionResolver, FilterModelFieldResolver
+from undine.resolvers.filter import FilterFunctionResolver, FilterModelFieldResolver
 from undine.typing import DjangoExpression, DjangoRequestProtocol, GQLInfo, ManyMatch
 
 

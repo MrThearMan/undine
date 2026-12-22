@@ -36,8 +36,8 @@ from django.db.models import (
 )
 
 from undine.converters.definitions import convert_to_bad_lookups
+from undine.db.meta import get_many_to_many_through_field
 from undine.typing import SupportsLookup
-from undine.utils.model_utils import get_many_to_many_through_field
 
 
 @convert_to_bad_lookups.register

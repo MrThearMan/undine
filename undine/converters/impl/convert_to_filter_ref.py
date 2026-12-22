@@ -16,12 +16,12 @@ from django.db.models.fields.related_descriptors import (
 from django.db.models.query_utils import DeferredAttribute
 from graphql import GraphQLInputType
 
-from undine import Filter
 from undine.converters import convert_to_filter_ref, convert_to_graphql_type
-from undine.dataclasses import UnionFilterRef
+from undine.db.expressions import determine_output_field
+from undine.db.meta import get_model_field
 from undine.exceptions import UnionModelFieldDirectUsageError, UnionModelFieldMismatchError
+from undine.filtering import Filter, UnionFilterRef
 from undine.typing import CombinableExpression, DjangoExpression, GQLInfo, ModelField
-from undine.utils.model_utils import determine_output_field, get_model_field
 
 
 @convert_to_filter_ref.register
@@ -173,7 +173,7 @@ with suppress(ImportError):  # pragma: no cover
 
 
 with suppress(ImportError):  # pragma: no cover
-    from undine.utils.full_text_search import PostgresFTS
+    from undine.db.full_text_search import PostgresFTS
 
     @convert_to_filter_ref.register
     def _(ref: PostgresFTS, **kwargs: Any) -> Any:

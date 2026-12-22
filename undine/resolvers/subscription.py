@@ -8,18 +8,20 @@ from typing import TYPE_CHECKING, Any
 
 from graphql import GraphQLError, located_error
 
+from undine.core.reflection import get_root_and_info_params
 from undine.exceptions import GraphQLErrorGroup
+from undine.gql.info import pre_evaluate_request_user
 from undine.optimizer import optimize_async
-from undine.utils.graphql.utils import pre_evaluate_request_user
-from undine.utils.reflection import get_root_and_info_params
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterable, Callable, Coroutine
 
     from django.db.models import Model
 
-    from undine import Entrypoint, GQLInfo, QueryType
-    from undine.subscriptions import QueryTypeSignalSubscription
+    from undine.entrypoint import Entrypoint
+    from undine.query import QueryType
+    from undine.subscriptions.signals import QueryTypeSignalSubscription
+    from undine.typing import GQLInfo
 
 __all__ = [
     "FunctionSubscriptionResolver",

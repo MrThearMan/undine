@@ -45,12 +45,12 @@ from urllib3 import encode_multipart_formdata
 from urllib3.fields import RequestField
 
 from example_project.app.models import Comment, Project, Report, Task
-from undine.brokers import InMemorySubscriptionBroker
 from undine.exceptions import UndineError
 from undine.hooks import LifecycleHook
 from undine.optimizer.optimizer import OptimizationResults, QueryOptimizer
-from undine.relay import encode_base64
+from undine.relay.node import encode_base64
 from undine.settings import example_schema, undine_settings
+from undine.subscriptions.brokers import InMemorySubscriptionBroker
 from undine.typing import GQLContext, GQLInfo
 
 if TYPE_CHECKING:

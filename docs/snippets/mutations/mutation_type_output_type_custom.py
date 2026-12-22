@@ -3,7 +3,7 @@ from typing import Any
 from graphql import GraphQLField, GraphQLInt, GraphQLNonNull, GraphQLObjectType
 
 from undine import GQLInfo, Input, MutationType
-from undine.utils.graphql.type_registry import get_or_create_graphql_object_type
+from undine.gql.type_registry import get_or_create_graphql_object_type
 
 from .models import Task
 

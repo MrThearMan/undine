@@ -24,7 +24,7 @@ from tests.test_integrations.test_channels.helpers import (
     sse_send_request,
 )
 from undine import Entrypoint, RootType, create_schema
-from undine.utils.graphql.server_sent_events import get_sse_operation_key
+from undine.transport.sse.single_connection import get_sse_operation_key
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),

@@ -5,12 +5,15 @@ from typing import TYPE_CHECKING, Any
 
 from django.db.models import Q
 
-from undine.utils.reflection import get_root_and_info_params
+from undine.core.reflection import get_root_and_info_params
+from undine.db.full_text_search import build_pg_search
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from types import FunctionType
 
+    from undine.db.full_text_search import PostgresFTS
+    from undine.filtering import Filter
     from undine.typing import GQLInfo
 
 __all__ = [
@@ -58,3 +61,19 @@ class FilterQExpressionResolver:
 
     def __call__(self, root: Any, info: GQLInfo, *, value: bool) -> Q:
         return self.q_expression if value else ~self.q_expression
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class PostgresFTSExpressionResolver:  # pragma: no cover
+    """Resolves a filter using a Postgres full text search."""
+
+    fts: PostgresFTS
+
+    def __call__(self, root: Filter, info: GQLInfo, *, value: str) -> Q:
+        from django.contrib.postgres.search import SearchQuery  # noqa: PLC0415
+
+        lang = self.fts.get_search_language(info)
+        key = self.fts.get_vector_alias_key(root, lang)
+        search = build_pg_search(value, separator=self.fts.separator)
+        query = {key: SearchQuery(value=search, config=lang.name, search_type="raw")}
+        return Q(**query)

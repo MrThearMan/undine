@@ -5,8 +5,8 @@ from graphql import GraphQLInt, GraphQLNonNull, GraphQLString
 from example_project.app.models import Project, Task
 from undine import Field, InterfaceField, InterfaceType, QueryType, UnionType
 from undine.converters import convert_to_field_complexity
+from undine.db.meta import get_model_field
 from undine.federation import FederationField, FederationType, KeyDirective
-from undine.utils.model_utils import get_model_field
 
 
 def test_convert_to_field_complexity__field() -> None:

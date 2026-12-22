@@ -6,11 +6,14 @@ from typing import Any
 
 from graphql import GraphQLFieldResolver
 
-from undine import Entrypoint
 from undine.converters import convert_to_entrypoint_subscription
-from undine.resolvers import FunctionSubscriptionResolver
-from undine.resolvers.subscription import ModelDeleteSubscriptionResolver, ModelSaveSubscriptionResolver
-from undine.subscriptions import ModelDeleteSubscription, ModelSaveSubscription
+from undine.entrypoint import Entrypoint
+from undine.resolvers.subscription import (
+    FunctionSubscriptionResolver,
+    ModelDeleteSubscriptionResolver,
+    ModelSaveSubscriptionResolver,
+)
+from undine.subscriptions.signals import ModelDeleteSubscription, ModelSaveSubscription
 
 
 @convert_to_entrypoint_subscription.register

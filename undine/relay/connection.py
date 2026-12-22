@@ -1,17 +1,28 @@
 from __future__ import annotations
 
-from graphql import GraphQLBoolean, GraphQLField, GraphQLNonNull, GraphQLString
+from typing import TYPE_CHECKING, TypeGuard
 
-from undine import InterfaceType, QueryType, UnionType
+from graphql import GraphQLBoolean, GraphQLField, GraphQLNonNull, GraphQLObjectType, GraphQLString
+
+from undine.core.reflection import is_subclass
+from undine.gql.type_registry import get_or_create_graphql_object_type
+from undine.interface import InterfaceType
+from undine.query import QueryType
 from undine.settings import undine_settings
-from undine.utils.graphql.type_registry import get_or_create_graphql_object_type
-from undine.utils.reflection import is_subclass
+from undine.union import UnionType
 
 from .pagination import CursorPaginationHandler
+
+if TYPE_CHECKING:
+    from graphql import GraphQLOutputType
+
 
 __all__ = [
     "Connection",
     "PageInfoType",
+    "is_connection",
+    "is_edge",
+    "is_page_info",
 ]
 
 
@@ -72,3 +83,32 @@ PageInfoType = get_or_create_graphql_object_type(
         ),
     },
 )
+
+
+def is_connection(field_type: GraphQLOutputType) -> TypeGuard[GraphQLObjectType]:
+    return (
+        isinstance(field_type, GraphQLObjectType)
+        and field_type.name.endswith("Connection")
+        and "pageInfo" in field_type.fields
+        and "edges" in field_type.fields
+    )
+
+
+def is_edge(field_type: GraphQLOutputType) -> TypeGuard[GraphQLObjectType]:
+    return (
+        isinstance(field_type, GraphQLObjectType)
+        and field_type.name.endswith("Edge")
+        and "cursor" in field_type.fields
+        and "node" in field_type.fields
+    )
+
+
+def is_page_info(field_type: GraphQLOutputType) -> TypeGuard[GraphQLObjectType]:
+    return (
+        isinstance(field_type, GraphQLObjectType)
+        and field_type.name == "PageInfo"
+        and "hasNextPage" in field_type.fields
+        and "hasPreviousPage" in field_type.fields
+        and "startCursor" in field_type.fields
+        and "endCursor" in field_type.fields
+    )

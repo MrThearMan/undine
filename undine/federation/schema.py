@@ -6,33 +6,34 @@ from undine.exceptions import (
     FederationEntitiesFieldConflictError,
     FederationFeatureVersionError,
     FederationServiceFieldConflictError,
+    MissingFederationKeysError,
     UnsupportedFederationVersionError,
 )
-from undine.federation import KeyDirective
-from undine.federation.directives import LinkDirective
+from undine.federation.directives import KeyDirective, LinkDirective
 from undine.federation.entities import make_entities_entrypoint
 from undine.federation.federation_type import FEDERATION_TYPE_REGISTRY
 from undine.federation.service import make_service_entrypoint
-from undine.federation.validation import validate_federation_types_have_keys
 from undine.federation.version import (
     SUPPORTED_FEDERATION_VERSIONS,
     is_supported_federation_version,
     is_supported_in_federation_version,
 )
+from undine.gql.undine_extensions import get_undine_schema_directives
 from undine.query import QUERY_TYPE_REGISTRY
-from undine.schema import create_schema
+from undine.schema.create import create_schema
 from undine.settings import undine_settings
-from undine.utils.graphql.undine_extensions import get_undine_schema_directives
 
 if TYPE_CHECKING:
     from graphql import GraphQLDirective, GraphQLField, GraphQLNamedType, GraphQLSchema
 
-    from undine import Directive, QueryType
+    from undine.directives import Directive
     from undine.entrypoint import RootType
-    from undine.federation import FederationType
+    from undine.federation.federation_type import FederationType
+    from undine.query import QueryType
 
 __all__ = [
     "create_federation_schema",
+    "validate_federation_types_have_keys",
 ]
 
 
@@ -137,3 +138,11 @@ def find_resolvable_federation_types() -> list[type[FederationType]]:
                 entities.append(federation_type)
                 break
     return entities
+
+
+def validate_federation_types_have_keys() -> None:
+
+    for federation_type in FEDERATION_TYPE_REGISTRY.values():
+        has_key = any(isinstance(directive, KeyDirective) for directive in federation_type.__directives__)
+        if not has_key:
+            raise MissingFederationKeysError(cls=federation_type)

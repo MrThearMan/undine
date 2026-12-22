@@ -22,12 +22,12 @@ from tests.test_integrations.test_channels.helpers import (
     sse_send_request,
 )
 from undine.integrations.channels import SSEEventStreamConsumer
-from undine.typing import SSEOperationResultEvent, SSEState
-from undine.utils.graphql.server_sent_events import (
+from undine.transport.sse.single_connection import (
     get_sse_stream_claim_key,
     get_sse_stream_state_key,
     get_sse_stream_token_key,
 )
+from undine.typing import SSEOperationResultEvent, SSEState
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),

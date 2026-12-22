@@ -5,52 +5,40 @@ import enum
 import hashlib
 import json
 import time
-from abc import ABC, abstractmethod
-from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, contextmanager
-from functools import cache, wraps
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from django.core.cache import caches
 from django.db import transaction  # noqa: ICN003
-from django.test.signals import setting_changed
 from django.utils.connection import ConnectionProxy
-from graphql import ExecutionResult, GraphQLError, OperationType
+from graphql import ExecutionResult, OperationType
 
-from undine.exceptions import GraphQLAPQHashInvalidError, GraphQLAsyncAtomicMutationNotSupportedError
-from undine.parsers import GraphQLRequestParamsParser
+from undine.caching.document_cache import ParseCache, ValidationCache
+from undine.caching.request_cache import RequestCacheCalculator
+from undine.core.reflection import delegate_to_subgenerator
+from undine.exceptions import GraphQLAsyncAtomicMutationNotSupportedError
+from undine.gql.document import get_fragment_definitions, get_operation_definition, is_atomic_mutation
+from undine.hook_managers import get_enabled_lifecycle_hooks
 from undine.settings import undine_settings
 from undine.typing import CacheKeyData, ParseCacheKey, ResultCacheData, ValidationCacheKey, VisibilityCacheData
-from undine.utils.graphql.caching import RequestCacheCalculator
-from undine.utils.graphql.utils import (
-    get_error_execution_result,
-    get_fragment_definitions,
-    get_operation_definition,
-    is_atomic_mutation,
-)
-from undine.utils.graphql.validation_rules import get_validation_rules
-from undine.utils.graphql.validation_rules.visibility_rule import VisibilityRule
-from undine.utils.lru_cache import ParseCache, ValidationCache
-from undine.utils.reflection import delegate_to_subgenerator
+from undine.validation.rules import get_validation_rules
+from undine.visibility.validation_rule import VisibilityRule
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator, Awaitable, Callable, Generator
+    from collections.abc import AsyncGenerator, Generator
 
     from django.contrib.auth.models import AbstractUser, AnonymousUser
     from django.core.cache import BaseCache
-    from graphql import ASTValidationRule, DocumentNode, GraphQLFieldResolver
+    from graphql import ASTValidationRule, DocumentNode, GraphQLError, GraphQLFieldResolver
     from graphql.pyutils import AwaitableOrValue
 
-    from undine.dataclasses import CacheControlResults, GraphQLHttpParams
+    from undine.caching.request_cache import CacheControlResults
+    from undine.http.params import GraphQLHttpParams
     from undine.typing import DjangoRequestProtocol, GQLInfo, GraphQLResult, GraphQLStream
 
 __all__ = [
-    "ExecutionLifecycleHookManager",
     "HookPriority",
     "LifecycleHook",
     "LifecycleHookContext",
-    "OperationLifecycleHookManager",
-    "ParseLifecycleHookManager",
-    "ValidationLifecycleHookManager",
 ]
 
 
@@ -473,82 +461,6 @@ class VisibilityCacheHook(LifecycleHook):
         return f"{undine_settings.VISIBILITY_CACHE_PREFIX}:{key}"
 
 
-class AutomaticPersistedQueriesHook(LifecycleHook):
-    """Hook for saving automatic persisted queries."""
-
-    priority: ClassVar[int] = HookPriority.PERSISTED_QUERIES
-
-    @classmethod
-    def is_enabled(cls) -> bool:
-        return undine_settings.AUTOMATIC_PERSISTED_QUERIES
-
-    def on_execution(self) -> Generator[None, None, None]:
-        if "persistedQuery" not in self.context.extensions or "persistedQueryUsed" in self.context.extensions:
-            yield
-            return
-
-        operation = get_operation_definition(self.context.document, self.context.operation_name)  # type: ignore[arg-type]
-        if operation.operation != OperationType.QUERY:
-            yield
-            return
-
-        try:
-            apq_id = GraphQLRequestParamsParser.get_apq_document_id(self.context.extensions)
-        except GraphQLError as error:
-            self.context.result = get_error_execution_result(error)
-            yield
-            return
-
-        from undine.persisted_documents.models import PersistedDocument  # noqa: PLC0415
-        from undine.persisted_documents.utils import to_document_id  # noqa: PLC0415
-
-        document_id = to_document_id(self.context.source)
-        if document_id != apq_id:
-            self.context.result = get_error_execution_result(GraphQLAPQHashInvalidError())
-            yield
-            return
-
-        PersistedDocument.objects.update_or_create(
-            document_id=document_id,
-            defaults={"document": self.context.source},
-        )
-
-        yield
-
-    async def on_execution_async(self) -> AsyncGenerator[None, None]:
-        if "persistedQuery" not in self.context.extensions or "persistedQueryUsed" in self.context.extensions:
-            yield
-            return
-
-        operation = get_operation_definition(self.context.document, self.context.operation_name)  # type: ignore[arg-type]
-        if operation.operation != OperationType.QUERY:
-            yield
-            return
-
-        try:
-            apq_id = GraphQLRequestParamsParser.get_apq_document_id(self.context.extensions)
-        except GraphQLError as error:
-            self.context.result = get_error_execution_result(error)
-            yield
-            return
-
-        from undine.persisted_documents.models import PersistedDocument  # noqa: PLC0415
-        from undine.persisted_documents.utils import to_document_id  # noqa: PLC0415
-
-        document_id = to_document_id(self.context.source)
-        if document_id != apq_id:
-            self.context.result = get_error_execution_result(GraphQLAPQHashInvalidError())
-            yield
-            return
-
-        await PersistedDocument.objects.aupdate_or_create(
-            document_id=document_id,
-            defaults={"document": self.context.source},
-        )
-
-        yield
-
-
 class ParseCacheHook(LifecycleHook):
     """Hook for caching parsed GraphQL documents in the memory of the process."""
 
@@ -639,173 +551,7 @@ class ValidationCacheHook(LifecycleHook):
         )
 
 
-BUILTIN_LIFECYCLE_HOOKS: list[type[LifecycleHook]] = [
-    AtomicMutationHook,
-    AutomaticPersistedQueriesHook,
-    ParseCacheHook,
-    RequestCacheHook,
-    ValidationCacheHook,
-    VisibilityCacheHook,
-]
-
-
-@cache
-def get_enabled_lifecycle_hooks() -> tuple[type[LifecycleHook], ...]:
-    hook_classes = [*BUILTIN_LIFECYCLE_HOOKS, *undine_settings.ADDITIONAL_LIFECYCLE_HOOKS]
-    enabled_hook_classes = [hook_class for hook_class in hook_classes if hook_class.is_enabled()]
-    enabled_hook_classes.sort(key=lambda hook_class: hook_class.priority)
-    return tuple(enabled_hook_classes)
-
-
-def clear_enabled_lifecycle_hooks_cache(*args: Any, **kwargs: Any) -> None:
-    get_enabled_lifecycle_hooks.cache_clear()
-
-
-setting_changed.connect(clear_enabled_lifecycle_hooks_cache)
-
-
-# Hook managers
-
-
-class BaseLifecycleHookManager(ExitStack, AsyncExitStack, ABC):
-    """Allows executing multiple lifecycle hooks at once."""
-
-    def __init__(self, *, hooks: list[LifecycleHook]) -> None:
-        self.hooks = hooks
-        super().__init__()
-
-    @abstractmethod
-    def enter_sync(self, hook: LifecycleHook) -> Callable[[], Generator[None, None, None]]: ...
-
-    @abstractmethod
-    def enter_async(self, hook: LifecycleHook) -> Callable[[], AsyncGenerator[None, None]]: ...
-
-    def __enter__(self) -> Self:
-        for hook in self.hooks:
-            method = self.enter_sync(hook)
-            if method is not None:
-                self.enter_context(contextmanager(method)())
-        return super().__enter__()
-
-    async def __aenter__(self) -> Self:
-        for hook in self.hooks:
-            method = self.enter_async(hook)
-            if method is not None:
-                await self.enter_async_context(asynccontextmanager(method)())
-        return await super().__aenter__()
-
-
-class OperationLifecycleHookManager(BaseLifecycleHookManager):
-    """Manager for lifecycle hooks for the whole operation."""
-
-    def enter_sync(self, hook: LifecycleHook) -> Callable[[], Generator[None, None, None]] | None:  # type: ignore[override]
-        if hook.__class__.on_operation == LifecycleHook.on_operation:
-            return None
-        return hook.on_operation
-
-    def enter_async(self, hook: LifecycleHook) -> Callable[[], AsyncGenerator[None, None]] | None:  # type: ignore[override]
-        if (
-            hook.__class__.on_operation == LifecycleHook.on_operation
-            and hook.__class__.on_operation_async == LifecycleHook.on_operation_async
-        ):
-            return None
-        return hook.on_operation_async
-
-
-class ParseLifecycleHookManager(BaseLifecycleHookManager):
-    """Manager for lifecycle hooks in the parse step."""
-
-    def enter_sync(self, hook: LifecycleHook) -> Callable[[], Generator[None, None, None]] | None:  # type: ignore[override]
-        if hook.__class__.on_parse == LifecycleHook.on_parse:
-            return None
-        return hook.on_parse
-
-    def enter_async(self, hook: LifecycleHook) -> Callable[[], AsyncGenerator[None, None]] | None:  # type: ignore[override]
-        if (
-            hook.__class__.on_parse == LifecycleHook.on_parse
-            and hook.__class__.on_parse_async == LifecycleHook.on_parse_async
-        ):
-            return None
-        return hook.on_parse_async
-
-
-class ValidationLifecycleHookManager(BaseLifecycleHookManager):
-    """Manager for lifecycle hooks in the validation step."""
-
-    def enter_sync(self, hook: LifecycleHook) -> Callable[[], Generator[None, None, None]] | None:  # type: ignore[override]
-        if hook.__class__.on_validation == LifecycleHook.on_validation:
-            return None
-        return hook.on_validation
-
-    def enter_async(self, hook: LifecycleHook) -> Callable[[], AsyncGenerator[None, None]] | None:  # type: ignore[override]
-        if (
-            hook.__class__.on_validation == LifecycleHook.on_validation
-            and hook.__class__.on_validation_async == LifecycleHook.on_validation_async
-        ):
-            return None
-        return hook.on_validation_async
-
-
-class ExecutionLifecycleHookManager(BaseLifecycleHookManager):
-    """Manager for lifecycle hooks in the execution step."""
-
-    def enter_sync(self, hook: LifecycleHook) -> Callable[[], Generator[None, None, None]] | None:  # type: ignore[override]
-        if hook.__class__.on_execution == LifecycleHook.on_execution:
-            return None
-        return hook.on_execution
-
-    def enter_async(self, hook: LifecycleHook) -> Callable[[], AsyncGenerator[None, None]] | None:  # type: ignore[override]
-        if (
-            hook.__class__.on_execution == LifecycleHook.on_execution
-            and hook.__class__.on_execution_async == LifecycleHook.on_execution_async
-        ):
-            return None
-        return hook.on_execution_async
-
-
 # Decorators
-
-
-def with_lifecycle_hooks_manager[T](
-    manager: type[BaseLifecycleHookManager],
-) -> Callable[[Callable[[LifecycleHookContext], T]], Callable[[LifecycleHookContext], T]]:
-    def decorator(func: Callable[[LifecycleHookContext], T]) -> Callable[[LifecycleHookContext], T]:
-        @wraps(func)
-        def wrapper(context: LifecycleHookContext) -> T:
-            with manager(hooks=context.lifecycle_hooks):
-                return func(context)
-
-        return wrapper
-
-    return decorator
-
-
-with_operation_lifecycle_hooks_manager = with_lifecycle_hooks_manager(OperationLifecycleHookManager)
-with_parse_lifecycle_hooks_manager = with_lifecycle_hooks_manager(ParseLifecycleHookManager)
-with_validation_lifecycle_hooks_manager = with_lifecycle_hooks_manager(ValidationLifecycleHookManager)
-with_execution_lifecycle_hooks_manager = with_lifecycle_hooks_manager(ExecutionLifecycleHookManager)
-
-
-def with_lifecycle_hooks_manager_async[T](
-    manager: type[BaseLifecycleHookManager],
-) -> Callable[[Callable[[LifecycleHookContext], Awaitable[T]]], Callable[[LifecycleHookContext], Awaitable[T]]]:
-    def decorator(
-        func: Callable[[LifecycleHookContext], Awaitable[T]],
-    ) -> Callable[[LifecycleHookContext], Awaitable[T]]:
-        @wraps(func)
-        async def wrapper(context: LifecycleHookContext) -> T:
-            async with manager(hooks=context.lifecycle_hooks):
-                return await func(context)
-
-        return wrapper
-
-    return decorator
-
-
-with_operation_lifecycle_hooks_manager_async = with_lifecycle_hooks_manager_async(OperationLifecycleHookManager)
-with_parse_lifecycle_hooks_manager_async = with_lifecycle_hooks_manager_async(ParseLifecycleHookManager)
-with_validation_lifecycle_hooks_manager_async = with_lifecycle_hooks_manager_async(ValidationLifecycleHookManager)
-with_execution_lifecycle_hooks_manager_async = with_lifecycle_hooks_manager_async(ExecutionLifecycleHookManager)
 
 
 # Hook defaults

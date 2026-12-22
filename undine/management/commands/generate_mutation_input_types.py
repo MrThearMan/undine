@@ -12,9 +12,9 @@ from django.core.management import BaseCommand, CommandError
 from django.db.models import Model
 from graphql import GraphQLInputObjectType, GraphQLType, Undefined
 
-from undine import MutationType
 from undine.converters import convert_graphql_type_to_python_type, convert_model_field_to_python_type
-from undine.dataclasses import LazyLambda, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
+from undine.core.reflection import get_flattened_generic_params, is_subclass, is_union_origin
 from undine.exceptions import (
     MutationInputDataTypesModuleImportError,
     MutationInputDataTypesModuleNoParentError,
@@ -23,16 +23,16 @@ from undine.exceptions import (
     MutationInputDataTypesModuleParentNotPackageError,
     MutationTypeInputDataTypesNoMutationTypesError,
 )
-from undine.parsers import parse_return_annotation
+from undine.gql.undine_extensions import get_undine_mutation_type
+from undine.mutation.mutation_type import MutationType
+from undine.parsers.parse_annotations import parse_return_annotation
 from undine.settings import undine_settings
 from undine.typing import TypedDictType
-from undine.utils.graphql.undine_extensions import get_undine_mutation_type
-from undine.utils.reflection import get_flattened_generic_params, is_subclass, is_union_origin
 
 if TYPE_CHECKING:
     from graphql import GraphQLSchema
 
-    from undine import Input
+    from undine.mutation.mutation_type import Input
 
 
 __all__ = [

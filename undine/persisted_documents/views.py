@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING
 from graphql import ExecutionResult, GraphQLError
 
 from undine.exceptions import GraphQLErrorGroup, GraphQLRequestDecodingError
+from undine.gql.errors import get_error_execution_result
 from undine.http.content_negotiation import require_persisted_documents_request
+from undine.http.request import parse_json_body
 from undine.http.responses import graphql_result_response
-from undine.http.utils import parse_json_body
 from undine.settings import undine_settings
-from undine.utils.graphql.utils import get_error_execution_result
 
-from .utils import parse_document_map, register_persisted_documents
+from .registration import parse_document_map, register_persisted_documents
 
 if TYPE_CHECKING:
     from undine.typing import DjangoRequestProtocol, DjangoResponseProtocol

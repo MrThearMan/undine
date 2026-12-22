@@ -14,8 +14,10 @@ from graphql.execution import (
     SubsequentIncrementalExecutionResult,
 )
 
-from undine.dataclasses import IncrementalDeliveryComplete, IncrementalDeliveryHeartbeat, IncrementalDeliveryResponse
-from undine.utils.graphql.incremental import (
+from undine.transport.incremental import (
+    IncrementalDeliveryComplete,
+    IncrementalDeliveryHeartbeat,
+    IncrementalDeliveryResponse,
     execute_graphql_incremental,
     result_to_incremental_response,
     with_incremental_stream_heartbeat,
@@ -33,7 +35,7 @@ async def collect(gen: AsyncIterator) -> list:
 async def test_execute_graphql_incremental__execution_result(undine_settings) -> None:
     result = ExecutionResult(data={"test": "value"})
 
-    path = "undine.utils.graphql.incremental.execute_graphql_http_async"
+    path = "undine.transport.incremental.execute_graphql_http_async"
     with patch(path, return_value=result):
         items = await collect(execute_graphql_incremental(params=None, request=None))  # type: ignore[arg-type]
 
@@ -68,7 +70,7 @@ async def test_execute_graphql_incremental__incremental_results(undine_settings)
         subsequent_results=fake_subsequent(),
     )
 
-    path = "undine.utils.graphql.incremental.execute_graphql_http_async"
+    path = "undine.transport.incremental.execute_graphql_http_async"
     with patch(path, return_value=incremental_results):
         items = await collect(execute_graphql_incremental(params=None, request=None))  # type: ignore[arg-type]
 

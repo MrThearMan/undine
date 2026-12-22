@@ -88,7 +88,7 @@ These are the priorities of the built-in hooks, available as `undine.hooks.HookP
 - `RESPONSE_CACHE` (`400`): `undine.hooks.RequestCacheHook`.
 - `VISIBILITY_CACHE` (`500`): `undine.hooks.VisibilityCacheHook`.
 - `ATOMIC_MUTATION` (`600`): `undine.hooks.AtomicMutationHook`.
-- `PERSISTED_QUERIES` (`700`): `undine.hooks.AutomaticPersistedQueriesHook`.
+- `PERSISTED_QUERIES` (`700`): `undine.persisted_documents.hooks.AutomaticPersistedQueriesHook`.
 - `DEFAULT` (`1000`): Every other hook.
 
 ## LifecycleHookContext

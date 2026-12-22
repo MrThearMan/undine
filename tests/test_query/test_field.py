@@ -22,7 +22,8 @@ from undine import Calculation, CalculationArgument, Directive, DirectiveArgumen
 from undine.exceptions import DirectiveLocationError, GraphQLPermissionError
 from undine.optimizer.optimizer import OptimizationData
 from undine.query import QueryTypeMeta
-from undine.resolvers import FieldFunctionResolver, ModelAttributeResolver
+from undine.resolvers.query.model_field import ModelAttributeResolver
+from undine.resolvers.query.simple import FieldFunctionResolver
 from undine.typing import DjangoExpression, DjangoRequestProtocol, OptimizerFunc
 
 

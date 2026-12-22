@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+import dataclasses
 from functools import cache
 from typing import TYPE_CHECKING
 
 from undine.converters import convert_model_field_to_python_type
-from undine.dataclasses import RelInfo
+from undine.db.meta import generic_foreign_key_for_generic_relation, get_related_name
 from undine.typing import RelationType
-from undine.utils.model_utils import generic_foreign_key_for_generic_relation, get_related_name
 
 if TYPE_CHECKING:
     from django.contrib.contenttypes.fields import GenericRelation
@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from undine.typing import ForwardField, GenericField, RelatedField, ReverseField
 
 __all__ = [
+    "RelInfo",
     "parse_model_relation_info",
 ]
 
@@ -140,3 +141,22 @@ def parse_model_relation_info(*, model: type[Model]) -> dict[str, RelInfo]:
         raise NotImplementedError(msg)  # pragma: no cover
 
     return relation_info
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class RelInfo:
+    """Holds information about a related field on a model."""
+
+    relation_type: RelationType
+
+    # Relation source
+    field_name: str
+    model: type[Model]
+    model_pk_type: type
+    nullable: bool
+
+    # Relation target
+    related_name: str | None  # Null for generic foreign keys
+    related_model: type[Model] | None  # Null for generic foreign keys
+    related_model_pk_type: type
+    related_nullable: bool

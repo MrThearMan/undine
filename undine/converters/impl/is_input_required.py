@@ -7,14 +7,15 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import Model
 from graphql import Undefined
 
-from undine import Input, MutationType
 from undine.converters import is_input_required
-from undine.dataclasses import LazyLambda, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
+from undine.db.meta import get_model_field, has_default, is_to_many
 from undine.exceptions import ModelFieldError
-from undine.parsers import parse_is_nullable, parse_parameters
+from undine.gql.types import is_non_null_default_value
+from undine.mutation.mutation_type import Input, MutationType
+from undine.parsers.parse_annotations import parse_parameters
+from undine.parsers.parse_nullability import parse_is_nullable
 from undine.typing import ModelField, MutationKind
-from undine.utils.graphql.utils import is_non_null_default_value
-from undine.utils.model_utils import get_model_field, has_default, is_to_many
 
 
 @is_input_required.register

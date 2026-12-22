@@ -16,11 +16,12 @@ if TYPE_CHECKING:
     from graphql import ASTValidationRule, GraphQLError
     from opentelemetry.trace import Span as OpenTelemetrySpan
 
-    from undine.brokers import SubscriptionBroker
     from undine.execution import UndineExecutor
     from undine.hooks import LifecycleHook, LifecycleHookContext
     from undine.integrations.sentry import RecordedSpan as SentryRecordedSpan
     from undine.optimizer.optimizer import QueryOptimizer
+    from undine.schema.sdl_printer import SDLPrinter
+    from undine.subscriptions.brokers import SubscriptionBroker
     from undine.typing import (
         DocstringParserProtocol,
         PersistedDocumentsPermissionsCallback,
@@ -28,7 +29,6 @@ if TYPE_CHECKING:
         WebSocketConnectionPingHook,
         WebSocketConnectionPongHook,
     )
-    from undine.utils.graphql.sdl_printer import SDLPrinter
 
 
 __all__ = [
@@ -180,7 +180,7 @@ class UndineDefaultSettings(NamedTuple):
     ERROR_MASKING_MESSAGE: str = "Unexpected error."
     """The message sent to the client in place of a masked error's own message."""
 
-    ERROR_MASKING_PREDICATE: Callable[[GraphQLError], bool] = "undine.utils.graphql.utils.should_mask_error"  # type: ignore[assignment]
+    ERROR_MASKING_PREDICATE: Callable[[GraphQLError], bool] = "undine.gql.errors.should_mask_error"  # type: ignore[assignment]
     """Function to use for checking whether an error should be masked before it's sent to the client."""
 
     # Testing client
@@ -214,7 +214,7 @@ class UndineDefaultSettings(NamedTuple):
     """The path where the persisted documents registration endpoint is located by default."""
 
     PERSISTED_DOCUMENTS_PERMISSION_CALLBACK: PersistedDocumentsPermissionsCallback = (
-        "undine.persisted_documents.utils.default_permission_callback"  # type: ignore[assignment]
+        "undine.persisted_documents.registration.default_permission_callback"  # type: ignore[assignment]
     )
     """The function to use for permission checks for registration of persisted documents."""
 
@@ -223,7 +223,7 @@ class UndineDefaultSettings(NamedTuple):
 
     # Subscriptions
 
-    SUBSCRIPTION_BROKER_CLASS: type[SubscriptionBroker] = "undine.brokers.InMemorySubscriptionBroker"  # type: ignore[assignment]
+    SUBSCRIPTION_BROKER_CLASS: type[SubscriptionBroker] = "undine.subscriptions.brokers.InMemorySubscriptionBroker"  # type: ignore[assignment]
     """The broker that signal subscriptions publish their events to and receive them from."""
 
     # WebSocket
@@ -234,7 +234,7 @@ class UndineDefaultSettings(NamedTuple):
     ALLOW_MUTATIONS_WITH_WEBSOCKETS: bool = False
     """Whether mutations can be executed over WebSockets."""
 
-    WEBSOCKET_CONNECTION_INIT_HOOK: WebSocketConnectionInitHook = "undine.utils.graphql.websocket.connection_init_hook"  # type: ignore[assignment]
+    WEBSOCKET_CONNECTION_INIT_HOOK: WebSocketConnectionInitHook = "undine.transport.websocket.connection_init_hook"  # type: ignore[assignment]
     """The function to use for custom `ConnectionInit` logic."""
 
     WEBSOCKET_CONNECTION_INIT_TIMEOUT_SECONDS: int = 3
@@ -243,10 +243,10 @@ class UndineDefaultSettings(NamedTuple):
     WEBSOCKET_PATH: str = "graphql/"
     """The path where the GraphQL over WebSocket endpoint is located."""
 
-    WEBSOCKET_PING_HOOK: WebSocketConnectionPingHook = "undine.utils.graphql.websocket.ping_hook"  # type: ignore[assignment]
+    WEBSOCKET_PING_HOOK: WebSocketConnectionPingHook = "undine.transport.websocket.ping_hook"  # type: ignore[assignment]
     """The function for specifying custom `Ping` message logic."""
 
-    WEBSOCKET_PONG_HOOK: WebSocketConnectionPongHook = "undine.utils.graphql.websocket.pong_hook"  # type: ignore[assignment]
+    WEBSOCKET_PONG_HOOK: WebSocketConnectionPongHook = "undine.transport.websocket.pong_hook"  # type: ignore[assignment]
     """The function for specifying custom `Pong` message logic."""
 
     # Server-Sent Events
@@ -448,7 +448,7 @@ class UndineDefaultSettings(NamedTuple):
     VISIBILITY_CACHE_PREFIX: str = "undine_visibility"
     """The prefix to use for cross-request visibility cache keys."""
 
-    VISIBILITY_CACHE_EXTRA_CONTEXT: Callable[[Any], Any] = "undine.utils.visibility.default_visibility_extra_context"  # type: ignore[assignment]
+    VISIBILITY_CACHE_EXTRA_CONTEXT: Callable[[Any], Any] = "undine.visibility.checks.default_visibility_extra_context"  # type: ignore[assignment]
     """Function that returns extra context added to the visibility cache key."""
 
     VISIBILITY_MEMO_ATTRIBUTE: str = "_undine_visibility_memo"
@@ -483,7 +483,7 @@ class UndineDefaultSettings(NamedTuple):
     DOCSTRING_PARSER: type[DocstringParserProtocol] = "undine.parsers.parse_docstring.RSTDocstringParser"  # type: ignore[assignment]
     """The docstring parser to use."""
 
-    SDL_PRINTER: type[SDLPrinter] = "undine.utils.graphql.sdl_printer.SDLPrinter"  # type: ignore[assignment]
+    SDL_PRINTER: type[SDLPrinter] = "undine.schema.sdl_printer.SDLPrinter"  # type: ignore[assignment]
     """The SDL printer to use."""
 
     PG_TEXT_SEARCH_PREFIX: str = "_undine_ts_vector"

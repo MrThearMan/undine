@@ -7,13 +7,13 @@ from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelatio
 from django.db.models import Field, ForeignKey, Model, OneToOneField, OneToOneRel
 from graphql import GraphQLType, Undefined
 
-from undine import Input, MutationType
 from undine.converters import convert_to_default_value, convert_to_description
-from undine.dataclasses import LazyLambda, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
+from undine.db.meta import get_model_field
 from undine.exceptions import ModelFieldDoesNotExistError
 from undine.federation.entities import EntitiesRef
+from undine.mutation.mutation_type import Input, MutationType
 from undine.typing import ToManyField
-from undine.utils.model_utils import get_model_field
 
 
 @convert_to_default_value.register

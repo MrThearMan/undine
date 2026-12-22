@@ -12,20 +12,20 @@ from asgiref.sync import sync_to_async
 from django.db.models import CharField, F, OrderBy, Q, Value, Window
 from django.db.models.functions import RowNumber
 
-from undine.dataclasses import PaginationPage
-from undine.optimizer.prefetch_hack import evaluate_with_prefetch_hack_async, evaluate_with_prefetch_hack_sync
+from undine.db.prefetch_hack import evaluate_with_prefetch_hack_async, evaluate_with_prefetch_hack_sync
+from undine.gql.info import get_arguments
 from undine.relay.cursors import (
     OrderingDescriptor,
     build_keyset_filter,
     decode_cursor_payload,
     encode_cursor,
+    get_db_features,
     order_by_list_to_ordering_descriptors,
     parse_cursor_values,
 )
+from undine.relay.pagination import PaginationPage
 from undine.settings import undine_settings
 from undine.typing import ConnectionDict, NodeDict, PageInfoDict
-from undine.utils.graphql.utils import get_arguments
-from undine.utils.model_utils import create_union_queryset
 
 from .limits import entrypoint_limit, offset_pagination_handler
 
@@ -34,8 +34,11 @@ if TYPE_CHECKING:
 
     from django.db.models import Model, QuerySet
 
-    from undine import Entrypoint, FilterSet, OrderSet, QueryType
+    from undine.entrypoint import Entrypoint
+    from undine.filtering import FilterSet
     from undine.optimizer.optimizer import OptimizationResults
+    from undine.ordering import OrderSet
+    from undine.query import QueryType
     from undine.relay import CursorPaginationHandler
     from undine.typing import GQLInfo
 
@@ -49,6 +52,7 @@ __all__ = [
     "check_permissions",
     "check_permissions_async",
     "connection_from_page",
+    "create_union_queryset",
     "empty_connection",
     "fetch_union_instances",
     "fetch_union_instances_async",
@@ -529,3 +533,19 @@ def connection_from_page(page: PaginationPage[Model]) -> ConnectionDict[Model]:
 def empty_connection() -> ConnectionDict[Model]:
     page_info = PageInfoDict(hasNextPage=False, hasPreviousPage=False, startCursor=None, endCursor=None)
     return ConnectionDict(totalCount=0, pageInfo=page_info, edges=[])
+
+
+def create_union_queryset(querysets: Iterable[QuerySet]) -> QuerySet:
+    """Create a union queryset from the given querysets."""
+    first, *rest = querysets
+
+    # Some databases (e.g. SQLite) don't support slicing or ordering inside the union components.
+    # In those cases, we have to remove any ordering from the querysets before union-ing them.
+    # This will affect the order of the results, but we can't do anything about that.
+    remove_order_by = not all(get_db_features(qs.db).supports_slicing_ordering_in_compound for qs in [first, *rest])
+    if remove_order_by:
+        return first.order_by().union(*(queryset.order_by() for queryset in rest))
+
+    # All members are combined in a single union. Combining them one at a time would nest the
+    # unions, and a nested union cannot be reduced to `(__typename, pk)` rows.
+    return first.union(*rest)

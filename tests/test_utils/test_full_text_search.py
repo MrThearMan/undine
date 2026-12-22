@@ -3,14 +3,14 @@ from __future__ import annotations
 import pytest
 from django.http import HttpRequest
 
-from undine.typing import DjangoRequestProtocol
-from undine.utils.full_text_search import (
+from undine.db.full_text_search import (
     SearchLanguage,
     TextSearchLang,
     build_pg_search,
     get_request_search_language,
     normalize_search_text,
 )
+from undine.typing import DjangoRequestProtocol
 
 
 def test_text_search_lang__members() -> None:
