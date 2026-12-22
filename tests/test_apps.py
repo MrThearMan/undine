@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 from unittest.mock import patch
 
+import pytest
 from django.apps import apps
+
+from tests.helpers import exact, parametrize_helper
+from undine.exceptions import PersistedDocumentsNotInstalledError
 
 if TYPE_CHECKING:
     from undine.apps import UndineConfig
@@ -65,3 +69,42 @@ def test_apps__patch_debug_toolbar_if_installed__runtime_error() -> None:
             sys.modules["undine.integrations.debug_toolbar"] = saved_module
         else:
             sys.modules.pop("undine.integrations.debug_toolbar", None)
+
+
+def test_apps__check_persisted_documents_installed__installed(undine_settings) -> None:
+    undine_settings.PERSISTED_DOCUMENTS_ONLY = True
+
+    config = get_undine_config()
+    config.check_persisted_documents_installed()
+
+
+def test_apps__check_persisted_documents_installed__not_installed__settings_off(undine_settings) -> None:
+    undine_settings.AUTOMATIC_PERSISTED_QUERIES = False
+    undine_settings.PERSISTED_DOCUMENTS_ONLY = False
+
+    config = get_undine_config()
+    with patch.object(apps, "is_installed", return_value=False):
+        config.check_persisted_documents_installed()
+
+
+class SettingParams(NamedTuple):
+    setting: str
+
+
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        "automatic persisted queries": SettingParams(setting="AUTOMATIC_PERSISTED_QUERIES"),
+        "persisted documents only": SettingParams(setting="PERSISTED_DOCUMENTS_ONLY"),
+    }),
+)
+def test_apps__check_persisted_documents_installed__not_installed__setting_on(undine_settings, setting) -> None:
+    undine_settings.AUTOMATIC_PERSISTED_QUERIES = False
+    undine_settings.PERSISTED_DOCUMENTS_ONLY = False
+    setattr(undine_settings, setting, True)
+
+    config = get_undine_config()
+
+    msg = f"Setting '{setting}' requires 'undine.persisted_documents' in 'INSTALLED_APPS'."
+    not_installed = patch.object(apps, "is_installed", return_value=False)
+    with not_installed, pytest.raises(PersistedDocumentsNotInstalledError, match=exact(msg)):
+        config.check_persisted_documents_installed()

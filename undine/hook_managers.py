@@ -16,7 +16,6 @@ from undine.hooks import (
     ValidationCacheHook,
     VisibilityCacheHook,
 )
-from undine.persisted_documents.hooks import AutomaticPersistedQueriesHook
 from undine.settings import undine_settings
 
 if TYPE_CHECKING:
@@ -31,12 +30,12 @@ __all__ = [
     "ParseLifecycleHookManager",
     "ValidationLifecycleHookManager",
     "create_lifecycle_hook_context",
+    "register_lifecycle_hook",
 ]
 
 
 BUILTIN_LIFECYCLE_HOOKS: list[type[LifecycleHook]] = [
     AtomicMutationHook,
-    AutomaticPersistedQueriesHook,
     ParseCacheHook,
     RequestCacheHook,
     ValidationCacheHook,
@@ -57,6 +56,13 @@ def clear_enabled_lifecycle_hooks_cache(*args: Any, **kwargs: Any) -> None:
 
 
 setting_changed.connect(clear_enabled_lifecycle_hooks_cache)
+
+
+def register_lifecycle_hook(hook_class: type[LifecycleHook]) -> None:
+    """Add a lifecycle hook to the built-in hooks. Used by apps that extend Undine."""
+    if hook_class not in BUILTIN_LIFECYCLE_HOOKS:
+        BUILTIN_LIFECYCLE_HOOKS.append(hook_class)
+    clear_enabled_lifecycle_hooks_cache()
 
 
 def create_lifecycle_hook_context(params: GraphQLHttpParams, request: DjangoRequestProtocol) -> LifecycleHookContext:

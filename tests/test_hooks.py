@@ -19,11 +19,13 @@ from undine.caching.request_cache import RequestCacheCalculator
 from undine.exceptions import GraphQLAsyncAtomicMutationNotSupportedError
 from undine.execution import _get_middleware_manager, execute_graphql_with_subscription  # noqa: PLC2701
 from undine.hook_managers import (
+    BUILTIN_LIFECYCLE_HOOKS,
     ExecutionLifecycleHookManager,
     OperationLifecycleHookManager,
     ParseLifecycleHookManager,
     ValidationLifecycleHookManager,
     create_lifecycle_hook_context,
+    register_lifecycle_hook,
 )
 from undine.hooks import (
     AtomicMutationHook,
@@ -521,6 +523,14 @@ def test_lifecycle_hooks__built_in_hooks_registered_for_the_features_in_use(undi
         AtomicMutationHook,
         AutomaticPersistedQueriesHook,
     ]
+
+
+def test_lifecycle_hooks__register_lifecycle_hook__already_registered() -> None:
+    before = list(BUILTIN_LIFECYCLE_HOOKS)
+
+    register_lifecycle_hook(AutomaticPersistedQueriesHook)
+
+    assert before == BUILTIN_LIFECYCLE_HOOKS
 
 
 def test_lifecycle_hooks__registered_hooks_updated_when_django_settings_change(undine_settings) -> None:
