@@ -18,6 +18,7 @@ from undine.converters.refs import MaybeManyOrNonNull
 from undine.core.reflection import (
     FunctionEqualityWrapper,
     cache_signature_if_function,
+    default_implementation,
     get_members,
     get_root_and_info_params,
     get_wrapped_func,
@@ -159,6 +160,7 @@ class FederationType(metaclass=FederationTypeMeta):
         """Check permissions for accessing an instance through this `FederationType`."""
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `FederationType` is visible in the schema."""
         return True

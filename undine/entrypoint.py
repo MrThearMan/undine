@@ -17,6 +17,7 @@ from undine.converters.refs import MaybeManyOrNonNull
 from undine.core.reflection import (
     FunctionEqualityWrapper,
     cache_signature_if_function,
+    default_implementation,
     get_members,
     get_wrapped_func,
     sort_by_mro,
@@ -156,6 +157,7 @@ class RootType(metaclass=RootTypeMeta):
     __attribute_docstrings__: ClassVar[dict[str, str]]
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `RootType` is visible in the schema. Note: Query `RootType` cannot be hidden."""
         return True
