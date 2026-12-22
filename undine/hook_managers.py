@@ -10,6 +10,7 @@ from django.test.signals import setting_changed
 from undine.hooks import (
     AtomicMutationHook,
     LifecycleHook,
+    LifecycleHookContext,
     ParseCacheHook,
     RequestCacheHook,
     ValidationCacheHook,
@@ -21,13 +22,15 @@ from undine.settings import undine_settings
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable, Callable, Generator
 
-    from undine.hooks import LifecycleHookContext
+    from undine.http.params import GraphQLHttpParams
+    from undine.typing import DjangoRequestProtocol
 
 __all__ = [
     "ExecutionLifecycleHookManager",
     "OperationLifecycleHookManager",
     "ParseLifecycleHookManager",
     "ValidationLifecycleHookManager",
+    "create_lifecycle_hook_context",
 ]
 
 
@@ -54,6 +57,13 @@ def clear_enabled_lifecycle_hooks_cache(*args: Any, **kwargs: Any) -> None:
 
 
 setting_changed.connect(clear_enabled_lifecycle_hooks_cache)
+
+
+def create_lifecycle_hook_context(params: GraphQLHttpParams, request: DjangoRequestProtocol) -> LifecycleHookContext:
+    """Create the context of a GraphQL operation, with the enabled lifecycle hooks."""
+    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context.lifecycle_hooks = [hook_class(context=context) for hook_class in get_enabled_lifecycle_hooks()]
+    return context
 
 
 class BaseLifecycleHookManager(ExitStack, AsyncExitStack, ABC):

@@ -45,7 +45,8 @@ from undine.execution import (
     raised_exceptions_as_execution_results_with_subscriptions,
 )
 from undine.gql.errors import get_error_execution_result, never_mask_error
-from undine.hooks import LifecycleHook, LifecycleHookContext
+from undine.hook_managers import create_lifecycle_hook_context
+from undine.hooks import LifecycleHook
 from undine.http.params import GraphQLHttpParams
 from undine.settings import example_schema
 from undine.validation.document import UndineValidationContext
@@ -613,7 +614,7 @@ def test_validate_http__subscription_not_allowed(undine_settings) -> None:
         extensions={},
     )
 
-    context = LifecycleHookContext.from_graphql_params(params=params, request=MockRequest(method="POST"))
+    context = create_lifecycle_hook_context(params=params, request=MockRequest(method="POST"))
     context.document = parse("subscription { testing }")
 
     _validate_http(context)
@@ -638,7 +639,7 @@ def test_validate_multipart_mixed__query_not_allowed(undine_settings) -> None:
         method="POST",
         response_content_type=MediaType("multipart/mixed"),
     )
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("query { testing }")
 
     _validate_multipart_mixed(context)
@@ -663,7 +664,7 @@ def test_validate_multipart_mixed__mutation_non_post(undine_settings) -> None:
         method="GET",
         response_content_type=MediaType("multipart/mixed"),
     )
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
     _validate_multipart_mixed(context)
@@ -687,7 +688,7 @@ def test_validate_incremental__disabled(undine_settings) -> None:
     )
 
     request = MockRequest(method="POST")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("query { testing }")
 
     _validate_incremental(context)
@@ -708,7 +709,7 @@ def test_validate_incremental__mutation_non_post(undine_settings) -> None:
     )
 
     request = MockRequest(method="GET")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
     _validate_incremental(context)
@@ -729,7 +730,7 @@ def test_validate_incremental__subscription(undine_settings) -> None:
     )
 
     request = MockRequest(method="POST")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("subscription { testing }")
 
     _validate_incremental(context)
@@ -750,7 +751,7 @@ def test_validate_sse__mutation_non_post(undine_settings) -> None:
     )
 
     request = MockRequest(method="GET")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
     _validate_sse(context)
@@ -1059,7 +1060,7 @@ async def test_map_source_to_response__pre_existing_result(undine_settings) -> N
         extensions={},
     )
     request = MockRequest(method="POST")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("subscription { testing }")
     # Replace lifecycle hooks with our custom one
     context.lifecycle_hooks = [PreSetExecutionHook(context=context)]
@@ -1678,7 +1679,7 @@ def test_validate_multipart_mixed__mutation_not_allowed(undine_settings) -> None
         method="POST",
         response_content_type=MediaType("multipart/mixed"),
     )
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
     _validate_multipart_mixed(context)
@@ -1703,7 +1704,7 @@ def test_validate_multipart_mixed__mutation_allowed_post(undine_settings) -> Non
         method="POST",
         response_content_type=MediaType("multipart/mixed"),
     )
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
     _validate_multipart_mixed(context)
@@ -1723,7 +1724,7 @@ def test_validate_sse__mutation_not_allowed(undine_settings) -> None:
     )
 
     request = MockRequest(method="POST")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
     _validate_sse(context)
@@ -1744,7 +1745,7 @@ def test_validate_sse__mutation_allowed_post(undine_settings) -> None:
     )
 
     request = MockRequest(method="POST")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
     _validate_sse(context)
@@ -1764,7 +1765,7 @@ def test_validate_websockets__mutation_not_allowed(undine_settings) -> None:
     )
 
     request = MockRequest(method="WEBSOCKET")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
     _validate_websockets(context)
@@ -1786,7 +1787,7 @@ def test_validate_websockets__query_allowed_mutation_allowed(undine_settings) ->
     )
 
     request = MockRequest(method="WEBSOCKET")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
     _validate_websockets(context)
@@ -2019,7 +2020,7 @@ def test_validate_multipart_mixed__query_allowed_fall_through(undine_settings) -
     )
 
     request = MockRequest(method="POST")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("query { testing }")
 
     _validate_multipart_mixed(context)
@@ -2038,7 +2039,7 @@ def test_validate_incremental__query_post_fall_through(undine_settings) -> None:
     )
 
     request = MockRequest(method="POST")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("query { testing }")
 
     _validate_incremental(context)
@@ -2057,7 +2058,7 @@ def test_validate_sse__query_allowed_fall_through(undine_settings) -> None:
     )
 
     request = MockRequest(method="POST")
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("query { testing }")
 
     _validate_sse(context)
