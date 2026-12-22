@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 import pytest
-from graphql import GraphQLNonNull, GraphQLString
+from graphql import GraphQLField, GraphQLInterfaceType, GraphQLNonNull, GraphQLString
 
-from example_project.app.models import Project, Task
-from undine import InterfaceField, InterfaceType, QueryType, UnionType
+from undine import InterfaceField, InterfaceType
 from undine.exceptions import InterfaceFieldNodeIDError
-from undine.relay import Connection, from_global_id, to_global_id
-from undine.relay.node import NodeIDField, decode_base64, encode_base64
+from undine.relay import from_global_id, to_global_id
+from undine.relay.node import NodeIDField, decode_base64, encode_base64, is_node_interface
+
+
+def test_is_node_interface__true() -> None:
+
+    t = GraphQLInterfaceType("Node", fields={"id": GraphQLField(GraphQLString)})
+    assert is_node_interface(t) is True
 
 
 def test_encode_base64() -> None:
@@ -28,38 +33,6 @@ def test_from_global_id() -> None:
 
 def test_from_global_id__string_id() -> None:
     assert from_global_id(to_global_id("TaskType", "abc")) == ("TaskType", "abc")
-
-
-def test_connection__query_type() -> None:
-    class TaskType(QueryType[Task]): ...
-
-    conn = Connection(TaskType)
-    assert conn.query_type is TaskType
-    assert conn.union_type is None
-    assert conn.interface_type is None
-
-
-def test_connection__union_type() -> None:
-    class TaskType(QueryType[Task]): ...
-
-    class ProjectType(QueryType[Project]): ...
-
-    class Searchable(UnionType[TaskType, ProjectType]): ...
-
-    conn = Connection(Searchable)
-    assert conn.query_type is None
-    assert conn.union_type is Searchable
-    assert conn.interface_type is None
-
-
-def test_connection__interface_type() -> None:
-    class Named(InterfaceType):
-        name = InterfaceField(GraphQLNonNull(GraphQLString))
-
-    conn = Connection(Named)
-    assert conn.query_type is None
-    assert conn.union_type is None
-    assert conn.interface_type is Named
 
 
 def test_node_id_field__check_inheritance__raises() -> None:

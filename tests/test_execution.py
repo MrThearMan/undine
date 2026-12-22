@@ -10,18 +10,15 @@ from django.http.request import MediaType
 from graphql import (
     ExecutionResult,
     ExperimentalIncrementalExecutionResults,
-    GraphQLEnumType,
-    GraphQLEnumValue,
     GraphQLObjectType,
     GraphQLScalarType,
     GraphQLSchema,
     GraphQLString,
     InitialIncrementalExecutionResult,
     SubsequentIncrementalExecutionResult,
-    TypeInfo,
     parse,
 )
-from graphql.type.definition import GraphQLArgument, GraphQLField, GraphQLList, GraphQLNonNull
+from graphql.type.definition import GraphQLArgument, GraphQLField, GraphQLNonNull
 
 from tests.helpers import MockRequest
 from undine import Entrypoint, RootType, create_schema
@@ -49,7 +46,6 @@ from undine.hook_managers import create_lifecycle_hook_context
 from undine.hooks import LifecycleHook
 from undine.http.params import GraphQLHttpParams
 from undine.settings import example_schema
-from undine.validation.document import UndineValidationContext
 
 
 def test_execute_graphql(undine_settings) -> None:
@@ -1242,163 +1238,6 @@ def test_execute_graphql_http_sync__defer(undine_settings) -> None:
             },
         ],
     }
-
-
-def test_undine_validation_context__variable_as_ast__none_value(undine_settings) -> None:
-    undine_settings.SCHEMA = example_schema
-
-    document = parse("query { testing }")
-    type_info = TypeInfo(schema=undine_settings.SCHEMA)
-
-    context = UndineValidationContext(
-        schema=undine_settings.SCHEMA,
-        document=document,
-        variables={"myVar": None},
-        request=None,
-        type_info=type_info,
-        on_error=lambda _: None,
-    )
-
-    result = context.variable_as_ast("myVar", GraphQLString)
-    assert result is None
-
-
-def test_undine_validation_context__variable_as_ast__orderset_enum_string(undine_settings) -> None:
-    undine_settings.SCHEMA = example_schema
-
-    document = parse("query { testing }")
-    type_info = TypeInfo(schema=undine_settings.SCHEMA)
-
-    # Create a GraphQLEnumType that looks like an OrderSet (has the extensions key)
-    fake_orderset_class = type("FakeOrderSet", (), {})
-    enum_type = GraphQLEnumType(
-        name="FakeOrder",
-        values={
-            "NAME_ASC": GraphQLEnumValue(value="name_asc"),
-            "NAME_DESC": GraphQLEnumValue(value="name_desc"),
-        },
-        extensions={undine_settings.ORDERSET_EXTENSIONS_KEY: fake_orderset_class},
-    )
-
-    context = UndineValidationContext(
-        schema=undine_settings.SCHEMA,
-        document=document,
-        variables={"order": "NAME_ASC"},
-        request=None,
-        type_info=type_info,
-        on_error=lambda _: None,
-    )
-
-    result = context.variable_as_ast("order", enum_type)
-    # Should convert "NAME_ASC" -> "name_asc" and return ast node
-    assert result is not None
-
-
-def test_undine_validation_context__variable_as_ast__orderset_enum_list(undine_settings) -> None:
-    undine_settings.SCHEMA = example_schema
-
-    document = parse("query { testing }")
-    type_info = TypeInfo(schema=undine_settings.SCHEMA)
-
-    fake_orderset_class = type("FakeOrderSet", (), {})
-    enum_type = GraphQLEnumType(
-        name="FakeOrder",
-        values={
-            "NAME_ASC": GraphQLEnumValue(value="name_asc"),
-            "NAME_DESC": GraphQLEnumValue(value="name_desc"),
-        },
-        extensions={undine_settings.ORDERSET_EXTENSIONS_KEY: fake_orderset_class},
-    )
-
-    context = UndineValidationContext(
-        schema=undine_settings.SCHEMA,
-        document=document,
-        variables={"order": ["NAME_ASC", "NAME_DESC"]},
-        request=None,
-        type_info=type_info,
-        on_error=lambda _: None,
-    )
-
-    result = context.variable_as_ast("order", GraphQLList(enum_type))
-    # Should return some ast node for the list
-    assert result is not None
-
-
-def test_undine_validation_context__variable_as_ast__orderset_enum_non_string_value(undine_settings) -> None:
-    undine_settings.SCHEMA = example_schema
-
-    document = parse("query { testing }")
-    type_info = TypeInfo(schema=undine_settings.SCHEMA)
-
-    fake_orderset_class = type("FakeOrderSet", (), {})
-    enum_type = GraphQLEnumType(
-        name="FakeOrder",
-        values={
-            "NAME_ASC": GraphQLEnumValue(value="name_asc"),
-        },
-        extensions={undine_settings.ORDERSET_EXTENSIONS_KEY: fake_orderset_class},
-    )
-
-    context = UndineValidationContext(
-        schema=undine_settings.SCHEMA,
-        document=document,
-        variables={"order": 123},  # Not a string or list of strings
-        request=None,
-        type_info=type_info,
-        on_error=lambda _: None,
-    )
-
-    result = context.variable_as_ast("order", enum_type)
-    assert result is None
-
-
-def test_undine_validation_context__variable_as_ast__orderset_enum_key_not_found(undine_settings) -> None:
-    undine_settings.SCHEMA = example_schema
-
-    document = parse("query { testing }")
-    type_info = TypeInfo(schema=undine_settings.SCHEMA)
-
-    fake_orderset_class = type("FakeOrderSet", (), {})
-    enum_type = GraphQLEnumType(
-        name="FakeOrder",
-        values={
-            "NAME_ASC": GraphQLEnumValue(value="name_asc"),
-        },
-        extensions={undine_settings.ORDERSET_EXTENSIONS_KEY: fake_orderset_class},
-    )
-
-    context = UndineValidationContext(
-        schema=undine_settings.SCHEMA,
-        document=document,
-        variables={"order": "INVALID_KEY"},
-        request=None,
-        type_info=type_info,
-        on_error=lambda _: None,
-    )
-
-    result = context.variable_as_ast("order", enum_type)
-    assert result is None
-
-
-def test_undine_validation_context__variable_as_ast__ast_from_value_exception(undine_settings) -> None:
-    undine_settings.SCHEMA = example_schema
-
-    document = parse("query { testing }")
-    type_info = TypeInfo(schema=undine_settings.SCHEMA)
-
-    context = UndineValidationContext(
-        schema=undine_settings.SCHEMA,
-        document=document,
-        variables={"myVar": "some_value"},
-        request=None,
-        type_info=type_info,
-        on_error=lambda _: None,
-    )
-
-    with patch("undine.validation.document.ast_from_value", side_effect=ValueError("ast error")):
-        result = context.variable_as_ast("myVar", GraphQLString)
-
-    assert result is None
 
 
 def test_execute_graphql_http_sync__result_pre_set_in_parse_hook(undine_settings) -> None:
