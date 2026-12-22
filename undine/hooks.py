@@ -17,7 +17,6 @@ from undine.caching.request_cache import RequestCacheCalculator
 from undine.core.reflection import delegate_to_subgenerator
 from undine.exceptions import GraphQLAsyncAtomicMutationNotSupportedError
 from undine.gql.document import get_fragment_definitions, get_operation_definition, is_atomic_mutation
-from undine.hook_managers import get_enabled_lifecycle_hooks
 from undine.settings import undine_settings
 from undine.typing import CacheKeyData, ParseCacheKey, ResultCacheData, ValidationCacheKey, VisibilityCacheData
 from undine.validation.rules import get_validation_rules
@@ -91,11 +90,8 @@ class LifecycleHookContext:
     result: AwaitableOrValue[GraphQLResult | GraphQLStream] | None
     """Execution result of the GraphQL operation. Adding a result here will cause an early exit."""
 
-    lifecycle_hooks: list[LifecycleHook] = dataclasses.field(init=False)
+    lifecycle_hooks: list[LifecycleHook] = dataclasses.field(init=False, default_factory=list)
     """Lifecycle hooks for this operation."""
-
-    def __post_init__(self) -> None:
-        self.lifecycle_hooks = [hook_class(context=self) for hook_class in get_enabled_lifecycle_hooks()]
 
     @classmethod
     def from_graphql_params(cls, params: GraphQLHttpParams, request: DjangoRequestProtocol) -> Self:

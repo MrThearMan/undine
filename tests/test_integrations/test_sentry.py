@@ -23,6 +23,7 @@ from tests.test_integrations.helpers import (
     run_telemetry_subscription,
 )
 from undine.execution import _get_middleware_manager  # noqa: PLC2701
+from undine.hook_managers import create_lifecycle_hook_context
 from undine.hooks import LifecycleHookContext
 from undine.http.params import GraphQLHttpParams
 from undine.integrations import sentry as sentry_module
@@ -793,7 +794,7 @@ def test_sentry__operation_hook_adds_no_field_middleware(undine_settings) -> Non
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryHook]
 
     params = GraphQLHttpParams(document="{ greeting }", variables={}, operation_name=None, extensions={})
-    context = LifecycleHookContext.from_graphql_params(params=params, request=MockRequest(method="POST"))
+    context = create_lifecycle_hook_context(params=params, request=MockRequest(method="POST"))
 
     hooks = [hook for hook in context.lifecycle_hooks if isinstance(hook, SentryHook)]
     assert _get_middleware_manager(hooks) is None
@@ -803,7 +804,7 @@ def test_sentry__field_hook_adds_field_middleware(undine_settings) -> None:
     undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [SentryFullHook]
 
     params = GraphQLHttpParams(document="{ greeting }", variables={}, operation_name=None, extensions={})
-    context = LifecycleHookContext.from_graphql_params(params=params, request=MockRequest(method="POST"))
+    context = create_lifecycle_hook_context(params=params, request=MockRequest(method="POST"))
 
     assert _get_middleware_manager(context.lifecycle_hooks) is not None
 
