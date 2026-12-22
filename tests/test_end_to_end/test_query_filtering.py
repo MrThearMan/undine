@@ -25,11 +25,11 @@ from undine import (
     create_schema,
 )
 from undine.exceptions import EmptyFilterResult
+from undine.gql.info import get_arguments
 from undine.interface import InterfaceField
 from undine.optimizer.optimizer import optimize_async, optimize_sync
 from undine.relay import Connection
 from undine.typing import DjangoExpression
-from undine.utils.graphql.utils import get_arguments
 
 
 @pytest.mark.django_db

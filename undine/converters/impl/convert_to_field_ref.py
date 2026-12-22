@@ -19,19 +19,22 @@ from django.db.models.fields.related_descriptors import (
 from django.db.models.query_utils import DeferredAttribute, Q
 from graphql import GraphQLType
 
-from undine import Calculation, InterfaceField, QueryType
-from undine import Field as UndineField
+from undine.calculation import Calculation
 from undine.converters import convert_to_field_ref
-from undine.dataclasses import LazyGenericForeignKey, LazyLambda, LazyRelation, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
+from undine.db.expressions import determine_output_field
+from undine.db.meta import get_model_field
 from undine.exceptions import InterfaceFieldDoesNotExistError, ModelFieldDoesNotExistError
 from undine.federation import FederationType
+from undine.gql.info import get_arguments, get_queried_field_name
+from undine.interface import InterfaceField
 from undine.optimizer.optimizer import OptimizationData
 from undine.pagination import OffsetPagination
+from undine.query import Field as UndineField
+from undine.query import LazyGenericForeignKey, LazyRelation, QueryType
 from undine.relay import Connection
 from undine.settings import undine_settings
 from undine.typing import CombinableExpression, GQLInfo, Lambda, ToManyField, ToOneField
-from undine.utils.graphql.utils import get_arguments, get_queried_field_name
-from undine.utils.model_utils import determine_output_field, get_model_field
 
 
 @convert_to_field_ref.register

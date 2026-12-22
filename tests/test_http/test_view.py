@@ -476,7 +476,7 @@ def test_graphql_view__multipart_mixed_subscription__parse_error(undine_settings
 
 def _make_incremental_mocks():
     """Return a context manager that patches incremental module functions."""
-    fake_module = types.ModuleType("undine.utils.graphql.incremental")
+    fake_module = types.ModuleType("undine.transport.incremental")
 
     async def fake_execute(params, request):  # noqa: RUF029
         yield object()  # type: ignore[misc]
@@ -492,7 +492,7 @@ def _make_incremental_mocks():
     fake_module.result_to_incremental_response = fake_result_to_response
     fake_module.with_incremental_stream_heartbeat = fake_heartbeat
 
-    return patch.dict(sys.modules, {"undine.utils.graphql.incremental": fake_module})
+    return patch.dict(sys.modules, {"undine.transport.incremental": fake_module})
 
 
 def test_graphql_view__incremental__success(undine_settings) -> None:

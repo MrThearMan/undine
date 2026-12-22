@@ -18,7 +18,7 @@ main:15: error: Unexpected keyword argument "typo_keyword" for "MutationType" cl
 """
 
 from example_project.app.models import Task
-from undine.mutation import MutationType
+from undine.mutation.mutation_type import MutationType
 
 
 class TaskCreateMutation(

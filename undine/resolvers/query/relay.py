@@ -8,6 +8,7 @@ from asgiref.sync import sync_to_async
 from django.db.models.manager import BaseManager
 from graphql import GraphQLID, GraphQLObjectType
 
+from undine.db.prefetch_hack import evaluate_with_prefetch_hack_async, evaluate_with_prefetch_hack_sync
 from undine.exceptions import (
     GraphQLNodeIDFieldTypeError,
     GraphQLNodeInterfaceMissingError,
@@ -17,17 +18,12 @@ from undine.exceptions import (
     GraphQLNodeQueryTypeMissingError,
     GraphQLNodeTypeNotObjectTypeError,
 )
-from undine.optimizer.prefetch_hack import evaluate_with_prefetch_hack_async, evaluate_with_prefetch_hack_sync
+from undine.gql.info import get_field_path_identifier, get_queried_field_name, pre_evaluate_request_user
+from undine.gql.types import get_underlying_type
+from undine.gql.undine_extensions import get_undine_query_type
 from undine.relay import Node, from_global_id, to_global_id
 from undine.settings import undine_settings
 from undine.typing import ConnectionDict, NodeDict, PageInfoDict
-from undine.utils.graphql.undine_extensions import get_undine_query_type
-from undine.utils.graphql.utils import (
-    get_field_path_identifier,
-    get_queried_field_name,
-    get_underlying_type,
-    pre_evaluate_request_user,
-)
 
 from .query_type import QueryTypeSingleResolver
 
@@ -35,8 +31,9 @@ if TYPE_CHECKING:
     from django.db.models import Model, QuerySet
     from graphql.pyutils import AwaitableOrValue
 
-    from undine import Entrypoint, Field, QueryType
+    from undine.entrypoint import Entrypoint
     from undine.optimizer.optimizer import QueryOptimizer
+    from undine.query import Field, QueryType
     from undine.relay import Connection, CursorPaginationHandler
     from undine.typing import GQLInfo
 

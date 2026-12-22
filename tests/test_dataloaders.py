@@ -11,9 +11,9 @@ from example_project.app.models import Task
 from tests.factories import TaskFactory
 from tests.helpers import TEST_WAIT_TIME, count_db_accesses
 from undine import DataLoader, Entrypoint, GQLInfo, QueryType, RootType, create_schema
+from undine.core.text import dotpath
 from undine.dataloaders import DataLoaderFuture
 from undine.exceptions import GraphQLDataLoaderPrimingError, GraphQLModelNotFoundError
-from undine.utils.text import dotpath
 
 
 @pytest.mark.django_db(transaction=True)

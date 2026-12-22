@@ -30,6 +30,7 @@ from graphql import (
 
 from tests.helpers import parametrize_helper
 from undine.converters import convert_graphql_type_to_python_type
+from undine.core.reflection import get_flattened_generic_params, get_origin_or_noop, is_subclass, is_union_origin
 from undine.scalars import (
     GraphQLAny,
     GraphQLBase16,
@@ -52,7 +53,6 @@ from undine.scalars import (
     GraphQLUUID,
 )
 from undine.typing import TypedDictType, TypeHint
-from undine.utils.reflection import get_flattened_generic_params, get_origin_or_noop, is_subclass, is_union_origin
 
 
 class Params(NamedTuple):

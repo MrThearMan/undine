@@ -29,7 +29,7 @@ class UndineConfig(AppConfig):
         GraphQLWrappingType.__eq__ = wrapping_eq  # type: ignore[method-assign,assignment]
 
     def register_additional_types(self) -> None:
-        from undine.utils.graphql.type_registry import register_builtins  # noqa: PLC0415
+        from undine.gql.type_registry import register_builtins  # noqa: PLC0415
 
         register_builtins()
 

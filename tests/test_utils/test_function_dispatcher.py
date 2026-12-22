@@ -8,6 +8,7 @@ import pytest
 from graphql import Undefined
 
 from tests.helpers import exact
+from undine.core.function_dispatcher import FunctionDispatcher
 from undine.exceptions import (
     FunctionDispatcherError,
     FunctionDispatcherImplementationNotFoundError,
@@ -15,7 +16,6 @@ from undine.exceptions import (
     FunctionDispatcherUnknownArgumentError,
 )
 from undine.typing import Lambda
-from undine.utils.function_dispatcher import FunctionDispatcher
 
 type StrAlias = str
 type IntAlias = int

@@ -14,20 +14,21 @@ from undine.converters import (
     convert_to_graphql_type,
     is_many,
 )
-from undine.dataclasses import MaybeManyOrNonNull
-from undine.directives import DirectiveList
-from undine.exceptions import GraphQLFieldNotNullableError
-from undine.parsers import parse_class_attribute_docstrings, parse_is_nullable
-from undine.settings import undine_settings
-from undine.utils.graphql.type_registry import get_or_create_graphql_object_type
-from undine.utils.reflection import (
+from undine.converters.refs import MaybeManyOrNonNull
+from undine.core.reflection import (
     FunctionEqualityWrapper,
     cache_signature_if_function,
     get_members,
     get_root_and_info_params,
     get_wrapped_func,
 )
-from undine.utils.text import dotpath, get_docstring, to_schema_name
+from undine.core.text import dotpath, get_docstring, to_schema_name
+from undine.directives import DirectiveList
+from undine.exceptions import GraphQLFieldNotNullableError
+from undine.gql.type_registry import get_or_create_graphql_object_type
+from undine.parsers.parse_docstring import parse_class_attribute_docstrings
+from undine.parsers.parse_nullability import parse_is_nullable
+from undine.settings import undine_settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable

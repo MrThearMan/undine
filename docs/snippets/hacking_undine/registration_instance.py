@@ -3,7 +3,7 @@ from typing import Any
 from graphql import GraphQLInputType, GraphQLOutputType
 
 from undine.converters import convert_to_graphql_type
-from undine.utils.model_utils import get_model_field
+from undine.db.meta import get_model_field
 
 
 @convert_to_graphql_type.register

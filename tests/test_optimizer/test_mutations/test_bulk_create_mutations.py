@@ -18,7 +18,7 @@ from example_project.app.models import (
 from tests.factories import PersonFactory, ProjectFactory, TaskFactory
 from tests.helpers import cache_content_types
 from undine import Entrypoint, Field, GQLInfo, Input, MutationType, QueryType, RootType, create_schema
-from undine.utils.mutation_tree import mutate
+from undine.mutation.tree import mutate
 
 
 @pytest.mark.django_db

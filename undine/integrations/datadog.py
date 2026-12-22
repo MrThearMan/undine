@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from graphql import ExecutionResult, GraphQLError
 
+from undine.gql.document import get_operation_definition
+from undine.gql.redaction import redact_document, redact_variables
 from undine.hooks import HookPriority, LifecycleHook
 from undine.settings import undine_settings
-from undine.utils.graphql.redaction import redact_document, redact_variables
-from undine.utils.graphql.utils import get_operation_definition
 
 try:
     from ddtrace import trace

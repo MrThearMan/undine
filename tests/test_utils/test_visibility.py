@@ -48,13 +48,13 @@ from undine import (
     UnionType,
     create_schema,
 )
+from undine.caching.request_cache import RequestCacheCalculator
 from undine.federation import ExternalDirective, FederationField, FederationType, KeyDirective, create_federation_schema
+from undine.gql.document import get_fragment_definitions, get_operation_definition
 from undine.relay import Connection
+from undine.schema.visibility import apply_visibility
 from undine.typing import DjangoExpression, DjangoRequestProtocol, GQLInfo
-from undine.utils.graphql.caching import RequestCacheCalculator
-from undine.utils.graphql.utils import get_fragment_definitions, get_operation_definition
-from undine.utils.visibility import (
-    apply_visibility,
+from undine.visibility.checks import (
     default_visibility_extra_context,
     directive_uses_visibility,
     federation_type_uses_visibility,

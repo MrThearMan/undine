@@ -84,16 +84,20 @@ from undine import (
     UnionType,
 )
 from undine.converters import convert_to_graphql_type
-from undine.dataclasses import LazyGenericForeignKey, LazyLambda, LazyRelation, LookupRef, MaybeManyOrNonNull, TypeRef
+from undine.converters.refs import LazyLambda, MaybeManyOrNonNull, TypeRef
+from undine.db.model_fields import TextChoicesField
 from undine.exceptions import (
     FunctionDispatcherError,
     GraphQLChoicesEnumNameCollisionError,
     GraphQLTypedDictAnnotatedIncorrectMetadataError,
     InvalidGraphQLEnumChoiceKeyError,
 )
+from undine.filtering import LookupRef
+from undine.gql.type_registry import GRAPHQL_REGISTRY
 from undine.pagination import OffsetPagination
+from undine.query import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection
-from undine.resolvers.query import TypedDictFieldResolver
+from undine.resolvers.query.simple import TypedDictFieldResolver
 from undine.scalars import (
     GraphQLAny,
     GraphQLBase64,
@@ -113,8 +117,6 @@ from undine.scalars import (
     GraphQLUUID,
 )
 from undine.typing import DjangoExpression
-from undine.utils.graphql.type_registry import GRAPHQL_REGISTRY
-from undine.utils.model_fields import TextChoicesField
 
 
 def test_convert_to_graphql_type__str() -> None:

@@ -12,8 +12,8 @@ from graphql import GraphQLField, GraphQLInt, GraphQLNonNull, GraphQLObjectType
 from example_project.app.models import AcceptanceCriteria, Person, Project, Task, TaskStep, TaskTypeChoices
 from tests.factories import AcceptanceCriteriaFactory, PersonFactory, ProjectFactory, TaskFactory, TaskStepFactory
 from undine import Entrypoint, GQLInfo, Input, MutationType, QueryType, RootType, create_schema
+from undine.gql.type_registry import get_or_create_graphql_object_type
 from undine.typing import RelatedAction
-from undine.utils.graphql.type_registry import get_or_create_graphql_object_type
 
 
 @pytest.mark.django_db

@@ -5,8 +5,8 @@ from graphql import GraphQLField, GraphQLObjectType, GraphQLSchema, GraphQLStrin
 
 from example_project.app.models import Task
 from undine import Entrypoint, Field, MutationType, QueryType, RootType, create_schema
-from undine.schema import sort_schema_types
-from undine.utils.graphql.type_registry import GRAPHQL_REGISTRY
+from undine.gql.type_registry import GRAPHQL_REGISTRY
+from undine.schema.create import sort_schema_types
 
 
 def test_create_schema() -> None:

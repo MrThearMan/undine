@@ -30,7 +30,7 @@ from django.db.models import (
 from example_project.app.models import Comment, Task, TaskTypeChoices
 from tests.helpers import parametrize_helper
 from undine.converters import convert_model_field_to_python_type
-from undine.utils.model_fields import TextChoicesField
+from undine.db.model_fields import TextChoicesField
 
 
 class Params(NamedTuple):

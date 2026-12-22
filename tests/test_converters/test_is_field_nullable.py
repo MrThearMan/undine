@@ -11,8 +11,9 @@ from example_project.app.models import Comment, Person, Project, Task
 from tests.helpers import parametrize_helper
 from undine import Calculation, CalculationArgument, Field, GQLInfo, InterfaceField, InterfaceType, QueryType
 from undine.converters import is_field_nullable
-from undine.dataclasses import LazyGenericForeignKey, LazyLambda, LazyRelation
+from undine.converters.refs import LazyLambda
 from undine.pagination import OffsetPagination
+from undine.query import LazyGenericForeignKey, LazyRelation
 from undine.typing import DjangoExpression
 
 

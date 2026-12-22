@@ -11,23 +11,19 @@ from undine.converters import convert_to_entrypoint_resolver
 from undine.exceptions import InvalidEntrypointMutationTypeError
 from undine.pagination import OffsetPagination
 from undine.relay import Connection, Node
-from undine.resolvers import (
+from undine.resolvers.mutation import (
     BulkCreateResolver,
     BulkDeleteResolver,
     BulkUpdateResolver,
-    ConnectionResolver,
     CreateResolver,
     DeleteResolver,
-    EntrypointFunctionResolver,
-    InterfaceTypeConnectionResolver,
-    InterfaceTypeResolver,
-    NodeResolver,
-    QueryTypeManyResolver,
-    QueryTypeSingleResolver,
-    UnionTypeConnectionResolver,
-    UnionTypeResolver,
     UpdateResolver,
 )
+from undine.resolvers.query.interface_type import InterfaceTypeConnectionResolver, InterfaceTypeResolver
+from undine.resolvers.query.query_type import QueryTypeManyResolver, QueryTypeSingleResolver
+from undine.resolvers.query.relay import ConnectionResolver, NodeResolver
+from undine.resolvers.query.simple import EntrypointFunctionResolver
+from undine.resolvers.query.union_type import UnionTypeConnectionResolver, UnionTypeResolver
 from undine.typing import GQLInfo
 
 

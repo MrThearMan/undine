@@ -11,9 +11,9 @@ from graphql import GraphQLError, InitialIncrementalExecutionResult, SubsequentI
 from example_project.app.models import Task
 from tests.factories import TaskFactory
 from undine import Entrypoint, Field, GQLInfo, QueryType, RootType, create_schema
-from undine.dataclasses import IncrementalDeliveryResponse
 from undine.exceptions import GraphQLPermissionError
 from undine.optimizer import OptimizationData
+from undine.transport.incremental import IncrementalDeliveryResponse
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),

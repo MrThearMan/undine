@@ -16,8 +16,7 @@ from undine.federation.schema import (
     skip_federation_field_definitions,
     skip_federation_type_definitions,
 )
-from undine.federation.validation import validate_directive_min_version
-from undine.federation.version import SUPPORTED_FEDERATION_VERSIONS, parse_version
+from undine.federation.version import SUPPORTED_FEDERATION_VERSIONS, parse_version, validate_directive_min_version
 
 
 def test_create_federation_schema__returns_valid_schema() -> None:

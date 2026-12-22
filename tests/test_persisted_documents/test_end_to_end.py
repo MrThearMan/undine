@@ -10,8 +10,7 @@ from pytest_undine.query_logging import DBQueryData
 from tests.factories import PersistedDocumentFactory
 from undine import Entrypoint, RootType, create_schema
 from undine.persisted_documents.apps import UndinePersistedDocumentsConfig
-from undine.persisted_documents.models import PersistedDocument
-from undine.persisted_documents.utils import to_document_id
+from undine.persisted_documents.models import PersistedDocument, to_document_id
 
 
 @pytest.fixture

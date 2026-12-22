@@ -5,9 +5,9 @@ from graphql import GraphQLInterfaceType, GraphQLNonNull, GraphQLString, parse
 
 from example_project.app.models import Project, Task
 from undine import Entrypoint, Field, InterfaceField, InterfaceType, QueryType, RootType, UnionType, create_schema
+from undine.caching.request_cache import RequestCacheCalculator
+from undine.gql.document import get_fragment_definitions, get_operation_definition
 from undine.typing import DjangoRequestProtocol
-from undine.utils.graphql.caching import RequestCacheCalculator
-from undine.utils.graphql.utils import get_fragment_definitions, get_operation_definition
 
 
 def make_calculator(source: str) -> RequestCacheCalculator:

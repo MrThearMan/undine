@@ -11,8 +11,8 @@ from django.db.models.fields.files import ImageFieldFile
 
 from tests.helpers import create_png, exact
 from undine.exceptions import GraphQLScalarConversionError
+from undine.scalars import validators
 from undine.scalars.image import image_scalar
-from undine.utils import validators
 
 
 @pytest.fixture(autouse=True)

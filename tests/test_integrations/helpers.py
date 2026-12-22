@@ -20,9 +20,9 @@ from sentry_sdk.transport import Transport as SentryTransport
 
 from tests.helpers import MockRequest
 from undine import Entrypoint, RootType, create_schema
-from undine.dataclasses import GraphQLHttpParams
 from undine.execution import execute_graphql_http_async, execute_graphql_http_sync, execute_graphql_with_subscription
 from undine.hooks import LifecycleHook
+from undine.http.params import GraphQLHttpParams
 from undine.typing import GraphQLResult
 
 # OpenTelemetry

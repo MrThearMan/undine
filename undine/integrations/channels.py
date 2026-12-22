@@ -28,7 +28,6 @@ from django.http import HttpResponse
 from django.urls import re_path
 from graphql import GraphQLError
 
-from undine.brokers import SubscriptionBroker, SubscriptionEventBuffer
 from undine.exceptions import (
     ChannelLayerMissingError,
     ContinueConsumer,
@@ -39,10 +38,14 @@ from undine.exceptions import (
     GraphQLSSEStreamTokenMissingError,
     GraphQLUnexpectedError,
 )
+from undine.gql.errors import get_error_execution_result
+from undine.http.params import GraphQLRequestParamsParser
+from undine.http.request import get_graphql_event_stream_token
 from undine.http.responses import HttpMethodNotAllowedResponse, HttpUnsupportedContentTypeResponse
-from undine.http.utils import get_graphql_event_stream_token
-from undine.parsers import GraphQLRequestParamsParser
 from undine.settings import undine_settings
+from undine.subscriptions.brokers import SubscriptionBroker, SubscriptionEventBuffer
+from undine.transport.sse.single_connection import GraphQLOverSSESCHandler, SSEClaimStore, SSERequest, SSESessionStore
+from undine.transport.websocket import GraphQLOverWebSocketHandler
 from undine.typing import (
     SignalSubscriptionEvent,
     SSEOperationCancelEvent,
@@ -50,9 +53,6 @@ from undine.typing import (
     SSEStreamCloseEvent,
     SSEStreamOpenEvent,
 )
-from undine.utils.graphql.server_sent_events import GraphQLOverSSESCHandler, SSEClaimStore, SSERequest, SSESessionStore
-from undine.utils.graphql.utils import get_error_execution_result
-from undine.utils.graphql.websocket import GraphQLOverWebSocketHandler
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Awaitable
@@ -70,7 +70,7 @@ if TYPE_CHECKING:
     from channels.layers import BaseChannelLayer
     from django.core.handlers.asgi import ASGIHandler
 
-    from undine.dataclasses import GraphQLHttpParams
+    from undine.http.params import GraphQLHttpParams
     from undine.typing import DjangoRequestProtocol, HTTPASGIScope
 
 __all__ = [

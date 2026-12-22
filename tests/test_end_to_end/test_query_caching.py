@@ -27,12 +27,11 @@ from undine import (
     create_schema,
     settings,
 )
-from undine.dataclasses import CacheControlResults
+from undine.caching.request_cache import CacheControlResults, RequestCacheCalculator
 from undine.exceptions import GraphQLPermissionError
 from undine.hooks import LifecycleHookContext
 from undine.relay import Connection, Node
 from undine.typing import CacheKeyData, GQLInfo
-from undine.utils.graphql.caching import RequestCacheCalculator
 
 
 @pytest.fixture(autouse=True)

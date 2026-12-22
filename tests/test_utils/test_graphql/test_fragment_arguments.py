@@ -5,7 +5,7 @@ import pytest
 from example_project.app.models import Task
 from tests.factories import TaskFactory
 from undine import Entrypoint, Field, GQLInfo, QueryType, RootType, create_schema
-from undine.utils.graphql.fragment_arguments import get_fragment_variable_values
+from undine.gql.fragment_arguments import get_fragment_variable_values
 
 
 @pytest.mark.django_db

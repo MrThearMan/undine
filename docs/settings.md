@@ -315,7 +315,7 @@ See [`ERROR_MASKING_PREDICATE`](#error_masking_predicate) for which errors are m
 /// details | `ERROR_MASKING_PREDICATE`
     attrs: {id: error_masking_predicate}
 
-Type: `Callable[[GraphQLError], bool]` | Default: `"undine.utils.graphql.utils.should_mask_error"`
+Type: `Callable[[GraphQLError], bool]` | Default: `"undine.gql.errors.should_mask_error"`
 
 Function for checking whether an error should be masked before it's sent to the client.
 Value should be given as the dotted path to the function.
@@ -337,7 +337,7 @@ even if [`INCLUDE_ERROR_TRACEBACK`](#include_error_traceback) is enabled.
 Masking only affects the response. The original message and traceback are always logged
 to the `undine` logger.
 
-To turn masking off, set this to `"undine.utils.graphql.utils.never_mask_error"`.
+To turn masking off, set this to `"undine.gql.errors.never_mask_error"`.
 
 ///
 
@@ -985,7 +985,7 @@ The path where the persisted documents registration endpoint is located by defau
 /// details | `PERSISTED_DOCUMENTS_PERMISSION_CALLBACK`
     attrs: {id: persisted_documents_permission_callback}
 
-Type: `PersistedDocumentsPermissionsCallback` | Default: `undine.persisted_documents.utils.default_permission_callback`
+Type: `PersistedDocumentsPermissionsCallback` | Default: `undine.persisted_documents.registration.default_permission_callback`
 
 The function to use for permission checks for registration of persisted documents.
 
@@ -1149,7 +1149,7 @@ The key used to store an Undine `ScalarType` in the `extensions` of its `GraphQL
 Type: `GraphQLSchema` | Default: `"undine.settings.example_schema"`
 
 The file and variable where the GraphQL Schema for Undine is located.
-Value should be given as the dotted path, usually created using `undine.schema.create_schema`.
+Value should be given as the dotted path, usually created using `undine.create_schema`.
 
 ///
 
@@ -1165,7 +1165,7 @@ The key used to store the schema definition directives in the `extensions` of it
 /// details | `SDL_PRINTER`
     attrs: {id: sdl_printer}
 
-Type: `type[SDLPrinter]` | Default: `"undine.utils.graphql.sdl_printer.SDLPrinter"`
+Type: `type[SDLPrinter]` | Default: `"undine.schema.sdl_printer.SDLPrinter"`
 
 The SDL printer to use. Value should be given as the dotted path to the SDL printer class.
 
@@ -1271,7 +1271,7 @@ The name of the query string parameter to use for the GraphQL over SSE event str
 /// details | `SUBSCRIPTION_BROKER_CLASS`
     attrs: {id: subscription_broker_class}
 
-Type: `type[SubscriptionBroker]` | Default: `"undine.brokers.InMemorySubscriptionBroker"`
+Type: `type[SubscriptionBroker]` | Default: `"undine.subscriptions.brokers.InMemorySubscriptionBroker"`
 
 The broker that signal subscriptions publish their events to and receive them from.
 Value should be given as the dotted path to the broker class.
@@ -1380,7 +1380,7 @@ The cache alias to use for visibility caching.
 /// details | `VISIBILITY_CACHE_EXTRA_CONTEXT`
     attrs: {id: visibility_cache_extra_context}
 
-Type: `Callable[[DjangoRequestProtocol], Any]` | Default: `"undine.utils.visibility.default_visibility_extra_context"`
+Type: `Callable[[DjangoRequestProtocol], Any]` | Default: `"undine.visibility.checks.default_visibility_extra_context"`
 
 Function returning any JSON-serializable extra context added to the cross-request
 [visibility cache](caching.md#visibility-caching) key. Use this when
@@ -1422,7 +1422,7 @@ of the request. This is separate from the cross-request visibility cache.
 /// details | `WEBSOCKET_CONNECTION_INIT_HOOK`
     attrs: {id: websocket_connection_init_hook}
 
-Type: `WebSocketConnectionInitHook` | Default: `"undine.utils.graphql.websocket.connection_init_hook"`
+Type: `WebSocketConnectionInitHook` | Default: `"undine.transport.websocket.connection_init_hook"`
 
 The function to use for custom `ConnectionInit` logic.
 Value should be given as the dotted path to the function.
@@ -1451,7 +1451,7 @@ if using `undine.integrations.channels.get_websocket_enabled_app`.
 /// details | `WEBSOCKET_PING_HOOK`
     attrs: {id: websocket_ping_hook}
 
-Type: `WebSocketConnectionPingHook` | Default: `"undine.utils.graphql.websocket.ping_hook"`
+Type: `WebSocketConnectionPingHook` | Default: `"undine.transport.websocket.ping_hook"`
 
 The function for specifying custom `Ping` message logic.
 Value should be given as the dotted path to the function.
@@ -1461,7 +1461,7 @@ Value should be given as the dotted path to the function.
 /// details | `WEBSOCKET_PONG_HOOK`
     attrs: {id: websocket_pong_hook}
 
-Type: `WebSocketConnectionPongHook` | Default: `"undine.utils.graphql.websocket.pong_hook"`
+Type: `WebSocketConnectionPongHook` | Default: `"undine.transport.websocket.pong_hook"`
 
 The function for specifying custom `Pong` message logic.
 Value should be given as the dotted path to the function.

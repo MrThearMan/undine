@@ -10,14 +10,15 @@ from django.urls import resolve
 from pytest_undine.fixtures import graphql, graphql_async, undine_settings
 from tests.factories._base import UndineFaker
 from tests.helpers import SessionStore
+from undine.core.reflection import get_signature
 from undine.directives import AtomicDirective, CacheRulesDirective, ComplexityDirective
 from undine.federation.directives import USED_FEDERATION_DIRECTIVES
 from undine.federation.federation_type import FEDERATION_TYPE_REGISTRY
-from undine.hooks import ParseCacheHook, ValidationCacheHook, get_enabled_lifecycle_hooks
+from undine.gql.type_registry import DIRECTIVE_REGISTRY, GRAPHQL_REGISTRY, register_builtins
+from undine.hook_managers import get_enabled_lifecycle_hooks
+from undine.hooks import ParseCacheHook, ValidationCacheHook
 from undine.query import QUERY_TYPE_REGISTRY
 from undine.relay import Node
-from undine.utils.graphql.type_registry import DIRECTIVE_REGISTRY, GRAPHQL_REGISTRY, register_builtins
-from undine.utils.reflection import get_signature
 
 if TYPE_CHECKING:
     from tests.helpers import AccessLog

@@ -8,26 +8,26 @@ from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelatio
 from django.db.models import F, Q
 from graphql import GraphQLFieldResolver, GraphQLID, GraphQLType, GraphQLWrappingType
 
-from undine import Calculation, Field, InterfaceField, QueryType
+from undine.calculation import Calculation
 from undine.converters import convert_to_field_resolver
-from undine.dataclasses import LazyGenericForeignKey, LazyLambda, LazyRelation, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
+from undine.db.meta import get_model_field
 from undine.exceptions import FunctionDispatcherError, MissingFederationReferenceResolverError, RegistryMissingTypeError
 from undine.federation import FederationType
+from undine.interface import InterfaceField
 from undine.pagination import OffsetPagination
+from undine.query import Field, LazyGenericForeignKey, LazyRelation, QueryType
 from undine.relay import Connection, Node
-from undine.resolvers import (
-    GlobalIDResolver,
+from undine.resolvers.query.model_field import (
     ModelAttributeResolver,
     ModelGenericForeignKeyResolver,
     ModelManyRelatedFieldResolver,
     ModelSingleRelatedFieldResolver,
-    NestedConnectionResolver,
-    NestedQueryTypeManyResolver,
-    NestedQueryTypeSingleResolver,
 )
-from undine.resolvers.query import FieldFunctionResolver
+from undine.resolvers.query.query_type import NestedQueryTypeManyResolver, NestedQueryTypeSingleResolver
+from undine.resolvers.query.relay import GlobalIDResolver, NestedConnectionResolver
+from undine.resolvers.query.simple import FieldFunctionResolver
 from undine.typing import CombinableExpression, ModelField, ToManyField, ToOneField
-from undine.utils.model_utils import get_model_field
 
 
 @convert_to_field_resolver.register

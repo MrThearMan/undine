@@ -78,17 +78,19 @@ from graphql import (
     assert_enum_value_name,
 )
 
-from undine import Calculation, Field, InterfaceField, InterfaceType, MutationType, QueryType, UnionType
+from undine.calculation import Calculation
 from undine.converters import convert_lookup_to_graphql_type, convert_to_description, convert_to_graphql_type
-from undine.dataclasses import (
-    LazyGenericForeignKey,
-    LazyLambda,
-    LazyRelation,
-    LookupRef,
-    MaybeManyOrNonNull,
-    TypeRef,
-    UnionFilterRef,
+from undine.converters.refs import LazyLambda, MaybeManyOrNonNull, TypeRef
+from undine.core.reflection import (
+    FunctionEqualityWrapper,
+    get_flattened_generic_params,
+    is_annotated,
+    is_namedtuple,
+    is_union_origin,
 )
+from undine.core.text import to_camel_case, to_pascal_case, to_schema_name
+from undine.db.meta import generic_relations_for_generic_foreign_key, get_model_field
+from undine.db.model_fields import TextChoicesField
 from undine.exceptions import (
     FunctionDispatcherError,
     GraphQLChoicesEnumNameCollisionError,
@@ -99,11 +101,22 @@ from undine.exceptions import (
 )
 from undine.federation import FederationType
 from undine.federation.entities import EntitiesRef
-from undine.mutation import Input, MutationTypeMeta
+from undine.filtering import LookupRef, UnionFilterRef
+from undine.gql.type_registry import (
+    GRAPHQL_REGISTRY,
+    get_or_create_graphql_enum,
+    get_or_create_graphql_input_object_type,
+    get_or_create_graphql_object_type,
+)
+from undine.gql.types import non_null
+from undine.interface import InterfaceField, InterfaceType
+from undine.mutation.mutation_type import Input, MutationType, MutationTypeMeta
 from undine.pagination import OffsetPagination
-from undine.parsers import parse_first_param_type, parse_is_nullable, parse_return_annotation
+from undine.parsers.parse_annotations import parse_first_param_type, parse_return_annotation
+from undine.parsers.parse_nullability import parse_is_nullable
+from undine.query import Field, LazyGenericForeignKey, LazyRelation, QueryType
 from undine.relay import Connection, PageInfoType
-from undine.resolvers.query import NamedTupleFieldResolver, TypedDictFieldResolver
+from undine.resolvers.query.simple import NamedTupleFieldResolver, TypedDictFieldResolver
 from undine.scalars import (
     GraphQLAny,
     GraphQLBase64,
@@ -123,25 +136,9 @@ from undine.scalars import (
     GraphQLUUID,
 )
 from undine.settings import undine_settings
-from undine.subscriptions import QueryTypeSignalSubscription
+from undine.subscriptions.signals import QueryTypeSignalSubscription
 from undine.typing import ID, CombinableExpression, ModelField, eval_type
-from undine.utils.graphql.type_registry import (
-    GRAPHQL_REGISTRY,
-    get_or_create_graphql_enum,
-    get_or_create_graphql_input_object_type,
-    get_or_create_graphql_object_type,
-)
-from undine.utils.graphql.utils import non_null
-from undine.utils.model_fields import TextChoicesField
-from undine.utils.model_utils import generic_relations_for_generic_foreign_key, get_model_field
-from undine.utils.reflection import (
-    FunctionEqualityWrapper,
-    get_flattened_generic_params,
-    is_annotated,
-    is_namedtuple,
-    is_union_origin,
-)
-from undine.utils.text import to_camel_case, to_pascal_case, to_schema_name
+from undine.union import UnionType
 
 # --- Python types -------------------------------------------------------------------------------------------------
 
@@ -1016,7 +1013,7 @@ def _(ref: EntitiesRef, **kwargs: Any) -> GraphQLOutputType:
 
 
 with suppress(ImportError):  # pragma: no cover
-    from undine.utils.full_text_search import PostgresFTS
+    from undine.db.full_text_search import PostgresFTS
 
     @convert_to_graphql_type.register
     def _(_: PostgresFTS, **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:

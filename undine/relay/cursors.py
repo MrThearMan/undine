@@ -8,17 +8,20 @@ from copy import copy
 from typing import TYPE_CHECKING, Any, Literal
 
 from django.core.exceptions import FieldDoesNotExist
-from django.db import router  # noqa: ICN003
+from django.db import connections, router  # noqa: ICN003
 from django.db.models import F, Q, Value
 from django.db.models.constants import LOOKUP_SEP
+from django.db.utils import DEFAULT_DB_ALIAS
 
+from undine.db.expressions import determine_output_field
+from undine.db.meta import get_model_field
 from undine.exceptions import GraphQLPaginationArgumentValidationError
 from undine.settings import undine_settings
-from undine.utils.model_utils import determine_output_field, get_db_features, get_model_field
 
-from .utils import decode_base64, encode_base64
+from .node import decode_base64, encode_base64
 
 if TYPE_CHECKING:
+    from django.db.backends.base.features import BaseDatabaseFeatures
     from django.db.models import Field as DjangoField
     from django.db.models import Model, OrderBy
 
@@ -29,6 +32,7 @@ __all__ = [
     "decode_cursor",
     "decode_cursor_payload",
     "encode_cursor",
+    "get_db_features",
     "order_by_list_to_ordering_descriptors",
     "parse_cursor_values",
 ]
@@ -299,3 +303,7 @@ def _build_ordering_descriptor(
         nulls_first=nulls_first,
         is_primary_key=model_field.primary_key,
     )
+
+
+def get_db_features(db: str = DEFAULT_DB_ALIAS) -> BaseDatabaseFeatures:
+    return connections[db].features

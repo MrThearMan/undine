@@ -7,18 +7,18 @@ from graphql import GraphQLError
 
 from undine.exceptions import GraphQLErrorGroup
 from undine.execution import execute_graphql_http_async, execute_graphql_http_sync
+from undine.gql.errors import get_error_execution_result
 from undine.http.content_negotiation import require_graphql_request_async, require_graphql_request_sync
+from undine.http.params import GraphQLRequestParamsParser
+from undine.http.request import get_http_version
 from undine.http.responses import HttpEventSourcingNotAllowedResponse, graphql_result_response
-from undine.http.utils import get_http_version
-from undine.parsers import GraphQLRequestParamsParser
 from undine.settings import undine_settings
-from undine.utils.graphql.multipart_mixed import (
+from undine.transport.multipart_mixed import (
     execute_graphql_multipart_mixed,
     result_to_multipart_mixed_response,
     with_multipart_mixed_heartbeat,
 )
-from undine.utils.graphql.server_sent_events import execute_graphql_sse_dc, result_to_sse_dc, with_keep_alive_dc
-from undine.utils.graphql.utils import get_error_execution_result
+from undine.transport.sse.distinct_connections import execute_graphql_sse_dc, result_to_sse_dc, with_keep_alive_dc
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterable
@@ -115,7 +115,7 @@ async def _handle_multipart_mixed(request: DjangoRequestProtocol) -> DjangoRespo
 
 
 async def _handle_incremental(request: DjangoRequestProtocol) -> DjangoResponseProtocol:
-    from undine.utils.graphql.incremental import (  # noqa: PLC0415
+    from undine.transport.incremental import (  # noqa: PLC0415
         execute_graphql_incremental,
         result_to_incremental_response,
         with_incremental_stream_heartbeat,

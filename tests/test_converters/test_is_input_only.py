@@ -9,7 +9,7 @@ from example_project.app.models import Comment, Project, Task
 from tests.helpers import parametrize_helper
 from undine import Input, MutationType
 from undine.converters import is_input_only
-from undine.dataclasses import TypeRef
+from undine.converters.refs import TypeRef
 
 
 class Params(NamedTuple):

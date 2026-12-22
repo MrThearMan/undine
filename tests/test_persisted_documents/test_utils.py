@@ -6,7 +6,8 @@ import pytest
 from graphql import GraphQLError
 
 from undine.exceptions import GraphQLErrorGroup
-from undine.persisted_documents.utils import register_persisted_documents, to_document_id
+from undine.persisted_documents.models import to_document_id
+from undine.persisted_documents.registration import register_persisted_documents
 from undine.settings import example_schema
 
 

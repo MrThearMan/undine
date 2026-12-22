@@ -19,7 +19,7 @@ from undine.exceptions import (
 )
 from undine.federation import ExternalDirective, FederationField, FederationType, KeyDirective, create_federation_schema
 from undine.federation.schema import find_resolvable_entities, find_resolvable_federation_types
-from undine.utils.graphql.utils import never_mask_error
+from undine.gql.errors import never_mask_error
 
 # _Entity union presence / absence
 

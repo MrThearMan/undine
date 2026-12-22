@@ -36,7 +36,7 @@ from undine.federation.directives import (
     RequiresDirective,
     TagDirective,
 )
-from undine.utils.graphql.type_registry import DIRECTIVE_REGISTRY
+from undine.gql.type_registry import DIRECTIVE_REGISTRY
 
 # Registration behavior
 

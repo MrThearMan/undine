@@ -33,12 +33,13 @@ from undine import (
     UnionType,
 )
 from undine.converters import convert_to_graphql_argument_map
-from undine.dataclasses import LazyGenericForeignKey, LazyLambda, LazyRelation, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
+from undine.core.reflection import get_signature
 from undine.exceptions import InterfaceTypeRequiresMultipleModelsError
 from undine.pagination import OffsetPagination
+from undine.query import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection
 from undine.typing import DjangoExpression
-from undine.utils.reflection import get_signature
 
 
 def test_to_argument_map__function__type() -> None:
