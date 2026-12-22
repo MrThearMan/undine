@@ -80,72 +80,92 @@ Stop at the first clear answer.
 
 ## The work
 
-The work is a series of PRs, one per package or concern, in the order below.
-Each PR moves the code whose target in the layout file is in its packages, from wherever it is today,
-and updates every import in `undine/`, `tests/`, `docs/`, `example_project/`, `pytest_undine/`
-and `mypy_undine/`, and every import string in `undine/settings.py`.
-Code whose target package a later PR creates moves in that later PR.
-A source module is removed in the PR that empties it.
-Each PR leaves the test suite passing at 100% coverage. A PR that moves a path from
-"Breaking changes" below gets the `breaking` label.
+The work is one refactor in one PR, with the `breaking` label. Its middle states do not need to pass
+the test suite. The suite must pass at 100% coverage at the end.
 
-1. **Root imports.** Replace the 84 `from undine import X` imports inside `undine/`
-   with imports from the module that defines each name.
-2. **`core/`.** From `utils/`: `reflection`, `text`, `registry`, `function_dispatcher`, `logging`.
-3. **`gql/`.** From `utils/graphql/`: `utils.py` split into `types`, `info`, `document` and `errors`,
-   and `type_registry`, `undine_extensions`, `fragment_arguments`, `redaction`, `error_unions`.
-   The symbols of `utils/graphql/utils.py` that have one owner in an existing package move to that owner here.
-4. **`db/`.** `utils/model_utils.py` split into `instances`, `meta` and `expressions`, and
-   `constraints`, `model_fields`, `full_text_search`, `optimizer/prefetch_hack.py`.
-   The symbols of `model_utils.py` that have one owner in an existing package move to that owner here.
-5. **`converters/refs.py`.** `TypeRef`, `LazyLambda` and `MaybeManyOrNonNull` from `dataclasses.py`,
-   and the other classes of `dataclasses.py` whose target package exists.
-6. **`mutation/`.** `mutation.py` becomes `mutation/mutation_type.py`, with `tree`, `counter` and `save`.
-   `utils/pre_mutation.py` goes to `resolvers/pre_mutation.py`.
-7. **`relay/` and `scalars/`.** `relay/utils.py` goes to `relay/node.py`. `utils/validators.py` goes to
-   `scalars/validators.py`. Remove `NodeIDField`, `encode_base64` and `decode_base64` from `relay/__init__.py`,
-   and the graphql-core types from `scalars/__init__.py`.
-8. **`subscriptions/`.** `subscriptions.py` becomes `subscriptions/signals.py`, and `brokers.py` becomes
-   `subscriptions/brokers.py`. `subscriptions/__init__.py` re-exports the user-facing classes,
-   because the docs import from `undine.subscriptions`.
-9. **`caching/`, `validation/` and `visibility/`.** From `utils/`: `lru_cache`, `graphql/caching`,
-   `graphql/validation_rules/`, `visibility`, `graphql/introspection`. Document validation moves from
-   `execution.py` to `validation/document.py`. `visibility/__init__.py` and `validation/__init__.py` have no code.
-   Visibility overrides: a `default_implementation` decorator in `core/reflection.py` marks the library
-   default of `__is_visible__` on each base class. One `is_overridden(method)` function replaces the 18
-   `is_default_*_is_visible` and `has_*_visibility_override` functions.
-10. **`schema/`.** `schema.py` becomes `schema/create.py`, with `sdl_printer` and `apply_visibility`
-    in `schema/visibility.py`.
-11. **`hook_managers.py`.** The hook list, the enabled-hooks cache and the managers move out of `hooks.py`.
-    The runtime creates the hooks and gives them to `LifecycleHookContext`, so
-    `LifecycleHookContext.__post_init__` does not call `get_enabled_lifecycle_hooks`.
-    The `setting_changed` connect moves with the cache clear function.
-12. **`http/`, `transport/` and `persisted_documents/`.** `parsers/parse_graphql_params.py` becomes
-    `http/params.py`, `http/utils.py` becomes `http/request.py`, `integrations/graphiql.py` becomes
-    `http/graphiql.py`, and `utils/graphql/` transports go to `transport/`.
-    `persisted_documents/utils.py` becomes `registration.py`, and `AutomaticPersistedQueriesHook` goes to
-    `persisted_documents/hooks.py`. The app adds the APQ hook to the hook list, and gives
-    `GraphQLRequestParamsParser` its document lookup function, both in `AppConfig.ready()`.
-    Turning on `AUTOMATIC_PERSISTED_QUERIES` or `PERSISTED_DOCUMENTS_ONLY` without the app installed raises a clear error.
-13. **`federation/`.** `federation/validation.py` is split between `directives.py`, `schema.py` and `version.py`.
-    `KeyDirective` gets a `__resolvable_key__` property, and `FederationType` gets an `__is_resolvable__`
-    classmethod that checks it without importing `KeyDirective`. The SDL printer calls `__is_resolvable__`.
-    `find_resolvable_federation_types` and `find_resolvable_entities` use `__resolvable_key__` too.
-14. **Cache rules.** `CacheRulesDirective` does not import `Entrypoint`. The object a directive connects to
-    can define an optional hook that gives the default cache time, and the directive checks it with `hasattr`.
-15. **Internal re-exports.** Remove all re-exports from `parsers/`, `resolvers/`, `resolvers/query/`
-    and `transport/sse/`. `undine/utils/` is gone after this PR.
-16. **`tests/test_architecture.py`.** It parses `undine/` with `ast` and checks rules 1 to 6.
-    - The layer table and the feature packages are data in the test, from the layout file.
-    - The listed exception is in the test with its reason as a comment.
-    - It reports each violation with file, line and the imported name.
-    - Use only the standard library. Follow `.agents/docs/testing.md`.
-17. **`.agents/docs/architecture.md`.** Follow the style of the other docs: short sentences, no history.
-    - One section per layer: what belongs there, and what does not.
-    - "Rules": the rules above, and the listed exception with its reason.
-    - "Where new code goes": the placement rubric.
-    - Link to the converters ADR and to the coupling section of the code style doc. Do not copy their content.
-    - Add it to "Detailed guides" in `AGENTS.md` and to the list in `.agents/skills/undine-implement/SKILL.md`.
+To make the work resumable:
+
+- Do the steps in order. Check a step's box in the same commit as its work.
+- To resume, read the first unchecked step, and `git log` for the last commit.
+- A step moves the code whose target in the layout file is in its packages, from wherever it is today.
+  Code whose target package a later step creates moves in that later step.
+  A source module is removed in the step that empties it.
+- A step updates every import of what it moves in `undine/`, `tests/`, `docs/`, `example_project/`,
+  `pytest_undine/` and `mypy_undine/`, and every import string in `undine/settings.py`.
+  After a step, `uv run python manage.py check` passes, and `grep -rn` finds no import of a path
+  that the step removed.
+
+### Moves
+
+- [ ] **Root imports.** Replace the 84 `from undine import X` imports inside `undine/`
+  with imports from the module that defines each name.
+- [ ] **`core/`.** From `utils/`: `reflection`, `text`, `registry`, `function_dispatcher`, `logging`.
+- [ ] **`gql/`.** From `utils/graphql/`: `utils.py` split into `types`, `info`, `document` and `errors`,
+  and `type_registry`, `undine_extensions`, `fragment_arguments`, `redaction`, `error_unions`.
+- [ ] **`db/`.** `utils/model_utils.py` split into `instances`, `meta` and `expressions`, and
+  `constraints`, `model_fields`, `full_text_search`, `optimizer/prefetch_hack.py`.
+- [ ] **`converters/refs.py`.** `TypeRef`, `LazyLambda` and `MaybeManyOrNonNull` from `dataclasses.py`.
+- [ ] **`mutation/`.** `mutation.py` becomes `mutation/mutation_type.py`, with `tree`, `counter` and `save`.
+  `utils/pre_mutation.py` goes to `resolvers/pre_mutation.py`.
+- [ ] **`relay/` and `scalars/`.** `relay/utils.py` goes to `relay/node.py`.
+  `utils/validators.py` goes to `scalars/validators.py`.
+- [ ] **`subscriptions/`.** `subscriptions.py` becomes `subscriptions/signals.py`, and `brokers.py` becomes
+  `subscriptions/brokers.py`. `subscriptions/__init__.py` re-exports the user-facing classes,
+  because the docs import from `undine.subscriptions`.
+- [ ] **`caching/`, `validation/` and `visibility/`.** From `utils/`: `lru_cache`, `graphql/caching`,
+  `graphql/validation_rules/`, `visibility`, `graphql/introspection`. Document validation moves from
+  `execution.py` to `validation/document.py`. `visibility/__init__.py` and `validation/__init__.py` have no code.
+- [ ] **`schema/`.** `schema.py` becomes `schema/create.py`, with `sdl_printer` and `apply_visibility`
+  in `schema/visibility.py`.
+- [ ] **`hook_managers.py`.** The hook list, the enabled-hooks cache and the managers move out of `hooks.py`.
+- [ ] **`http/`, `transport/` and `persisted_documents/`.** `parsers/parse_graphql_params.py` becomes
+  `http/params.py`, `http/utils.py` becomes `http/request.py`, `integrations/graphiql.py` becomes
+  `http/graphiql.py`, and the transports in `utils/graphql/` go to `transport/`.
+  `persisted_documents/utils.py` becomes `registration.py`, and `AutomaticPersistedQueriesHook` goes to
+  `persisted_documents/hooks.py`.
+- [ ] **`federation/`.** `federation/validation.py` is split between `directives.py`, `schema.py` and `version.py`.
+- [ ] **Leftovers.** `undine/utils/` and `undine/dataclasses.py` are empty and removed.
+  Compare the code with the layout file, and move what is missing.
+
+### Re-exports
+
+- [ ] Remove all re-exports from `parsers/`, `resolvers/`, `resolvers/query/` and `transport/sse/`.
+- [ ] Remove `GraphQLList`, `GraphQLNonNull`, `GraphQLString`, `GraphQLInt`, `GraphQLFloat`, `GraphQLBoolean`
+  and `GraphQLID` from `scalars/__init__.py`.
+- [ ] Remove `NodeIDField`, `encode_base64` and `decode_base64` from `relay/__init__.py`.
+
+### Inversions
+
+- [ ] **Lifecycle hooks.** The runtime creates the hooks and gives them to `LifecycleHookContext`, so
+  `LifecycleHookContext.__post_init__` does not call `get_enabled_lifecycle_hooks`.
+  The `setting_changed` connect moves to `hook_managers.py` with the cache clear function.
+- [ ] **Persisted documents.** The app adds `AutomaticPersistedQueriesHook` to the hook list, and gives
+  `GraphQLRequestParamsParser` its document lookup function, both in `AppConfig.ready()`.
+  Turning on `AUTOMATIC_PERSISTED_QUERIES` or `PERSISTED_DOCUMENTS_ONLY` without the app installed raises a clear error.
+- [ ] **Visibility overrides.** A `default_implementation` decorator in `core/reflection.py` marks the library
+  default of `__is_visible__` on each base class. One `is_overridden(method)` function replaces the 18
+  `is_default_*_is_visible` and `has_*_visibility_override` functions.
+- [ ] **Resolvable federation types.** `KeyDirective` gets a `__resolvable_key__` property, and `FederationType`
+  gets an `__is_resolvable__` classmethod that checks it without importing `KeyDirective`.
+  The SDL printer calls `__is_resolvable__`. `find_resolvable_federation_types` and `find_resolvable_entities`
+  use `__resolvable_key__` too.
+- [ ] **Cache rules.** `CacheRulesDirective` does not import `Entrypoint`. The object a directive connects to
+  can define an optional hook that gives the default cache time, and the directive checks it with `hasattr`.
+
+### Test and doc
+
+- [ ] **`tests/test_architecture.py`.** It parses `undine/` with `ast` and checks rules 1 to 6.
+  - The layer table and the feature packages are data in the test, from the layout file.
+  - The listed exception is in the test with its reason as a comment.
+  - It reports each violation with file, line and the imported name.
+  - Use only the standard library. Follow `.agents/docs/testing.md`.
+- [ ] **Suite.** The full suite passes, `just coverage` shows 100%, and `just nox-parallel` passes.
+- [ ] **`.agents/docs/architecture.md`.** Follow the style of the other docs: short sentences, no history.
+  - One section per layer: what belongs there, and what does not.
+  - "Rules": the rules above, and the listed exception with its reason.
+  - "Where new code goes": the placement rubric.
+  - Link to the converters ADR and to the coupling section of the code style doc. Do not copy their content.
+  - Add it to "Detailed guides" in `AGENTS.md` and to the list in `.agents/skills/undine-implement/SKILL.md`.
 
 ## Breaking changes
 
@@ -161,7 +181,7 @@ These paths are in the docs, so each is a breaking change:
   (and `never_mask_error`), `PERSISTED_DOCUMENTS_PERMISSION_CALLBACK`, `SUBSCRIPTION_BROKER_CLASS`,
   `WEBSOCKET_CONNECTION_INIT_HOOK`, `WEBSOCKET_PING_HOOK`, `WEBSOCKET_PONG_HOOK`,
   `VISIBILITY_CACHE_EXTRA_CONTEXT` and `SDL_PRINTER`.
-- The re-exports removed in step 2 from `scalars/__init__.py` and `relay/__init__.py`.
+- The re-exports removed from `scalars/__init__.py` and `relay/__init__.py`.
 
 ## Done when
 
