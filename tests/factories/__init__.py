@@ -17,7 +17,7 @@ from .example import (
     NestedExampleRMTMFactory,
     NestedExampleROTOFactory,
 )
-from .persisted_document import PersistedDocumentFactory
+from .persisted_document import CustomPersistedDocumentFactory, PersistedDocumentFactory
 from .person import PersonFactory
 from .project import ProjectFactory
 from .report import ReportFactory
@@ -32,6 +32,7 @@ from .user import UserFactory
 __all__ = [
     "AcceptanceCriteriaFactory",
     "CommentFactory",
+    "CustomPersistedDocumentFactory",
     "ExampleFFKFactory",
     "ExampleFMTMFactory",
     "ExampleFOTOFactory",

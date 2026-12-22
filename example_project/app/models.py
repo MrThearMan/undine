@@ -32,12 +32,15 @@ from django.db.models import (
     UUIDField,
 )
 
+from undine.persisted_documents.models import PersistedDocumentBase
+
 if TYPE_CHECKING:
     from example_project.project.typing import ModelManager, RelatedManager
 
 __all__ = [
     "AcceptanceCriteria",
     "Comment",
+    "CustomPersistedDocument",
     "Person",
     "Project",
     "Report",
@@ -221,3 +224,9 @@ class Report(Model):
 
     def __str__(self) -> str:
         return f"Report {self.name}"
+
+
+class CustomPersistedDocument(PersistedDocumentBase):
+    """Swapped in with the `UNDINE_PERSISTED_DOCUMENTS_MODEL` setting in tests."""
+
+    objects: ModelManager[CustomPersistedDocument]

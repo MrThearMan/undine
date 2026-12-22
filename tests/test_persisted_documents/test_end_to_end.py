@@ -5,9 +5,10 @@ from typing import Generator
 
 import pytest
 
+from example_project.app.models import CustomPersistedDocument
 from pytest_undine.client import GraphQLClientHTTPResponse
 from pytest_undine.query_logging import DBQueryData
-from tests.factories import PersistedDocumentFactory
+from tests.factories import CustomPersistedDocumentFactory, PersistedDocumentFactory
 from undine import Entrypoint, RootType, create_schema
 from undine.persisted_documents.apps import UndinePersistedDocumentsConfig
 from undine.persisted_documents.models import PersistedDocument
@@ -37,6 +38,26 @@ def _no_persisted_documents(settings) -> Generator[None, None, None]:
 def test_persisted_documents(graphql, undine_settings) -> None:
     document = "query { hello }"
     PersistedDocumentFactory.create(document_id=to_document_id(document), document=document)
+
+    class Query(RootType):
+        @Entrypoint
+        def hello() -> str:
+            return "Hello World"
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    response = graphql(document, use_persisted_document=True)
+
+    assert response.has_errors is False, response.errors
+    assert response.json == {"data": {"hello": "Hello World"}}
+
+
+@pytest.mark.django_db
+def test_persisted_documents__swapped_model(graphql, undine_settings, settings) -> None:
+    settings.UNDINE_PERSISTED_DOCUMENTS_MODEL = "app.CustomPersistedDocument"
+
+    document = "query { hello }"
+    CustomPersistedDocumentFactory.create(document_id=to_document_id(document), document=document)
 
     class Query(RootType):
         @Entrypoint
@@ -179,6 +200,30 @@ def test_persisted_documents__apq__save(graphql, undine_settings) -> None:
     assert response.json == {"data": {"hello": "Hello World"}}
 
     persisted_document = PersistedDocument.objects.get(document_id=to_document_id(document))
+    assert persisted_document.document == document
+
+
+@pytest.mark.django_db
+def test_persisted_documents__apq__save__swapped_model(graphql, undine_settings, settings) -> None:
+    settings.UNDINE_PERSISTED_DOCUMENTS_MODEL = "app.CustomPersistedDocument"
+
+    document = "query { hello }"
+
+    class Query(RootType):
+        @Entrypoint
+        def hello() -> str:
+            return "Hello World"
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    sha_hash = hashlib.sha256(document.encode("utf-8")).hexdigest()
+    extensions = {"persistedQuery": {"version": 1, "sha256Hash": sha_hash}}
+    response = graphql(document, extensions=extensions)
+
+    assert response.has_errors is False, response.errors
+    assert response.json == {"data": {"hello": "Hello World"}}
+
+    persisted_document = CustomPersistedDocument.objects.get(document_id=to_document_id(document))
     assert persisted_document.document == document
 
 
