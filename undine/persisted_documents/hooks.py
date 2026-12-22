@@ -9,6 +9,7 @@ from undine.gql.document import get_operation_definition
 from undine.gql.errors import get_error_execution_result
 from undine.hooks import HookPriority, LifecycleHook
 from undine.http.params import GraphQLRequestParamsParser
+from undine.persisted_documents.models import PersistedDocument, to_document_id
 from undine.settings import undine_settings
 
 if TYPE_CHECKING:
@@ -41,8 +42,6 @@ class AutomaticPersistedQueriesHook(LifecycleHook):
             yield
             return
 
-        from undine.persisted_documents.models import PersistedDocument, to_document_id  # noqa: PLC0415
-
         document_id = to_document_id(self.context.source)
         if document_id != apq_id:
             self.context.result = get_error_execution_result(GraphQLAPQHashInvalidError())
@@ -72,8 +71,6 @@ class AutomaticPersistedQueriesHook(LifecycleHook):
             self.context.result = get_error_execution_result(error)
             yield
             return
-
-        from undine.persisted_documents.models import PersistedDocument, to_document_id  # noqa: PLC0415
 
         document_id = to_document_id(self.context.source)
         if document_id != apq_id:

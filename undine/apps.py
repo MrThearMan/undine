@@ -6,6 +6,9 @@ from pathlib import Path
 from django.apps import AppConfig, apps
 from graphql import GraphQLWrappingType
 
+from undine.exceptions import PersistedDocumentsNotInstalledError
+from undine.settings import undine_settings
+
 
 class UndineConfig(AppConfig):
     name = "undine"
@@ -17,6 +20,7 @@ class UndineConfig(AppConfig):
         self.register_additional_types()
         self.register_converters()
         self.patch_debug_toolbar_if_installed()
+        self.check_persisted_documents_installed()
 
     def patch_graphql_wrapping_object(self) -> None:
         """Set wrapping types to compare their wrapped types."""
@@ -60,3 +64,12 @@ class UndineConfig(AppConfig):
             return
 
         monkeypatch_middleware()
+
+    def check_persisted_documents_installed(self) -> None:
+        """Check that the persisted documents app is installed if a setting needs it."""
+        if apps.is_installed("undine.persisted_documents"):
+            return
+
+        for setting in ("AUTOMATIC_PERSISTED_QUERIES", "PERSISTED_DOCUMENTS_ONLY"):
+            if getattr(undine_settings, setting):
+                raise PersistedDocumentsNotInstalledError(setting=setting)
