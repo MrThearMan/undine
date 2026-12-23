@@ -71,7 +71,7 @@ test = [
     "pytest-asyncio==1.5.0",
     "pytest-mypy-plugins==4.1.0",
     "coverage==7.18.0",
-    "hypothesis==6.177.0",
+    "hypothesis==6.177.1",
     "freezegun==1.5.5",
     "factory-boy==3.3.3",
     "nox==2026.10.20",
@@ -83,19 +83,19 @@ test = [
     "opentelemetry-exporter-otlp-proto-http==1.44.0",
 ]
 docs = [
-    "zensical==0.1.6",
-    "pymdown-extensions==14.0",
+    "zensical==0.1.7",
+    "pymdown-extensions==14.0.1",
     "pygments==2.21.0",
 ]
 lint = [
     "prek==0.6.1",
     "py-spy==0.4.4",
     "httpx==0.29.0",
-    "ruff==0.17.7",
-    "mypy==2.4.1",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
     "django-stubs==5.2.9",
     "channels-stubs==0.1.9",
-    "types-protobuf==7.35.1.20261215",
+    "types-protobuf==7.37.0.20261218",
 ]
 
 [tool.uv]
