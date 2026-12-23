@@ -19,6 +19,7 @@ Every finding below is about the target. Work through all the steps, then report
    - Snapshots that differ from the code are a `must fix` finding: the change needs `just api`.
 2. **Rate the Python API changes.** The check prints one result per name:
    - `breaking`: a `must fix` finding.
+   - `release-note`: a break of semi-public API. Rate it with "Review by level".
    - `safe`: no finding.
    - `review`: a changed annotation or a changed kind of member. Decide it with the type rows of "Signature changes".
 3. **Rate the other snapshot diffs.**
@@ -31,9 +32,9 @@ Every finding below is about the target. Work through all the steps, then report
    For a justified break, check that no non-breaking option exists: a new parameter with the old default,
    a new name with the old one kept, or a setting.
 5. **Check the contract entries** that the change adds or moves.
-   - A new public entry needs a reason to be public, from "What is public". A new internal entry in the public scope
-     needs a reason to be internal.
-   - A public callable that Undine calls and users supply needs an `[overridden]` entry.
+   - A new public entry needs a reason to be public, from "What is public". A new semi-public entry needs a reason
+     from "Semi-public". A new internal entry in the public scope needs a reason to be internal.
+   - A public or semi-public callable that Undine calls and users supply needs an `[overridden]` entry.
    - A new module under `undine/` or `pytest_undine/` that users import is a `must fix` finding
      until `[modules]` lists it. Find new modules with `git diff --name-status --diff-filter=A <merge-base>`.
 6. **Review the schema shape.** The snapshots do not cover it.
