@@ -90,7 +90,6 @@ public = [
     "undine.exceptions.GraphQLErrorGroup",
     "undine.exceptions.GraphQLPermissionError",
     "undine.exceptions.GraphQLValidationError",
-    "undine.execution.UndineExecutor",
     "undine.federation.AuthenticatedDirective",
     "undine.federation.CacheTagDirective",
     "undine.federation.ComposeDirectiveDirective",
@@ -232,6 +231,9 @@ public = [
     "undine.typing.WebSocketConnectionPingHook",
     "undine.typing.WebSocketConnectionPongHook",
     "undine.visibility.checks.default_visibility_extra_context",
+]
+semi-public = [
+    "undine.execution.UndineExecutor",
 ]
 internal = [
     "undine.converters.convert_graphql_type_to_python_type",
@@ -612,13 +614,6 @@ public = [
     "undine.exceptions.GraphQLValidationError.graphql_resolve",
     "undine.exceptions.GraphQLValidationError.msg",
     "undine.exceptions.GraphQLValidationError.status",
-    "undine.execution.UndineExecutor.check_incremental_delivery_allowed",
-    "undine.execution.UndineExecutor.complete_list_value",
-    "undine.execution.UndineExecutor.execute_collected_root_fields",
-    "undine.execution.UndineExecutor.execute_collected_subfields",
-    "undine.execution.UndineExecutor.handle_field_error",
-    "undine.execution.UndineExecutor.handle_field_errors_group",
-    "undine.execution.UndineExecutor.incremental_delivery_error",
     "undine.federation.AuthenticatedDirective.__call__",
     "undine.federation.AuthenticatedDirective.__init__",
     "undine.federation.AuthenticatedDirective.__is_visible__",
@@ -949,6 +944,15 @@ public = [
     "undine.typing.GQLInfo.root_value",
     "undine.typing.GQLInfo.schema",
     "undine.typing.GQLInfo.variable_values",
+]
+semi-public = [
+    "undine.execution.UndineExecutor.check_incremental_delivery_allowed",
+    "undine.execution.UndineExecutor.complete_list_value",
+    "undine.execution.UndineExecutor.execute_collected_root_fields",
+    "undine.execution.UndineExecutor.execute_collected_subfields",
+    "undine.execution.UndineExecutor.handle_field_error",
+    "undine.execution.UndineExecutor.handle_field_errors_group",
+    "undine.execution.UndineExecutor.incremental_delivery_error",
 ]
 internal = [
     "pytest_undine.client.AsyncGraphQLClient._get_websocket_scope",

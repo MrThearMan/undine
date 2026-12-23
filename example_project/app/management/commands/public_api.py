@@ -128,9 +128,11 @@ POSITIONAL_KINDS = frozenset({"positional-only", "positional-or-keyword"})
 VARIADIC_KINDS = frozenset({"var-positional", "var-keyword"})
 
 BREAKING = "breaking"
+RELEASE_NOTE = "release-note"
 REVIEW = "review"
 SAFE = "safe"
-SEVERITY_ORDER = {SAFE: 0, REVIEW: 1, BREAKING: 2}
+SEVERITY_ORDER = {SAFE: 0, REVIEW: 1, RELEASE_NOTE: 2, BREAKING: 3}
+RESULT_WIDTH = max(len(result) for result in SEVERITY_ORDER)
 
 MISSING_ANNOTATION = "?"
 
@@ -139,12 +141,26 @@ MISSING_ANNOTATION = "?"
 class Contract:
     modules: list[str]
     public_names: set[str]
+    semi_public_names: set[str]
     internal_names: set[str]
     public_members: set[str]
+    semi_public_members: set[str]
     internal_members: set[str]
     overridden: set[str]
     settings: dict[str, str]
     kinds: dict[str, str]
+
+    @property
+    def supported_names(self) -> set[str]:
+        return self.public_names | self.semi_public_names
+
+    @property
+    def supported_members(self) -> set[str]:
+        return self.public_members | self.semi_public_members
+
+    @property
+    def semi_public(self) -> set[str]:
+        return self.semi_public_names | self.semi_public_members
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
@@ -176,12 +192,18 @@ class Report:
 
 
 def load_contract() -> Contract:
-    data = tomllib.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
+    return parse_contract(CONTRACT_PATH.read_text(encoding="utf-8"))
+
+
+def parse_contract(text: str) -> Contract:
+    data = tomllib.loads(text)
     return Contract(
         modules=data["modules"]["public"],
         public_names=set(data["names"]["public"]),
+        semi_public_names=set(data["names"].get("semi-public", [])),
         internal_names=set(data["names"]["internal"]),
         public_members=set(data["members"]["public"]),
+        semi_public_members=set(data["members"].get("semi-public", [])),
         internal_members=set(data["members"]["internal"]),
         overridden=set(data["overridden"]["public"]),
         settings=data["settings"],
@@ -208,6 +230,11 @@ def check_snapshots(
     old_snapshots = {file_name: read_snapshot(file_name, base=base) for file_name in snapshots}
     old_python_keys = set(parse_python_snapshot(old_snapshots[PYTHON_SNAPSHOT]).keys)
 
+    # A name that the change removes from the contract keeps the level it had before the change.
+    old_contract_lines = read_snapshot(CONTRACT_PATH.name, base=base)
+    old_contract = parse_contract(join_lines(old_contract_lines)) if old_contract_lines else contract
+    semi_public = contract.semi_public | old_contract.semi_public
+
     sections: list[str] = []
 
     contract_errors = find_contract_errors(contract=contract, old_snapshot_names=old_python_keys)
@@ -228,7 +255,12 @@ def check_snapshots(
 
         changed = True
         if file_name == PYTHON_SNAPSHOT:
-            classifications = classify_python_changes(contract=contract, old_lines=old_lines, new_lines=new_lines)
+            classifications = classify_python_changes(
+                contract=contract,
+                semi_public=semi_public,
+                old_lines=old_lines,
+                new_lines=new_lines,
+            )
             sections.append(format_classifications(classifications))
 
         diff = difflib.unified_diff(old_lines, new_lines, fromfile=file_name, tofile=file_name, lineterm="")
@@ -243,12 +275,12 @@ def check_snapshots(
 def build_python_snapshot(contract: Contract) -> list[str]:
     lines: list[str] = []
 
-    for qualified_name in sorted(contract.public_names):
+    for qualified_name in sorted(contract.supported_names):
         obj = resolve_name(qualified_name)
         if obj is not MISSING:
             lines.extend(describe_name(qualified_name, obj))
 
-    for qualified_name in sorted(contract.public_members):
+    for qualified_name in sorted(contract.supported_members):
         owner_name, _, member_name = qualified_name.rpartition(".")
         owner = resolve_name(owner_name)
         if owner is not MISSING and member_name in class_members(owner):
@@ -464,7 +496,7 @@ def build_mypy_public_api(contract: Contract) -> str:
     objects: set[str] = set()
     members: set[str] = set()
 
-    for qualified_name in contract.public_names:
+    for qualified_name in contract.supported_names:
         obj = resolve_name(qualified_name)
         if obj is MISSING:
             continue
@@ -472,7 +504,7 @@ def build_mypy_public_api(contract: Contract) -> str:
         if inspect.isclass(obj) and issubclass(obj, enum.Enum):
             members |= {f"{find_definition_name(obj)}.{name}" for name in obj.__members__}
 
-    for qualified_name in contract.public_members:
+    for qualified_name in contract.supported_members:
         owner_name, _, member_name = qualified_name.rpartition(".")
         owner = resolve_name(owner_name)
         if owner is MISSING:
@@ -595,6 +627,7 @@ class RecordingParser(CommandParser):
 
 def find_contract_errors(*, contract: Contract, old_snapshot_names: set[str]) -> list[str]:
     errors: list[str] = []
+    listed_names = contract.supported_names | contract.internal_names
 
     for module_name in contract.modules:
         module = resolve_name(module_name)
@@ -603,25 +636,28 @@ def find_contract_errors(*, contract: Contract, old_snapshot_names: set[str]) ->
             continue
         for name in getattr(module, "__all__", []):
             qualified_name = f"{module_name}.{name}"
-            if qualified_name not in contract.public_names | contract.internal_names:
+            if qualified_name not in listed_names:
                 errors.append(f"Name '{qualified_name}' is in the public scope but not in [names].")
 
     errors.extend(
-        f"Name '{name}' is in both [names] lists." for name in sorted(contract.public_names & contract.internal_names)
+        f"Name '{name}' is in more than one [names] list."
+        for name in sorted(find_duplicates(contract.public_names, contract.semi_public_names, contract.internal_names))
     )
     errors.extend(
-        f"Member '{name}' is in both [members] lists."
-        for name in sorted(contract.public_members & contract.internal_members)
+        f"Member '{name}' is in more than one [members] list."
+        for name in sorted(
+            find_duplicates(contract.public_members, contract.semi_public_members, contract.internal_members)
+        )
     )
 
     errors.extend(
         f"Name '{qualified_name}' in [names] does not exist."
-        for qualified_name in sorted(contract.public_names | contract.internal_names)
+        for qualified_name in sorted(listed_names)
         if resolve_name(qualified_name) is MISSING and qualified_name not in old_snapshot_names
     )
 
-    listed_members = contract.public_members | contract.internal_members
-    for qualified_name in sorted(contract.public_names):
+    listed_members = contract.supported_members | contract.internal_members
+    for qualified_name in sorted(contract.supported_names):
         cls = resolve_name(qualified_name)
         if not is_member_scope_class(cls):
             continue
@@ -639,8 +675,14 @@ def find_contract_errors(*, contract: Contract, old_snapshot_names: set[str]) ->
             errors.append(f"Member '{qualified_name}' in [members] does not exist.")
 
     errors.extend(
-        f"Entry '{name}' in [overridden] is not a public name or member."
-        for name in sorted(contract.overridden - contract.public_names - contract.public_members)
+        f"Member '{name}' is public, but its class is semi-public."
+        for name in sorted(contract.public_members)
+        if name.rpartition(".")[0] in contract.semi_public_names
+    )
+
+    errors.extend(
+        f"Entry '{name}' in [overridden] is not a public or semi-public name or member."
+        for name in sorted(contract.overridden - contract.supported_names - contract.supported_members)
     )
 
     errors.extend(
@@ -656,6 +698,15 @@ def find_contract_errors(*, contract: Contract, old_snapshot_names: set[str]) ->
     )
 
     return errors
+
+
+def find_duplicates(*groups: set[str]) -> set[str]:
+    seen: set[str] = set()
+    duplicates: set[str] = set()
+    for group in groups:
+        duplicates |= seen & group
+        seen |= group
+    return duplicates
 
 
 def is_member_scope_class(obj: Any) -> bool:
@@ -805,6 +856,8 @@ PARAMETER_PATTERN = re.compile(
     r"(?:: (?P<annotation>.*?))?(?: = (?P<default>.*))?$"
 )
 KEY_PATTERN = re.compile(r"^[^\s:]+")
+# Markers in a snapshot key, such as `[keyword]` in `undine.QueryType[keyword].auto`.
+BRACKET_PATTERN = re.compile(r"\[[^\]]*\]")
 
 
 def parse_python_snapshot(lines: list[str]) -> ParsedPythonSnapshot:
@@ -832,7 +885,13 @@ def parse_python_snapshot(lines: list[str]) -> ParsedPythonSnapshot:
     return ParsedPythonSnapshot(callables=callables, others=others)
 
 
-def classify_python_changes(*, contract: Contract, old_lines: list[str], new_lines: list[str]) -> list[Classification]:
+def classify_python_changes(
+    *,
+    contract: Contract,
+    semi_public: set[str],
+    old_lines: list[str],
+    new_lines: list[str],
+) -> list[Classification]:
     old = parse_python_snapshot(old_lines)
     new = parse_python_snapshot(new_lines)
     results: list[Classification] = []
@@ -864,7 +923,21 @@ def classify_python_changes(*, contract: Contract, old_lines: list[str], new_lin
         else:
             results.append(Classification(result=REVIEW, qualified_name=key, reason="changed"))
 
-    return results
+    return [lower_semi_public_break(classification, semi_public=semi_public) for classification in results]
+
+
+def lower_semi_public_break(classification: Classification, *, semi_public: set[str]) -> Classification:
+    """A break of semi-public API can come in a minor release, when the release notes list it."""
+    if classification.result != BREAKING or not is_semi_public(classification.qualified_name, semi_public=semi_public):
+        return classification
+    return dataclasses.replace(classification, result=RELEASE_NOTE)
+
+
+def is_semi_public(qualified_name: str, *, semi_public: set[str]) -> bool:
+    """A snapshot key is semi-public when it, or the class that it is a member of, is semi-public."""
+    parts = BRACKET_PATTERN.sub("", qualified_name).split(".")
+    prefixes = (".".join(parts[:index]) for index in range(len(parts), 0, -1))
+    return any(prefix in semi_public for prefix in prefixes)
 
 
 def classify_signature(
@@ -990,7 +1063,7 @@ def format_classifications(classifications: list[Classification]) -> str:
     lines = ["Python API changes (worst result per name first):"]
     for name, result in sorted(worst_by_name.items(), key=lambda item: (-SEVERITY_ORDER[item[1]], item[0])):
         reasons = "; ".join(c.reason for c in classifications if c.qualified_name == name)
-        lines.append(f"  {result:<8} {name}: {reasons}")
+        lines.append(f"  {result:<{RESULT_WIDTH}} {name}: {reasons}")
     return "\n".join(lines)
 
 

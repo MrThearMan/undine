@@ -2,7 +2,7 @@
 
 Undine does not use the "underscore means private" rule. Users can import almost any module.
 So the name of a module does not tell whether it is public. The contract does, and this doc gives its rules.
-There are two levels: **public** and **internal**. A change to public API gets a strict review.
+There are three levels: **public**, **semi-public** and **internal**. A change to public API gets a strict review.
 
 ## Public
 
@@ -12,13 +12,14 @@ It is the rule that replaces the underscore convention.
 
 ### Public scope
 
-The public scope is where public and internal names mix:
+The public scope is where public, semi-public and internal names mix:
 
 - The root exports of `undine`.
 - The names in the `__all__` of every module in `[modules]`, the modules that have a public name.
-- The members of every public class, including the members of its metaclass and its Undine base classes.
+- The members of every public or semi-public class, including the members of its metaclass and its Undine base classes.
 
-The contract lists every name and member in the public scope as public or internal, and the check fails on an unlisted one.
+The contract lists every name and member in the public scope as public, semi-public or internal,
+and the check fails on an unlisted one.
 Everything outside the public scope is internal, and the contract does not list it.
 
 ### What is public
@@ -35,7 +36,7 @@ Use these rules when you put a new name in the contract:
 - The `pytest_undine` fixtures and the client API they return. The `mypy_undine` plugin is public only by the name
   that users enable. Its internals can change freely.
 
-Put a public callable under `[overridden]` when Undine calls it and users supply their own version:
+Put a public or semi-public callable under `[overridden]` when Undine calls it and users supply their own version:
 a hook, an override point of a replaceable class, or a function that users replace through settings.
 The signature rules depend on it (see "Signature changes").
 
@@ -67,9 +68,25 @@ the code that looks internal but changes it, and how to check a change.
 - Management commands: their names and flags.
 - The persisted documents model and its migrations.
 
+## Semi-public
+
+Semi-public API is supported, but few users need it. An example is `UndineExecutor`,
+which users replace through a setting, and whose methods follow the executor of graphql-core.
+The promise is weaker than for public API:
+
+- Users can import, call and subclass it. The mypy plugin's `check_internals` option does not report it.
+- A breaking change can come in a minor release. The release notes must list it. It needs no deprecation period.
+
+The rules in "What is public" and "Signature changes" decide whether a change breaks, like for public API.
+A member does not have a higher level than its class.
+So a member of a semi-public class is semi-public or internal.
+
+Make a name semi-public when users need it for a rare task, such as replacing a part of Undine,
+and its interface follows a part that changes often.
+
 ## Internal
 
-Everything that is not public.
+Everything that is not public or semi-public.
 
 ## What counts as breaking
 
@@ -115,6 +132,8 @@ For an overridden callable, a new parameter breaks every existing override, beca
 
 - **Public**: a breaking change is a `must fix` finding, unless the issue asks for the break.
   First look for a non-breaking option: a new parameter with the old default, a new name with the old one kept, or a setting.
+- **Semi-public**: a breaking change gets no finding when the pull request description lists it,
+  so that the release notes name it. A break that the description does not list is a `must fix` finding.
 - **Internal**: a removed or renamed name, or a changed signature, is a `nit`.
   The pull request description must list it, because users can import it.
 
