@@ -393,6 +393,8 @@ PUBLIC_MEMBERS: frozenset[str] = frozenset({
     "undine.hooks.LifecycleHookContext.source",
     "undine.hooks.LifecycleHookContext.validation_errors",
     "undine.hooks.LifecycleHookContext.variables",
+    "undine.integrations.sentry.RecordedSpan.sentry_span",
+    "undine.integrations.sentry.RecordedSpan.set_data",
     "undine.interface.InterfaceField.__init__",
     "undine.interface.InterfaceField.extensions",
     "undine.interface.InterfaceField.schema_name",
