@@ -748,13 +748,51 @@ def class_members(cls: Any) -> set[str]:
     names: set[str] = set()
     for klass in cls.__mro__:
         if is_own(klass):
-            names |= {name for name, value in klass.__dict__.items() if not is_foreign_function(value)}
+            names |= find_dict_members(klass)
             names |= set(inspect.get_annotations(klass))
     names |= find_instance_attributes(cls).keys()
     for klass in type(cls).__mro__:
         if is_own(klass):
-            names |= {name for name, value in klass.__dict__.items() if not is_foreign_function(value)}
+            names |= find_dict_members(klass)
     return names - PYTHON_GENERATED_MEMBERS
+
+
+def find_dict_members(klass: type) -> set[str]:
+    names = {name for name, value in klass.__dict__.items() if not is_foreign_function(value)}
+
+    # A metaclass from another library, such as Django's 'ModelBase', adds members to the class.
+    # They are the API of that library, and they can differ between its versions.
+    metaclass = type(klass)
+    if metaclass is not type and not is_own(metaclass):
+        names &= find_class_body_names(klass)
+    return names
+
+
+def find_class_body_names(cls: type) -> set[str]:
+    class_definition = parse_class_definition(cls)
+    if class_definition is None:
+        return set()
+
+    names: set[str] = set()
+    for statement in class_definition.body:
+        if isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            names.add(statement.name)
+        for assignment in assignment_targets(statement):
+            if isinstance(assignment.target, ast.Name):
+                names.add(assignment.target.id)
+    return names
+
+
+def parse_class_definition(cls: type) -> ast.ClassDef | None:
+    try:
+        source = inspect.getsource(cls)
+    except (OSError, TypeError):
+        return None
+
+    class_definition = ast.parse(textwrap.dedent(source)).body[0]
+    if not isinstance(class_definition, ast.ClassDef):
+        return None
+    return class_definition
 
 
 def find_instance_attributes(cls: Any) -> dict[str, str]:
@@ -772,13 +810,8 @@ def find_instance_attributes(cls: Any) -> dict[str, str]:
 
 
 def find_own_instance_attributes(cls: type) -> dict[str, str]:
-    try:
-        source = inspect.getsource(cls)
-    except (OSError, TypeError):
-        return {}
-
-    class_definition = ast.parse(textwrap.dedent(source)).body[0]
-    if not isinstance(class_definition, ast.ClassDef):
+    class_definition = parse_class_definition(cls)
+    if class_definition is None:
         return {}
 
     attributes: dict[str, str] = {}
