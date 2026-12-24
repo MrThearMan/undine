@@ -16,10 +16,9 @@ class UndinePersistedDocumentsConfig(AppConfig):
 
     def ready(self) -> None:
         from undine.hook_managers import register_lifecycle_hook  # noqa: PLC0415
-        from undine.http.params import GraphQLRequestParamsParser  # noqa: PLC0415
+        from undine.http.params import register_document_lookup  # noqa: PLC0415
         from undine.persisted_documents.hooks import AutomaticPersistedQueriesHook  # noqa: PLC0415
         from undine.persisted_documents.models import get_persisted_document, get_persisted_document_async  # noqa: PLC0415
 
         register_lifecycle_hook(AutomaticPersistedQueriesHook)
-        GraphQLRequestParamsParser.document_lookup = get_persisted_document
-        GraphQLRequestParamsParser.document_lookup_async = get_persisted_document_async
+        register_document_lookup(lookup=get_persisted_document, lookup_async=get_persisted_document_async)
