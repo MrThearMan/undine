@@ -15,6 +15,7 @@ from example_project.app.management.commands.public_api import (
     SAFE,
     Classification,
     PublicAPIBaseWithoutCheckError,
+    class_members,
     classify_python_changes,
     describe_signature,
     describe_typed_dict_keys,
@@ -47,6 +48,7 @@ from tests.helpers import (
     signature_wider_type,
     worst_result,
 )
+from undine.persisted_documents.models import PersistedDocument
 
 NAME = "example.function"
 
@@ -272,3 +274,10 @@ def test_find_contract_errors__module_without_all() -> None:
     errors = find_contract_errors(contract=contract, old_snapshot_names=set())
 
     assert errors == [f"Module '{__name__}' in [modules] has no '__all__'."]
+
+
+def test_class_members__skip_members_that_another_library_adds() -> None:
+    # Django's 'ModelBase' adds 'objects', 'DoesNotExist' and others, and Django 6.0 adds 'NotUpdated'.
+    members = class_members(PersistedDocument)
+
+    assert members == {"Meta", "__str__", "created_at", "document", "document_id"}
