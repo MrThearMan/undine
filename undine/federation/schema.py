@@ -11,7 +11,7 @@ from undine.exceptions import (
 )
 from undine.federation.directives import KeyDirective, LinkDirective
 from undine.federation.entities import make_entities_entrypoint
-from undine.federation.federation_type import FEDERATION_TYPE_REGISTRY
+from undine.federation.federation_type import FEDERATION_TYPE_REGISTRY, has_resolvable_key
 from undine.federation.service import make_service_entrypoint
 from undine.federation.version import (
     SUPPORTED_FEDERATION_VERSIONS,
@@ -122,9 +122,7 @@ def skip_federation_field_definitions(field: GraphQLField) -> bool:
 
 def find_resolvable_entities() -> list[type[QueryType]]:
     entities: list[type[QueryType]] = [
-        query_type
-        for query_type in QUERY_TYPE_REGISTRY.values()
-        if any(getattr(directive, "__resolvable_key__", False) for directive in query_type.__directives__)
+        query_type for query_type in QUERY_TYPE_REGISTRY.values() if has_resolvable_key(query_type.__directives__)
     ]
     return entities
 

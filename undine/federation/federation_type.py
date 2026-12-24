@@ -50,6 +50,7 @@ if TYPE_CHECKING:
 __all__ = [
     "FederationField",
     "FederationType",
+    "has_resolvable_key",
 ]
 
 
@@ -168,7 +169,7 @@ class FederationType(metaclass=FederationTypeMeta):
     @classmethod
     def __is_resolvable__(cls) -> bool:
         """Determine if this subgraph can resolve entities of this `FederationType`."""
-        return any(getattr(directive, "__resolvable_key__", False) for directive in cls.__directives__)
+        return has_resolvable_key(cls.__directives__)
 
 
 class FederationField:
@@ -425,3 +426,8 @@ class FederationFieldFunctionResolver:
                 await self.field.permissions_func(root, info, value)
             else:
                 self.field.permissions_func(root, info, value)
+
+
+def has_resolvable_key(directives: DirectiveList) -> bool:
+    # 'KeyDirective' imports this module, so find it by its '__resolvable_key__' property.
+    return any(getattr(directive, "__resolvable_key__", False) for directive in directives)
