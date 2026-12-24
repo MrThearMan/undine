@@ -113,9 +113,6 @@ class ImportEdge:
     type_checking: bool
     """The import is inside an 'if TYPE_CHECKING:' block."""
 
-    function_level: bool
-    """The import is inside a function."""
-
     def describe(self) -> str:
         return f"undine/{self.source}:{self.line} imports '{self.name}'"
 
@@ -232,7 +229,6 @@ class _ImportVisitor(ast.NodeVisitor):
         self.modules = modules
         self.edges: list[ImportEdge] = []
         self.type_checking = False
-        self.function_level = False
 
     def visit_If(self, node: ast.If) -> None:
         if not _is_type_checking(node.test):
@@ -248,12 +244,6 @@ class _ImportVisitor(ast.NodeVisitor):
         for statement in node.orelse:
             self.visit(statement)
 
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-        self._visit_function(node)
-
-    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
-        self._visit_function(node)
-
     def visit_Import(self, node: ast.Import) -> None:
         for alias in node.names:
             self._add_edge(alias.name, name=alias.name, line=node.lineno)
@@ -267,12 +257,6 @@ class _ImportVisitor(ast.NodeVisitor):
             submodule = f"{base}.{alias.name}"
             target = submodule if submodule in self.modules else base
             self._add_edge(target, name=f"{base}.{alias.name}", line=node.lineno)
-
-    def _visit_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
-        previous = self.function_level
-        self.function_level = True
-        self.generic_visit(node)
-        self.function_level = previous
 
     def _resolve_base(self, node: ast.ImportFrom) -> str | None:
         if node.level == 0:
@@ -298,7 +282,6 @@ class _ImportVisitor(ast.NodeVisitor):
             line=line,
             name=name,
             type_checking=self.type_checking,
-            function_level=self.function_level,
         )
         self.edges.append(edge)
 
