@@ -5,10 +5,10 @@ import dataclasses
 import difflib
 import enum
 import importlib
+import importlib.util
 import inspect
 import re
 import subprocess
-import sys
 import textwrap
 import tomllib
 import typing
@@ -528,7 +528,8 @@ def build_mypy_public_api(contract: Contract) -> str:
 def find_definition_names(qualified_name: str, obj: Any) -> set[str]:
     """
     The full names that mypy gives to the object. For classes, functions and type aliases, it is the full name
-    where they are defined. Other values do not know where they are defined, so every module that has them counts.
+    where they are defined. Other values do not know where they are defined, so follow the imports from the module
+    in the contract to the module that assigns the value, like mypy does.
     """
     if inspect.ismodule(obj):
         return {obj.__name__}
@@ -537,12 +538,25 @@ def find_definition_names(qualified_name: str, obj: Any) -> set[str]:
     if definition_name is not None:
         return {definition_name}
 
-    attribute_name = qualified_name.rpartition(".")[2]
-    return {
-        f"{module_name}.{attribute_name}"
-        for module_name, module in list(sys.modules.items())
-        if module_name.split(".")[0] in OWN_PACKAGES and getattr(module, attribute_name, MISSING) is obj
-    }
+    module_name, _, attribute_name = qualified_name.rpartition(".")
+    return {find_value_definition_name(module_name, attribute_name=attribute_name)}
+
+
+def find_value_definition_name(module_name: str, *, attribute_name: str) -> str:
+    module = importlib.import_module(module_name)
+    tree = ast.parse(inspect.getsource(module))
+
+    for statement in tree.body:
+        if not isinstance(statement, ast.ImportFrom):
+            continue
+        for alias in statement.names:
+            if (alias.asname or alias.name) != attribute_name:
+                continue
+            relative_name = "." * statement.level + (statement.module or "")
+            source_module_name = importlib.util.resolve_name(relative_name, module.__package__)
+            return find_value_definition_name(source_module_name, attribute_name=alias.name)
+
+    return f"{module_name}.{attribute_name}"
 
 
 def find_definition_name(obj: Any) -> str | None:
