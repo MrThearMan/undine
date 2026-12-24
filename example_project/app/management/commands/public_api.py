@@ -272,10 +272,10 @@ def check_snapshots(
     old_python_snapshot = parse_python_snapshot(old_snapshots[PYTHON_SNAPSHOT])
     old_python_keys = set(old_python_snapshot.keys)
 
-    # A name that the change removes from the contract keeps the level it had before the change.
-    old_contract_lines = read_snapshot(CONTRACT_PATH.name, base=base)
-    old_contract = parse_contract(join_lines(old_contract_lines)) if old_contract_lines else contract
+    # A name that the change removes from the contract keeps its level and its [overridden] entry from before.
+    old_contract = read_old_contract(contract=contract, base=base)
     semi_public = contract.semi_public | old_contract.semi_public
+    overridden = contract.overridden | old_contract.overridden
 
     sections: list[str] = []
 
@@ -298,7 +298,7 @@ def check_snapshots(
         changed = True
         if file_name == PYTHON_SNAPSHOT:
             classifications = classify_python_changes(
-                contract=contract,
+                overridden=overridden,
                 semi_public=semi_public,
                 old_lines=old_lines,
                 new_lines=new_lines,
@@ -309,6 +309,14 @@ def check_snapshots(
         sections.append("\n".join(diff))
 
     return Report(passed=not contract_errors and not changed, text="\n\n".join(sections))
+
+
+def read_old_contract(*, contract: Contract, base: str | None) -> Contract:
+    old_contract_lines = read_snapshot(CONTRACT_PATH.name, base=base)
+    if not old_contract_lines:
+        return contract
+    old_contract_text = join_lines(old_contract_lines)
+    return parse_contract(old_contract_text)
 
 
 def build_python_snapshot(contract: Contract) -> list[str]:
@@ -905,7 +913,7 @@ def parse_python_snapshot(lines: list[str]) -> ParsedPythonSnapshot:
 
 def classify_python_changes(
     *,
-    contract: Contract,
+    overridden: set[str],
     semi_public: set[str],
     old_lines: list[str],
     new_lines: list[str],
@@ -924,8 +932,8 @@ def classify_python_changes(
             result = REVIEW if name in old.others else SAFE
             results.append(Classification(result=result, qualified_name=name, reason="callable added"))
         elif old_entry != new_entry:
-            overridden = name in contract.overridden
-            results.extend(classify_signature(name, old=old_entry, new=new_entry, overridden=overridden))
+            is_overridden = name in overridden
+            results.extend(classify_signature(name, old=old_entry, new=new_entry, overridden=is_overridden))
 
     for key in sorted(old.others.keys() | new.others.keys()):
         old_line = old.others.get(key)
