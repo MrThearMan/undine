@@ -66,8 +66,7 @@ class Command(BaseCommand):
         if report.text:
             self.stdout.write(report.text)
         if not report.passed:
-            msg = "Public API check failed. Run `just api` to update the snapshots after reviewing the changes."
-            raise CommandError(msg)
+            raise PublicAPICheckFailedError
 
         self.stdout.write(self.style.SUCCESS("Public API snapshots are up to date."))
 
@@ -135,6 +134,15 @@ SEVERITY_ORDER = {SAFE: 0, REVIEW: 1, RELEASE_NOTE: 2, BREAKING: 3}
 RESULT_WIDTH = max(len(result) for result in SEVERITY_ORDER)
 
 MISSING_ANNOTATION = "?"
+
+
+class PublicAPICheckFailedError(CommandError):
+    """The code does not match the public API contract or its snapshots."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Public API check failed. Run `just api` to update the snapshots after reviewing the changes.",
+        )
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
