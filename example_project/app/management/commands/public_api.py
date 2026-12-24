@@ -643,7 +643,10 @@ def find_contract_errors(*, contract: Contract, old_snapshot_names: set[str]) ->
         if module is MISSING:
             errors.append(f"Module '{module_name}' in [modules] does not exist.")
             continue
-        for name in getattr(module, "__all__", []):
+        if not hasattr(module, "__all__"):
+            errors.append(f"Module '{module_name}' in [modules] has no '__all__'.")
+            continue
+        for name in module.__all__:
             qualified_name = f"{module_name}.{name}"
             if qualified_name not in listed_names:
                 errors.append(f"Name '{qualified_name}' is in the public scope but not in [names].")
