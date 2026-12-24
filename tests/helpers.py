@@ -12,7 +12,7 @@ import time
 from collections import UserDict
 from contextlib import contextmanager
 from io import BytesIO
-from typing import TYPE_CHECKING, Any, NamedTuple, TypedDict
+from typing import TYPE_CHECKING, Any, NamedTuple, NotRequired, TypedDict
 from unittest.mock import patch
 
 from django.contrib.auth.models import AnonymousUser
@@ -68,6 +68,9 @@ if TYPE_CHECKING:
     from undine.typing import RequestMethod
 
 __all__ = [
+    "ClassKeywordsEmpty",
+    "ClassKeywordsNew",
+    "ClassKeywordsOld",
     "CountingValidationRule",
     "DocumentRecordingHook",
     "ExampleSubscriptionBroker",
@@ -79,6 +82,24 @@ __all__ = [
     "mock_gql_info",
     "parametrize_helper",
     "saving_in_separate_thread",
+    "signature_changed_default",
+    "signature_keyword_only",
+    "signature_new_args",
+    "signature_new_keyword_only_with_default",
+    "signature_new_kwargs",
+    "signature_new_positional_before_others",
+    "signature_new_positional_with_default_at_end",
+    "signature_new_required",
+    "signature_no_parameters",
+    "signature_one_optional_parameter",
+    "signature_one_parameter",
+    "signature_positional_only",
+    "signature_renamed",
+    "signature_renamed_positional_only",
+    "signature_reordered",
+    "signature_two_parameters",
+    "signature_wider_return",
+    "signature_wider_type",
     "walk_connection_forward_and_backward",
 ]
 
@@ -587,3 +608,71 @@ def make_hook_context(*, source: str = "query { hello }", extensions: dict | Non
 def make_operation_context() -> LifecycleHookContext:
     params = GraphQLHttpParams(document="query { hello }", variables={}, operation_name=None, extensions={})
     return create_lifecycle_hook_context(params=params, request=MockRequest())  # type: ignore[arg-type]
+
+
+# Old and new versions of a callable, one pair for each row of the signature change table
+# in '.agents/docs/public-api.md'.
+def signature_one_parameter(a: int) -> None: ...
+
+
+def signature_one_optional_parameter(a: int = 1) -> None: ...
+
+
+def signature_two_parameters(a: int, b: int) -> None: ...
+
+
+def signature_new_keyword_only_with_default(a: int, *, b: int = 1) -> None: ...
+
+
+def signature_new_positional_with_default_at_end(a: int, b: int = 1) -> None: ...
+
+
+def signature_new_positional_before_others(b: int = 1, a: int = 1) -> None: ...
+
+
+def signature_new_required(a: int, b: int) -> None: ...
+
+
+def signature_no_parameters() -> None: ...
+
+
+def signature_renamed(b: int) -> None: ...
+
+
+def signature_positional_only(a: int, /) -> None: ...
+
+
+def signature_renamed_positional_only(b: int, /) -> None: ...
+
+
+def signature_reordered(b: int, a: int) -> None: ...
+
+
+def signature_keyword_only(*, a: int) -> None: ...
+
+
+def signature_changed_default(a: int = 2) -> None: ...
+
+
+def signature_new_args(a: int, *args: int) -> None: ...
+
+
+def signature_new_kwargs(a: int, **kwargs: int) -> None: ...
+
+
+def signature_wider_type(a: int | str) -> None: ...
+
+
+def signature_wider_return(a: int) -> int | None: ...
+
+
+class ClassKeywordsOld(TypedDict):
+    a: NotRequired[int]
+
+
+class ClassKeywordsNew(TypedDict):
+    a: NotRequired[int]
+    b: NotRequired[int]
+
+
+class ClassKeywordsEmpty(TypedDict): ...
