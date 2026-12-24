@@ -210,7 +210,9 @@ def find_defining_class(info: TypeInfo, *, member_name: str) -> TypeInfo | None:
         classes.extend(info.metaclass_type.type.mro)
 
     for cls in classes:
-        if member_name in cls.names:
+        symbol_table_node = cls.names.get(member_name)
+        # Another plugin, such as the django-stubs plugin, adds members that are the API of its own library.
+        if symbol_table_node is not None and not symbol_table_node.plugin_generated:
             return cls
     return None
 

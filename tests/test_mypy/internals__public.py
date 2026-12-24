@@ -13,6 +13,7 @@ check_internals = true
 from example_project.app.models import Task
 from undine import DataLoader, Field, GQLInfo, QueryType, RootType
 from undine.hooks import LifecycleHook
+from undine.persisted_documents.models import PersistedDocument
 from undine.query import QueryType as DefiningModuleQueryType
 
 
@@ -42,3 +43,9 @@ class Query(RootType): ...
 class MyHook(LifecycleHook):
     def run(self) -> None:
         pass
+
+
+# Members that Django adds to the model are not Undine API.
+documents = PersistedDocument.objects.all()
+document_meta = PersistedDocument._meta
+does_not_exist = PersistedDocument.DoesNotExist
