@@ -21,8 +21,8 @@ from undine.exceptions import (
     UnionTypeModelsDifferentError,
     UnionTypeRequiresMultipleModelsError,
 )
+from undine.gql.types import get_underlying_type
 from undine.interface import InterfaceField
-from undine.utils.graphql.utils import get_underlying_type
 
 
 def test_orderset__str() -> None:

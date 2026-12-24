@@ -16,12 +16,20 @@ if TYPE_CHECKING:
 
     from undine.typing import GQLInfo
 
+__all__ = [
+    "EmptyFilterResult",
+    "GraphQLErrorGroup",
+    "GraphQLPermissionError",
+    "GraphQLStatusError",
+    "GraphQLValidationError",
+]
+
 
 class ErrorMessageFormatter(Formatter):
     """Formatter for error strings."""
 
     def format_field(self, value: Any, format_spec: str) -> str:
-        from undine.utils.text import comma_sep_str, dotpath  # noqa: PLC0415
+        from undine.core.text import comma_sep_str, dotpath  # noqa: PLC0415
 
         # Render paths consistently across platforms.
         if isinstance(value, PurePath):
@@ -333,7 +341,7 @@ class InterfaceFieldNodeIDError(UndineError):
     that is not a `NodeIDField`.
     """
 
-    msg = "Interface '{interface:dotpath}' has a 'id' should use or inherit `undine.relay.NodeIDField`."
+    msg = "Interface '{interface:dotpath}' has a 'id' should use or inherit `undine.relay.node.NodeIDField`."
 
 
 class InterfaceFieldTypeMismatchError(UndineError):
@@ -590,6 +598,12 @@ class NotCompatibleWithError(UndineError):
     """Error raised if a given object is not compatible with some other object."""
 
     msg = "Cannot use '{obj}' with '{other}'"
+
+
+class PersistedDocumentsNotInstalledError(UndineError):
+    """Error raised when a persisted documents setting is on, but the persisted documents app is not installed."""
+
+    msg = "Setting '{setting}' requires 'undine.persisted_documents' in 'INSTALLED_APPS'."
 
 
 class QueryTypeRequiresSingleModelError(UndineError):

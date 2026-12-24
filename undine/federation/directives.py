@@ -1,11 +1,20 @@
 from __future__ import annotations
 
-from typing import Any, Literal, Self
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 from graphql import DirectiveLocation, GraphQLBoolean, GraphQLInt, GraphQLList, GraphQLNonNull, GraphQLString
 
+from undine.core.text import to_schema_name
 from undine.directives import Directive, DirectiveArgument
-from undine.exceptions import DirectiveVersionError, FederationFeatureVersionError
+from undine.exceptions import (
+    DirectiveVersionError,
+    FederationFeatureVersionError,
+    FederationFieldSetTooComplexError,
+    FederationKeyRequiresCustomResolverError,
+    FederationMultipleKeysRequireCustomResolverError,
+    FederationRequiresNonExternalFieldError,
+    FederationRequiresUnknownFieldError,
+)
 from undine.federation.federation_type import FederationField, FederationTypeMeta
 from undine.federation.scalars import (
     FederationContextFieldValue,
@@ -15,17 +24,20 @@ from undine.federation.scalars import (
     FederationPolicy,
     FederationScope,
 )
-from undine.federation.validation import (
+from undine.federation.version import (
+    get_federation_spec_url,
+    is_supported_in_federation_version,
     validate_directive_min_version,
-    validate_federation_field_requires,
-    validate_federation_type_key,
-    validate_query_type_key,
 )
-from undine.federation.version import get_federation_spec_url, is_supported_in_federation_version
+from undine.gql.type_registry import DIRECTIVE_REGISTRY
 from undine.interface import InterfaceTypeMeta
 from undine.query import QueryTypeMeta
 from undine.settings import undine_settings
-from undine.utils.graphql.type_registry import DIRECTIVE_REGISTRY
+
+if TYPE_CHECKING:
+    from undine.federation.federation_type import FederationType
+    from undine.query import QueryType
+
 
 __all__ = [
     "AuthenticatedDirective",
@@ -47,6 +59,9 @@ __all__ = [
     "RequiresScopesDirective",
     "ShareableDirective",
     "TagDirective",
+    "validate_federation_field_requires",
+    "validate_federation_type_key",
+    "validate_query_type_key",
 ]
 
 
@@ -113,6 +128,11 @@ class KeyDirective(
             msg = "`fields` must be a non-empty FieldSet string."
             raise ValueError(msg)
         super().__init__(fields=fields, resolvable=resolvable)
+
+    @property
+    def __resolvable_key__(self) -> bool:
+        """Whether this key lets the subgraph resolve entities of the type it is on."""
+        return self.__parameters__["resolvable"]
 
     def __connected__(self, other: Any) -> None:
         cls = type(self)
@@ -578,3 +598,102 @@ def _register_federation_directive_used(cls: type[Directive]) -> None:
     USED_FEDERATION_DIRECTIVES.add(cls)
     if cls.__schema_name__ not in DIRECTIVE_REGISTRY:
         DIRECTIVE_REGISTRY[cls.__schema_name__] = cls
+
+
+def validate_query_type_key(directive: KeyDirective, query_type: type[QueryType]) -> None:
+    if "__resolve_reference__" in query_type.__dict__:
+        return
+
+    if directive.__parameters__["resolvable"]:
+        validate_only_one_resolvable_key_directive(query_type)
+        validate_simple_query_type_key(directive, query_type)
+
+
+def validate_only_one_resolvable_key_directive(query_type: type[QueryType]) -> None:
+
+    resolvable_key_count = sum(
+        1
+        for other in query_type.__directives__
+        if isinstance(other, KeyDirective) and other.__parameters__["resolvable"]
+    )
+    if resolvable_key_count != 1:
+        raise FederationMultipleKeysRequireCustomResolverError(cls=query_type)
+
+
+def validate_simple_query_type_key(directive: KeyDirective, query_type: type[QueryType]) -> None:
+    fields = directive.__parameters__["fields"]
+
+    if any(value in fields for value in ("{", ":", " ")):
+        raise FederationFieldSetTooComplexError(fields=fields, cls=query_type)
+
+    schema_name_to_field = {
+        field.schema_name or to_schema_name(name): field for (name, field) in query_type.__field_map__.items()
+    }
+
+    for token in fields.split():
+        field = schema_name_to_field.get(token)
+        if field is None:
+            raise FederationKeyRequiresCustomResolverError(fields=fields, cls=query_type, token=token)
+
+
+def validate_federation_type_key(directive: KeyDirective, federation_type: type[FederationType]) -> None:
+    if "__resolve_reference__" in federation_type.__dict__:
+        return
+
+    if directive.__parameters__["resolvable"]:
+        validate_only_one_resolvable_key_directive_federation_type(federation_type)
+        validate_simple_federation_type_key(directive, federation_type)
+
+
+def validate_only_one_resolvable_key_directive_federation_type(federation_type: type[FederationType]) -> None:
+
+    resolvable_key_count = sum(
+        1
+        for other in federation_type.__directives__
+        if isinstance(other, KeyDirective) and other.__parameters__["resolvable"]
+    )
+    if resolvable_key_count != 1:
+        raise FederationMultipleKeysRequireCustomResolverError(cls=federation_type)
+
+
+def validate_simple_federation_type_key(directive: KeyDirective, federation_type: type[FederationType]) -> None:
+    fields = directive.__parameters__["fields"]
+
+    if any(value in fields for value in ("{", ":", " ")):
+        raise FederationFieldSetTooComplexError(fields=fields, cls=federation_type)
+
+    schema_name_to_field = {
+        field.schema_name or to_schema_name(name): field for (name, field) in federation_type.__field_map__.items()
+    }
+
+    for token in fields.split():
+        field = schema_name_to_field.get(token)
+        if field is None:
+            raise FederationKeyRequiresCustomResolverError(fields=fields, cls=federation_type, token=token)
+
+
+def validate_federation_field_requires(directive: RequiresDirective, field: FederationField) -> None:
+
+    fields = directive.__parameters__["fields"]
+    field_map = {
+        field.schema_name or to_schema_name(name): field
+        for (name, field) in field.federation_type.__field_map__.items()
+    }
+
+    for token in fields.split():
+        target = field_map.get(token)
+        if target is None:
+            raise FederationRequiresUnknownFieldError(
+                fields=fields,
+                cls=field.federation_type,
+                name=field.name,
+                token=token,
+            )
+
+        if not any(isinstance(d, ExternalDirective) for d in target.directives):
+            raise FederationRequiresNonExternalFieldError(
+                fields=fields,
+                cls=field.federation_type,
+                name=field.name,
+                token=token,
+            )

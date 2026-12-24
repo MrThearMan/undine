@@ -30,7 +30,7 @@ from tests.factories import (
 )
 from undine import Entrypoint, Field, GQLInfo, Input, MutationType, QueryType, RootType, create_schema
 from undine.exceptions import GraphQLPermissionError
-from undine.utils.graphql.type_registry import get_or_create_graphql_object_type
+from undine.gql.type_registry import get_or_create_graphql_object_type
 
 
 @pytest.mark.django_db

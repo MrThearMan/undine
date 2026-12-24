@@ -9,20 +9,20 @@ from example_project.app.models import Comment, Person, Project, Task
 from tests.helpers import exact
 from undine import Calculation, CalculationArgument, Field, GQLInfo, InterfaceField, InterfaceType, QueryType
 from undine.converters import convert_to_field_resolver
-from undine.dataclasses import LazyGenericForeignKey, LazyLambda, LazyRelation, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
 from undine.exceptions import FunctionDispatcherError
 from undine.pagination import OffsetPagination
+from undine.query import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection, Node
-from undine.resolvers import (
-    FieldFunctionResolver,
-    GlobalIDResolver,
+from undine.resolvers.query.model_field import (
     ModelAttributeResolver,
+    ModelGenericForeignKeyResolver,
     ModelManyRelatedFieldResolver,
     ModelSingleRelatedFieldResolver,
-    NestedQueryTypeManyResolver,
-    NestedQueryTypeSingleResolver,
 )
-from undine.resolvers.query import ModelGenericForeignKeyResolver, NestedConnectionResolver
+from undine.resolvers.query.query_type import NestedQueryTypeManyResolver, NestedQueryTypeSingleResolver
+from undine.resolvers.query.relay import GlobalIDResolver, NestedConnectionResolver
+from undine.resolvers.query.simple import FieldFunctionResolver
 from undine.typing import DjangoExpression, RelatedField
 
 

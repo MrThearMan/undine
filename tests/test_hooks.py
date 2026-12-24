@@ -1,55 +1,45 @@
 from __future__ import annotations
 
 import contextlib
-import hashlib
 from typing import Any, AsyncGenerator, AsyncIterator, Generator
 from unittest.mock import patch
 
 import pytest
 from asgiref.sync import sync_to_async
-from django.test import override_settings
-from graphql import ExecutionResult, GraphQLError, GraphQLFieldResolver, parse
+from django.core.cache import caches
+from graphql import ExecutionResult, GraphQLError, GraphQLFieldResolver, get_introspection_query, parse
 
 from example_project.app.models import Project, Task
 from tests.conftest import skip_if_async
-from tests.factories import TaskFactory
-from tests.helpers import CountingValidationRule, DocumentRecordingHook, MockRequest, mock_gql_info
-from undine import Entrypoint, Field, Filter, FilterSet, GQLInfo, MutationType, QueryType, RootType, create_schema
-from undine.dataclasses import GraphQLHttpParams
+from tests.factories import TaskFactory, UserFactory
+from tests.helpers import CountingValidationRule, DocumentRecordingHook, MockRequest, make_hook_context, mock_gql_info
+from undine import Entrypoint, Field, Filter, FilterSet, GQLInfo, QueryType, RootType, create_schema
+from undine.caching.request_cache import RequestCacheCalculator
 from undine.exceptions import GraphQLAsyncAtomicMutationNotSupportedError
 from undine.execution import _get_middleware_manager, execute_graphql_with_subscription  # noqa: PLC2701
+from undine.gql.document import get_fragment_definitions, get_operation_definition
 from undine.hooks import (
     AtomicMutationHook,
-    AutomaticPersistedQueriesHook,
-    ExecutionLifecycleHookManager,
-    HookPriority,
     LifecycleHook,
-    LifecycleHookContext,
-    OperationLifecycleHookManager,
     ParseCacheHook,
-    ParseLifecycleHookManager,
     RequestCacheHook,
     ValidationCacheHook,
-    ValidationLifecycleHookManager,
     VisibilityCacheHook,
 )
-from undine.persisted_documents.models import PersistedDocument
-from undine.persisted_documents.utils import to_document_id
+from undine.http.params import GraphQLHttpParams
+from undine.schema.visibility import apply_visibility
 from undine.typing import DjangoRequestProtocol
-from undine.utils.graphql.caching import RequestCacheCalculator
-from undine.utils.visibility import apply_visibility
 
 
-def make_hook_context(*, source: str = "query { hello }", extensions: dict | None = None) -> LifecycleHookContext:
-    return LifecycleHookContext(
-        source=source,
-        document=parse(source),
-        variables={},
-        operation_name=None,
-        extensions=extensions or {},
-        request=MockRequest(),  # type: ignore[arg-type]
-        result=None,
-    )
+@pytest.fixture(autouse=True)
+def _clear_visibility_cache(undine_settings):
+    """Handle clearing the cache between runs so that cache data is not shared between tests."""
+    cache = caches[undine_settings.VISIBILITY_CACHE_ALIAS]
+    cache.clear()
+    try:
+        yield
+    finally:
+        cache.clear()
 
 
 def test_lifecycle_hook__base_default_sync_generators() -> None:
@@ -68,154 +58,6 @@ def test_lifecycle_hook__base_default_resolve() -> None:
 
     result = hook.resolve(lambda _r, _i: "value", None, mock_gql_info())
     assert result == "value"
-
-
-def test_lifecycle_hook__operation_manager() -> None:
-    call_stack: list[str] = []
-
-    class MyHook(LifecycleHook):
-        def on_operation(self) -> Generator[None, None, None]:
-            call_stack.append("my before")
-            yield
-            call_stack.append("my after")
-
-    class YourHook(LifecycleHook):
-        def on_operation(self) -> Generator[None, None, None]:
-            call_stack.append("your before")
-            yield
-            call_stack.append("your after")
-
-    context = make_hook_context()
-
-    hooks = [MyHook(context=context), YourHook(context=context)]
-
-    with OperationLifecycleHookManager(hooks=hooks):
-        call_stack.append("inside")
-
-    assert call_stack == ["my before", "your before", "inside", "your after", "my after"]
-
-
-def test_lifecycle_hook__operation_manager__hook_not_used() -> None:
-    class MyHook(LifecycleHook): ...
-
-    context = make_hook_context()
-
-    hooks: list[LifecycleHook] = [MyHook(context=context)]
-    manager = OperationLifecycleHookManager(hooks=hooks)
-
-    assert manager.enter_sync(hooks[0]) is None
-    assert manager.enter_async(hooks[0]) is None
-
-
-def test_lifecycle_hook__parse_manager() -> None:
-    call_stack: list[str] = []
-
-    class MyHook(LifecycleHook):
-        def on_parse(self) -> Generator[None, None, None]:
-            call_stack.append("my before")
-            yield
-            call_stack.append("my after")
-
-    class YourHook(LifecycleHook):
-        def on_parse(self) -> Generator[None, None, None]:
-            call_stack.append("your before")
-            yield
-            call_stack.append("your after")
-
-    context = make_hook_context()
-
-    hooks = [MyHook(context=context), YourHook(context=context)]
-
-    with ParseLifecycleHookManager(hooks=hooks):
-        call_stack.append("inside")
-
-    assert call_stack == ["my before", "your before", "inside", "your after", "my after"]
-
-
-def test_lifecycle_hook__parse_manager__hook_not_used() -> None:
-    class MyHook(LifecycleHook): ...
-
-    context = make_hook_context()
-
-    hooks: list[LifecycleHook] = [MyHook(context=context)]
-    manager = ParseLifecycleHookManager(hooks=hooks)
-
-    assert manager.enter_sync(hooks[0]) is None
-    assert manager.enter_async(hooks[0]) is None
-
-
-def test_lifecycle_hook__validation_manager() -> None:
-    call_stack: list[str] = []
-
-    class MyHook(LifecycleHook):
-        def on_validation(self) -> Generator[None, None, None]:
-            call_stack.append("my before")
-            yield
-            call_stack.append("my after")
-
-    class YourHook(LifecycleHook):
-        def on_validation(self) -> Generator[None, None, None]:
-            call_stack.append("your before")
-            yield
-            call_stack.append("your after")
-
-    context = make_hook_context()
-
-    hooks = [MyHook(context=context), YourHook(context=context)]
-
-    with ValidationLifecycleHookManager(hooks=hooks):
-        call_stack.append("inside")
-
-    assert call_stack == ["my before", "your before", "inside", "your after", "my after"]
-
-
-def test_lifecycle_hook__validation_manager__hook_not_used() -> None:
-    class MyHook(LifecycleHook): ...
-
-    context = make_hook_context()
-
-    hooks: list[LifecycleHook] = [MyHook(context=context)]
-    manager = ValidationLifecycleHookManager(hooks=hooks)
-
-    assert manager.enter_sync(hooks[0]) is None
-    assert manager.enter_async(hooks[0]) is None
-
-
-def test_lifecycle_hook__execution_manager() -> None:
-    call_stack: list[str] = []
-
-    class MyHook(LifecycleHook):
-        def on_execution(self) -> Generator[None, None, None]:
-            call_stack.append("my before")
-            yield
-            call_stack.append("my after")
-
-    class YourHook(LifecycleHook):
-        def on_execution(self) -> Generator[None, None, None]:
-            call_stack.append("your before")
-            yield
-            call_stack.append("your after")
-
-    context = make_hook_context()
-
-    hooks: list[LifecycleHook] = [MyHook(context=context), YourHook(context=context)]
-
-    with ExecutionLifecycleHookManager(hooks=hooks):
-        call_stack.append("inside")
-
-    assert call_stack == ["my before", "your before", "inside", "your after", "my after"]
-
-
-def test_lifecycle_hook__execution_manager__hook_not_used() -> None:
-    class MyHook(LifecycleHook): ...
-
-    context = make_hook_context()
-
-    hooks: list[LifecycleHook] = [MyHook(context=context)]
-    manager = ExecutionLifecycleHookManager(hooks=hooks)
-
-    assert manager.enter_sync(hooks[0]) is None
-    assert manager.enter_async(hooks[0]) is None
 
 
 def test_lifecycle_hook__resolver() -> None:
@@ -450,96 +292,6 @@ async def test_lifecycle_hook__request__async__using_sync_methods(graphql_async,
     ]
 
 
-# Hook registration
-
-
-@pytest.mark.django_db
-def test_lifecycle_hooks__registered_in_priority_order(undine_settings) -> None:
-    undine_settings.PARSE_CACHE_MAX_SIZE = 10
-    undine_settings.AUTOMATIC_PERSISTED_QUERIES = False
-
-    class TaskType(QueryType[Task], auto=False):
-        name = Field()
-
-    class Query(RootType):
-        tasks = Entrypoint(TaskType, many=True)
-
-    undine_settings.SCHEMA = create_schema(query=Query)
-
-    class TracingHook(LifecycleHook):
-        priority = HookPriority.TRACING
-
-    class CustomHook(LifecycleHook): ...
-
-    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = [CustomHook, TracingHook]
-
-    context = make_hook_context()
-
-    # The order of the setting doesn't matter, and hooks for unused features are left out.
-    assert [type(hook) for hook in context.lifecycle_hooks] == [TracingHook, ParseCacheHook, CustomHook]
-
-
-@pytest.mark.django_db
-def test_lifecycle_hooks__built_in_hooks_registered_for_the_features_in_use(undine_settings) -> None:
-    undine_settings.PARSE_CACHE_MAX_SIZE = 10
-    undine_settings.VALIDATION_CACHE_MAX_SIZE = 10
-    undine_settings.VISIBILITY_CACHE_TIMEOUT = 60
-    undine_settings.AUTOMATIC_PERSISTED_QUERIES = True
-    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = []
-
-    class TaskType(QueryType[Task], auto=False):
-        name = Field()
-
-        @classmethod
-        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
-            return True
-
-    class TaskCreateMutation(MutationType[Task], auto=True): ...
-
-    class Query(RootType):
-        tasks = Entrypoint(TaskType, many=True, cache_time=10)
-
-    class Mutation(RootType):
-        create_task = Entrypoint(TaskCreateMutation)
-
-    undine_settings.SCHEMA = create_schema(query=Query, mutation=Mutation)
-
-    context = make_hook_context()
-
-    assert [type(hook) for hook in context.lifecycle_hooks] == [
-        ParseCacheHook,
-        ValidationCacheHook,
-        RequestCacheHook,
-        VisibilityCacheHook,
-        AtomicMutationHook,
-        AutomaticPersistedQueriesHook,
-    ]
-
-
-def test_lifecycle_hooks__registered_hooks_updated_when_django_settings_change(undine_settings) -> None:
-    undine_settings.ADDITIONAL_LIFECYCLE_HOOKS = []
-    undine_settings.AUTOMATIC_PERSISTED_QUERIES = True
-
-    class Query(RootType):
-        @Entrypoint
-        def example(self) -> str:
-            return "Hello World"
-
-    undine_settings.SCHEMA = create_schema(query=Query)
-
-    context = make_hook_context()
-
-    assert [type(hook) for hook in context.lifecycle_hooks] == [AutomaticPersistedQueriesHook]
-
-    with override_settings(UNDINE={"AUTOMATIC_PERSISTED_QUERIES": False}):
-        context = make_hook_context()
-
-        assert [type(hook) for hook in context.lifecycle_hooks] == []
-
-
-# AtomicMutationHook
-
-
 async def test_lifecycle_hook__subscription__execution_hooks_close_before_each_result(undine_settings) -> None:
     call_stack: list[str] = []
 
@@ -649,9 +401,6 @@ async def test_atomic_mutation_hook__async_raises(undine_settings) -> None:
     gen = hook.on_execution_async()
     with pytest.raises(GraphQLAsyncAtomicMutationNotSupportedError):
         await anext(gen)
-
-
-# RequestCacheHook
 
 
 @pytest.mark.django_db
@@ -789,122 +538,58 @@ async def test_request_cache_hook__async_write_predicate_false(undine_settings) 
             await anext(gen)
 
 
-# AutomaticPersistedQueriesHook
+@pytest.mark.django_db
+def test_request_cache_hook__auto_per_user_on_entrypoint_visibility(undine_settings) -> None:
+    class TaskType(QueryType[Task], auto=False):
+        pk = Field()
+
+    class Query(RootType):
+        tasks = Entrypoint(TaskType, many=True, cache_time=60, cache_per_user=False)
+
+        @tasks.visible
+        def tasks_visible(self, request: DjangoRequestProtocol) -> bool:
+            return True
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    query = "{ tasks { pk } }"
+
+    doc = parse(query)
+    operation = get_operation_definition(doc, None)
+    fragments = get_fragment_definitions(doc)
+    calculator = RequestCacheCalculator(operation, fragments)
+
+    results = calculator.run()
+
+    assert results.cache_time == 60
+    assert results.cache_per_user is True
 
 
 @pytest.mark.django_db
-def test_apq_hook__non_query_operation(undine_settings) -> None:
-    undine_settings.AUTOMATIC_PERSISTED_QUERIES = True
+def test_request_cache_hook__auto_per_user_on_visibility_hook(graphql, undine_settings) -> None:
+    class TaskType(QueryType[Task], auto=False):
+        pk = Field()
 
-    source = "mutation { dummy }"
-    sha_hash = hashlib.sha256(source.encode()).hexdigest()
-    extensions = {"persistedQuery": {"version": 1, "sha256Hash": sha_hash}}
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            return True
 
-    context = make_hook_context(source=source, extensions=extensions)
-    hook = AutomaticPersistedQueriesHook(context=context)
+    class Query(RootType):
+        tasks = Entrypoint(TaskType, many=True, cache_time=60, cache_per_user=False)
 
-    gen = hook.on_execution()
-    next(gen)  # should hit: operation != QUERY → yield; return
+    undine_settings.SCHEMA = create_schema(query=Query)
 
-    with contextlib.suppress(StopIteration):
-        next(gen)
+    query = "{ tasks { pk } }"
 
+    doc = parse(query)
+    operation = get_operation_definition(doc, None)
+    fragments = get_fragment_definitions(doc)
+    calculator = RequestCacheCalculator(operation, fragments)
 
-@pytest.mark.django_db(transaction=True)
-async def test_apq_hook__async_no_persisted_query(undine_settings) -> None:
-    undine_settings.AUTOMATIC_PERSISTED_QUERIES = True
+    results = calculator.run()
 
-    context = make_hook_context(source="query { field }")  # no persistedQuery in extensions
-    hook = AutomaticPersistedQueriesHook(context=context)
-
-    gen = hook.on_execution_async()
-    await anext(gen)  # no persistedQuery → yield; return immediately
-
-    with contextlib.suppress(StopAsyncIteration):
-        await anext(gen)
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_apq_hook__async_non_query_operation(undine_settings) -> None:
-    undine_settings.AUTOMATIC_PERSISTED_QUERIES = True
-
-    source = "mutation { dummy }"
-    sha_hash = hashlib.sha256(source.encode()).hexdigest()
-    extensions = {"persistedQuery": {"version": 1, "sha256Hash": sha_hash}}
-
-    context = make_hook_context(source=source, extensions=extensions)
-    hook = AutomaticPersistedQueriesHook(context=context)
-
-    gen = hook.on_execution_async()
-    await anext(gen)  # non-query → yield; return
-
-    with contextlib.suppress(StopAsyncIteration):
-        await anext(gen)
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_apq_hook__async_saves_document(undine_settings) -> None:
-    undine_settings.AUTOMATIC_PERSISTED_QUERIES = True
-
-    source = "query { field }"
-    sha_hash = hashlib.sha256(source.encode()).hexdigest()
-    extensions = {"persistedQuery": {"version": 1, "sha256Hash": sha_hash}}
-
-    context = make_hook_context(source=source, extensions=extensions)
-    hook = AutomaticPersistedQueriesHook(context=context)
-
-    gen = hook.on_execution_async()
-    await anext(gen)  # saves PersistedDocument, then yields
-
-    with contextlib.suppress(StopAsyncIteration):
-        await anext(gen)
-
-    document_id = to_document_id(source)
-    assert await PersistedDocument.objects.filter(document_id=document_id).aexists()
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_apq_hook__async_hash_mismatch(undine_settings) -> None:
-    undine_settings.AUTOMATIC_PERSISTED_QUERIES = True
-
-    source = "query { field }"
-    extensions = {"persistedQuery": {"version": 1, "sha256Hash": "wrong_hash"}}
-
-    context = make_hook_context(source=source, extensions=extensions)
-    hook = AutomaticPersistedQueriesHook(context=context)
-
-    gen = hook.on_execution_async()
-    await anext(gen)  # hash mismatch → sets context.result, yields
-
-    with contextlib.suppress(StopAsyncIteration):
-        await anext(gen)
-
-    assert isinstance(context.result, ExecutionResult)
-    assert context.result.errors
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_apq_hook__async_invalid_persisted_query_format(undine_settings) -> None:
-    undine_settings.AUTOMATIC_PERSISTED_QUERIES = True
-
-    source = "query { field }"
-    # Missing "version" key → GraphQLAPQVersionMissingError (a GraphQLError subclass)
-    extensions: dict[str, Any] = {"persistedQuery": {}}
-
-    context = make_hook_context(source=source, extensions=extensions)
-    hook = AutomaticPersistedQueriesHook(context=context)
-
-    gen = hook.on_execution_async()
-    await anext(gen)  # APQ version missing → except GraphQLError → set result, yield
-
-    with contextlib.suppress(StopAsyncIteration):
-        await anext(gen)
-
-    assert isinstance(context.result, ExecutionResult)
-    assert context.result.errors
-
-
-# VisibilityCacheHook
+    assert results.cache_time == 60
+    assert results.cache_per_user is True
 
 
 @pytest.mark.django_db
@@ -1098,7 +783,200 @@ async def test_visibility_cache_hook__async_result_has_errors(undine_settings) -
             await anext(gen)
 
 
-# ParseCacheHook
+@pytest.mark.django_db
+def test_visibility_cache_hook__enabled__caches_introspection(graphql, undine_settings) -> None:
+    undine_settings.VISIBILITY_CACHE_TIMEOUT = 60
+
+    calls: list[int] = []
+
+    class TaskType(QueryType[Task], auto=False):
+        pk = Field()
+        name = Field()
+
+        @name.visible
+        def name_visible(self, request: DjangoRequestProtocol) -> bool:
+            calls.append(1)
+            return True
+
+    class Query(RootType):
+        tasks = Entrypoint(TaskType, many=True)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    intro = get_introspection_query(descriptions=False)
+
+    response_1 = graphql(intro, operation_name="IntrospectionQuery")
+    assert response_1.has_errors is False, response_1.errors
+
+    first_call_count = len(calls)
+    assert first_call_count == 1
+
+    response_2 = graphql(intro, operation_name="IntrospectionQuery")
+    assert response_2.has_errors is False, response_2.errors
+
+    second_call_count = len(calls)
+    assert second_call_count == 1
+
+
+@pytest.mark.django_db
+def test_visibility_cache_hook__disabled__no_caching(graphql, undine_settings) -> None:
+    undine_settings.VISIBILITY_CACHE_TIMEOUT = 0
+
+    calls: list[int] = []
+
+    class TaskType(QueryType[Task], auto=False):
+        pk = Field()
+        name = Field()
+
+        @name.visible
+        def name_visible(self, request: DjangoRequestProtocol) -> bool:
+            calls.append(1)
+            return True
+
+    class Query(RootType):
+        tasks = Entrypoint(TaskType, many=True)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    intro = get_introspection_query(descriptions=False)
+
+    response_1 = graphql(intro, operation_name="IntrospectionQuery")
+    assert response_1.has_errors is False, response_1.errors
+
+    first_call_count = len(calls)
+    assert first_call_count == 1
+
+    response_2 = graphql(intro, operation_name="IntrospectionQuery")
+    assert response_2.has_errors is False, response_2.errors
+
+    second_call_count = len(calls)
+    assert second_call_count == 2
+
+
+@pytest.mark.django_db
+def test_visibility_cache_hook__ignores_non_introspection_queries(graphql, undine_settings) -> None:
+    undine_settings.VISIBILITY_CACHE_TIMEOUT = 60
+
+    calls: list[int] = []
+
+    class TaskType(QueryType[Task], auto=False):
+        pk = Field()
+
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            calls.append(1)
+            return True
+
+    class Query(RootType):
+        tasks = Entrypoint(TaskType, many=True)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    query = "{ tasks { pk } }"
+
+    response_ = graphql(query)
+    assert response_.has_errors is False, response_.errors
+
+    assert len(calls) == 1
+
+    response_2 = graphql(query)
+    assert response_2.has_errors is False, response_2.errors
+
+    assert len(calls) == 2
+
+
+@pytest.mark.django_db
+def test_visibility_cache_hook__distinguishes_users(graphql, undine_settings) -> None:
+    undine_settings.VISIBILITY_CACHE_TIMEOUT = 60
+
+    calls: list[int] = []
+
+    class TaskType(QueryType[Task], auto=False):
+        pk = Field()
+
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            calls.append(1)
+            return True
+
+    class Query(RootType):
+        tasks = Entrypoint(TaskType, many=True)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    user_1 = UserFactory.create()
+    user_2 = UserFactory.create()
+
+    query = get_introspection_query(descriptions=False)
+
+    # Anonymous user
+    response_1 = graphql(query, operation_name="IntrospectionQuery")
+    assert response_1.has_errors is False, response_1.errors
+
+    assert len(calls) == 1
+
+    # Authenticated user 1
+    graphql.force_login(user=user_1)
+    response_2 = graphql(query, operation_name="IntrospectionQuery")
+    assert response_2.has_errors is False, response_2.errors
+
+    assert len(calls) == 2
+
+    # Authenticated user 1 again
+    response_3 = graphql(query, operation_name="IntrospectionQuery")
+    assert response_3.has_errors is False, response_3.errors
+
+    assert len(calls) == 2
+
+    # Authenticated user 2
+    graphql.force_login(user=user_2)
+
+    response_4 = graphql(query, operation_name="IntrospectionQuery")
+    assert response_4.has_errors is False, response_4.errors
+
+    assert len(calls) == 3
+
+
+@pytest.mark.django_db
+def test_visibility_cache_hook__extra_context_influences_key(graphql, undine_settings) -> None:
+    def extra(request: DjangoRequestProtocol) -> Any:
+        return request.headers.get("Accept-Language")
+
+    undine_settings.VISIBILITY_CACHE_TIMEOUT = 60
+    undine_settings.VISIBILITY_CACHE_EXTRA_CONTEXT = extra
+
+    calls: list[int] = []
+
+    class TaskType(QueryType[Task], auto=False):
+        pk = Field()
+
+        @classmethod
+        def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
+            calls.append(1)
+            return True
+
+    class Query(RootType):
+        tasks = Entrypoint(TaskType, many=True)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    query = get_introspection_query(descriptions=False)
+
+    response_1 = graphql(query, operation_name="IntrospectionQuery", headers={"Accept-Language": "en"})
+    assert response_1.has_errors is False, response_1.errors
+
+    assert len(calls) == 1
+
+    response_2 = graphql(query, operation_name="IntrospectionQuery", headers={"Accept-Language": "en"})
+    assert response_2.has_errors is False, response_2.errors
+
+    assert len(calls) == 1
+
+    # Different language
+    response_3 = graphql(query, operation_name="IntrospectionQuery", headers={"Accept-Language": "fi"})
+    assert response_3.has_errors is False, response_3.errors
+
+    assert len(calls) == 2
 
 
 @pytest.mark.django_db
@@ -1239,9 +1117,6 @@ def test_parse_cache_hook__document_from_another_hook_is_kept(undine_settings) -
         next(gen)
 
     assert ParseCacheHook.cache.get(hook.get_cache_key()) is None
-
-
-# ValidationCacheHook
 
 
 @pytest.mark.django_db

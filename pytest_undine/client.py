@@ -20,20 +20,20 @@ from graphql import (
 )
 from graphql.execution import CompletedResult, PendingResult
 
-from undine.dataclasses import (
-    CompletedEventDC,
+from undine.http.files import extract_files
+from undine.persisted_documents.models import to_document_id
+from undine.settings import undine_settings
+from undine.transport.incremental import (
     IncrementalDeliveryComplete,
     IncrementalDeliveryHeartbeat,
     IncrementalDeliveryResponse,
-    KeepAliveSignalDC,
+)
+from undine.transport.multipart_mixed import (
     MultipartMixedHttpComplete,
     MultipartMixedHttpHeartbeat,
     MultipartMixedHttpResponse,
-    NextEventDC,
 )
-from undine.http.files import extract_files
-from undine.persisted_documents.utils import to_document_id
-from undine.settings import undine_settings
+from undine.transport.sse.distinct_connections import CompletedEventDC, KeepAliveSignalDC, NextEventDC
 from undine.typing import WebSocketASGIScope
 
 from .query_logging import capture_database_queries
@@ -65,6 +65,9 @@ __all__ = [
     "AsyncGraphQLClient",
     "GraphQLClient",
     "GraphQLClientHTTPResponse",
+    "GraphQLClientIncrementalDeliveryResponse",
+    "GraphQLClientMultipartMixedHTTPSubscriptionResponse",
+    "GraphQLClientSSEResponse",
     "GraphQLClientWebSocketResponse",
 ]
 

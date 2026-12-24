@@ -5,24 +5,27 @@ from typing import TYPE_CHECKING, Any, ClassVar, Unpack
 from django.db.models import Model
 from graphql import DirectiveLocation
 
+from undine.core.reflection import default_implementation
+from undine.core.text import get_docstring
 from undine.directives import DirectiveList
 from undine.exceptions import (
     GraphQLUnionResolveTypeInvalidValueError,
     GraphQLUnionResolveTypeModelNotFoundError,
     MissingUnionQueryTypeGenericError,
 )
-from undine.parsers import parse_class_attribute_docstrings
+from undine.gql.type_registry import get_or_create_graphql_union
+from undine.parsers.parse_docstring import parse_class_attribute_docstrings
 from undine.settings import undine_settings
-from undine.utils.graphql.type_registry import get_or_create_graphql_union
-from undine.utils.text import get_docstring
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from graphql import GraphQLAbstractType, GraphQLUnionType
 
-    from undine import FilterSet, GQLInfo, OrderSet, QueryType
-    from undine.typing import DjangoRequestProtocol, UnionTypeParams
+    from undine.filtering import FilterSet
+    from undine.ordering import OrderSet
+    from undine.query import QueryType
+    from undine.typing import DjangoRequestProtocol, GQLInfo, UnionTypeParams
 
 __all__ = [
     "UnionType",
@@ -171,6 +174,7 @@ class UnionType[*Ts](metaclass=UnionTypeMeta):
     __attribute_docstrings__: ClassVar[dict[str, str]]
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `UnionType` is visible in the schema."""
         return True

@@ -371,8 +371,8 @@ ignore-variadic-names = true
 
 [lint.pep8-naming]
 staticmethod-decorators = [
-    "undine.mutation.Input.permissions",
-    "undine.mutation.Input.validator",
+    "undine.mutation.mutation_type.Input.permissions",
+    "undine.mutation.mutation_type.Input.validator",
     "undine.query.Field.calculate",
     "undine.query.Field.optimize",
     "undine.query.Field.permissions",

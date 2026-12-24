@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import warnings
 from typing import TYPE_CHECKING, Any, ClassVar, Unpack
 
@@ -15,43 +16,52 @@ from undine.converters import (
     is_field_nullable,
     is_many,
 )
-from undine.dataclasses import MaybeManyOrNonNull
-from undine.directives import CacheRulesDirective, ComplexityDirective, DirectiveList
-from undine.exceptions import MissingModelGenericError, QueryTypeOptimizationsRenamedWarning
-from undine.parsers import parse_class_attribute_docstrings
-from undine.settings import undine_settings
-from undine.utils.graphql.error_unions import build_union_with_errors, error_union_resolver_wrapper
-from undine.utils.graphql.type_registry import get_or_create_graphql_object_type
-from undine.utils.model_utils import get_default_manager, get_model_fields_for_graphql, get_related_name
-from undine.utils.reflection import (
+from undine.converters.refs import MaybeManyOrNonNull
+from undine.core.reflection import (
     FunctionEqualityWrapper,
     cache_signature_if_function,
+    default_implementation,
     get_members,
     get_wrapped_func,
     sort_by_mro,
 )
-from undine.utils.registry import Registry
-from undine.utils.text import dotpath, get_docstring, to_pascal_case, to_schema_name
+from undine.core.registry import Registry
+from undine.core.text import dotpath, get_docstring, to_pascal_case, to_schema_name
+from undine.db.instances import get_default_manager
+from undine.db.meta import get_model_fields_for_graphql, get_related_name
+from undine.directives import CacheRulesDirective, ComplexityDirective, DirectiveList
+from undine.exceptions import MissingModelGenericError, QueryTypeOptimizationsRenamedWarning
+from undine.gql.error_unions import build_union_with_errors, error_union_resolver_wrapper
+from undine.gql.type_registry import get_or_create_graphql_object_type
+from undine.parsers.parse_docstring import parse_class_attribute_docstrings
+from undine.settings import undine_settings
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Container
 
+    from django.contrib.contenttypes.fields import GenericForeignKey
     from django.db.models import Model, QuerySet
     from graphql import GraphQLArgumentMap, GraphQLFieldResolver, GraphQLObjectType, GraphQLOutputType
 
-    from undine import FilterSet, GQLInfo, InterfaceType, OrderSet
+    from undine.filtering import FilterSet
+    from undine.interface import InterfaceType
     from undine.optimizer.optimizer import OptimizationData
+    from undine.ordering import OrderSet
     from undine.typing import (
         DjangoRequestProtocol,
         FieldParams,
         FieldPermFunc,
+        GQLInfo,
         OptimizerFunc,
         QueryTypeParams,
+        RelatedField,
         VisibilityFunc,
     )
 
 __all__ = [
     "Field",
+    "LazyGenericForeignKey",
+    "LazyRelation",
     "QueryType",
 ]
 
@@ -261,6 +271,7 @@ class QueryType[T: Model](metaclass=QueryTypeMeta):
         """
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `QueryType` is visible in the schema."""
         return True
@@ -489,3 +500,30 @@ Maps from a Django Model class to a corresponding `QueryType`.
 This allows deferring the creation of field resolvers for related fields,
 which would use a `QueryType` that is not created when the field is defined.
 """
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class LazyRelation:
+    """Represents a lazily evaluated field for a related field."""
+
+    field: RelatedField
+
+    def get_type(self) -> type[QueryType]:
+
+        return QUERY_TYPE_REGISTRY[self.field.related_model]  # type: ignore[index]
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class LazyGenericForeignKey:
+    """Represents a lazily evaluated Field for a generic foreign key."""
+
+    field: GenericForeignKey
+
+    def get_types(self) -> list[type[QueryType]]:
+        from undine.db.meta import generic_relations_for_generic_foreign_key  # noqa: PLC0415
+
+        return [
+            QUERY_TYPE_REGISTRY[field.remote_field.related_model]  # type: ignore[index]
+            for field in generic_relations_for_generic_foreign_key(self.field)
+            if field.remote_field.related_model in QUERY_TYPE_REGISTRY  # type: ignore[operator]
+        ]

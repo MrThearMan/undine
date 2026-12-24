@@ -20,9 +20,10 @@ from undine import (
     UnionType,
 )
 from undine.converters import is_many
-from undine.dataclasses import LazyGenericForeignKey, LazyLambda, LazyRelation, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
 from undine.exceptions import ModelFieldNotARelationOfModelError
 from undine.pagination import OffsetPagination
+from undine.query import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection
 from undine.typing import DjangoExpression
 

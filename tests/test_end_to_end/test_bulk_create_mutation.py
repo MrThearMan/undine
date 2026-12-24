@@ -30,7 +30,7 @@ from tests.factories import (
     TeamFactory,
 )
 from undine import Entrypoint, GQLInfo, Input, MutationType, QueryType, RootType, create_schema
-from undine.utils.mutation_tree import mutate
+from undine.mutation.tree import mutate
 
 
 @pytest.mark.django_db

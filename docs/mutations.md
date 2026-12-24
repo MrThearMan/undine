@@ -481,6 +481,10 @@ the exception was raised.
 
 ///
 
+The `error_code` in the `extensions` of an error raised by Undine is a value of
+the `UndineErrorCodes` enum in `undine.typing`. Compare against it, for example in your tests,
+instead of writing the code as a string.
+
 ### Schema name
 
 By default, the name of the generated GraphQL `InputObjectType` for a `MutationType` class

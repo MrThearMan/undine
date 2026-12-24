@@ -112,10 +112,14 @@ if TYPE_CHECKING:
     from graphql.execution.collect_fields import FieldDetailsList, FragmentDetails
     from graphql.pyutils import Path
 
-    from undine import Directive, FilterSet, InterfaceType, MutationType, OrderSet
+    from undine.directives import Directive
+    from undine.filtering import FilterSet
+    from undine.interface import InterfaceType
+    from undine.mutation.mutation_type import MutationType
     from undine.optimizer.optimizer import OptimizationData
+    from undine.ordering import OrderSet
     from undine.relay import CursorPaginationHandler
-    from undine.utils.graphql.websocket import WebSocketRequest
+    from undine.transport.websocket import WebSocketRequest
 
 
 from graphql import ExperimentalIncrementalExecutionResults
@@ -154,6 +158,7 @@ __all__ = [
     "FormattedMultipartMixedHttpResult",
     "FormattedSingleIncrementalDeliveryResult",
     "ForwardField",
+    "GQLContext",
     "GQLInfo",
     "GraphQLFilterResolver",
     "GraphQLResult",
@@ -181,6 +186,7 @@ __all__ = [
     "OrderSetParams",
     "PageInfoDict",
     "ParametrizedType",
+    "PersistedDocumentsPermissionsCallback",
     "PingMessage",
     "PongMessage",
     "PostDeleteParams",
@@ -409,7 +415,7 @@ class DjangoRequestProtocol[T: "AbstractUser"](Protocol):  # noqa: PLR0904
 
     @response_content_type.setter
     def response_content_type(self, value: MediaType) -> None:
-        """Set by decorators in 'undine.http.utils'."""
+        """Set by decorators in 'undine.http.request'."""
 
     @property
     def response_headers(self) -> ResponseHeaders:
@@ -417,7 +423,7 @@ class DjangoRequestProtocol[T: "AbstractUser"](Protocol):  # noqa: PLR0904
 
     @response_headers.setter
     def response_headers(self, value: ResponseHeaders) -> None:
-        """Set by decorators in 'undine.http.utils'."""
+        """Set by decorators in 'undine.http.request'."""
 
 
 class DjangoResponseProtocol(Protocol):

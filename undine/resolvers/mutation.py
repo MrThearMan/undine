@@ -8,26 +8,29 @@ from asgiref.sync import sync_to_async
 from django.db.models import Model, Q
 from graphql import Undefined
 
-from undine.exceptions import GraphQLMissingLookupFieldError
-from undine.settings import undine_settings
-from undine.utils.graphql.utils import pre_evaluate_request_user
-from undine.utils.model_utils import (
-    convert_integrity_errors,
+from undine.core.reflection import as_coroutine_func_if_not
+from undine.db.constraints import convert_integrity_errors
+from undine.db.instances import (
     get_default_manager,
     get_instance_or_raise,
     get_instances_or_raise,
     get_pks_from_list_of_dicts,
 )
-from undine.utils.mutation_counter import add_mutated_instances, check_mutation_instance_limit
-from undine.utils.pre_mutation import pre_mutation, pre_mutation_async, pre_mutation_many, pre_mutation_many_async
-from undine.utils.reflection import as_coroutine_func_if_not
+from undine.exceptions import GraphQLMissingLookupFieldError
+from undine.gql.info import pre_evaluate_request_user
+from undine.mutation.counter import add_mutated_instances, check_mutation_instance_limit
+from undine.resolvers.pre_mutation import pre_mutation, pre_mutation_async, pre_mutation_many, pre_mutation_many_async
+from undine.settings import undine_settings
 
-from .query import QueryTypeManyResolver, QueryTypeSingleResolver
+from .query.query_type import QueryTypeManyResolver, QueryTypeSingleResolver
 
 if TYPE_CHECKING:
     from graphql.pyutils import AwaitableOrValue
 
-    from undine import Entrypoint, GQLInfo, MutationType, QueryType
+    from undine.entrypoint import Entrypoint
+    from undine.mutation.mutation_type import MutationType
+    from undine.query import QueryType
+    from undine.typing import GQLInfo
 
 __all__ = [
     "BulkCreateResolver",

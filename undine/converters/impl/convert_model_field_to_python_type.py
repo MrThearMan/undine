@@ -35,8 +35,8 @@ from django.db.models.fields.related_descriptors import (
 from django.db.models.query_utils import DeferredAttribute
 
 from undine.converters import convert_model_field_to_python_type
+from undine.db.model_fields import TextChoicesField
 from undine.typing import ToManyField, ToOneField
-from undine.utils.model_fields import TextChoicesField
 
 
 @convert_model_field_to_python_type.register

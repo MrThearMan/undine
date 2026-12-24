@@ -7,7 +7,7 @@ from example_project.app.models import Comment, Task
 from tests.helpers import mock_gql_info
 from undine import Filter, FilterSet
 from undine.converters import convert_to_filter_resolver
-from undine.resolvers import FilterFunctionResolver, FilterModelFieldResolver, FilterQExpressionResolver
+from undine.resolvers.filter import FilterFunctionResolver, FilterModelFieldResolver, FilterQExpressionResolver
 
 
 def test_convert_filter_ref_to_filter_resolver__function() -> None:

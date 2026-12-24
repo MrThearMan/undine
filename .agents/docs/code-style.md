@@ -88,4 +88,4 @@ indirection that hides where the behavior lives.
 
 - Never raise built-in or third-party exceptions manually. Always create a custom exception instead.
 - Never put a caught built-in or third-party exception's message into a custom exception or HTTP response that reaches the client. It may expose internal implementation details. Log the full exception server-side then raise or return a fixed, safe message instead.
-- Use the shared `logger` from `undine/utils/logging.py` instead of creating a per-module logger.
+- Use the shared `logger` from `undine/core/logging.py` instead of creating a per-module logger.

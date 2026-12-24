@@ -7,12 +7,12 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import Model
 from graphql import GraphQLType
 
-from undine import Input, MutationType
 from undine.converters import is_input_only
-from undine.dataclasses import LazyLambda, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
+from undine.db.meta import get_model_field
 from undine.exceptions import ModelFieldError
+from undine.mutation.mutation_type import Input, MutationType
 from undine.typing import ModelField
-from undine.utils.model_utils import get_model_field
 
 
 @is_input_only.register

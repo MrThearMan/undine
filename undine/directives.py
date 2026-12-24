@@ -15,32 +15,39 @@ from graphql import (
 )
 
 from undine.converters import convert_to_graphql_type
-from undine.dataclasses import TypeRef
+from undine.converters.refs import TypeRef
+from undine.core.reflection import (
+    default_implementation,
+    get_enum_from_string,
+    get_members,
+    get_wrapped_func,
+    is_subclass,
+)
+from undine.core.text import dotpath, get_docstring, to_schema_name
 from undine.exceptions import (
+    DirectiveLocationError,
+    DirectiveRepeatedError,
     MissingDirectiveArgumentError,
     MissingDirectiveLocationsError,
     NotCompatibleWithError,
     UnexpectedDirectiveArgumentError,
 )
-from undine.parsers import parse_class_attribute_docstrings
+from undine.gql.type_registry import DIRECTIVE_REGISTRY, get_or_create_graphql_directive
+from undine.parsers.parse_docstring import parse_class_attribute_docstrings
 from undine.settings import undine_settings
-from undine.utils.graphql.type_registry import DIRECTIVE_REGISTRY, get_or_create_graphql_directive
-from undine.utils.graphql.utils import check_directives
-from undine.utils.reflection import get_enum_from_string, get_members, get_wrapped_func, is_subclass
-from undine.utils.text import dotpath, get_docstring, to_schema_name
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from graphql import GraphQLDirective, GraphQLInputType
 
-    from undine import CalculationArgument, Entrypoint, Field, Filter, Order
-    from undine.entrypoint import RootType, RootTypeMeta
-    from undine.filtering import FilterSetMeta
+    from undine.calculation import CalculationArgument
+    from undine.entrypoint import Entrypoint, RootType, RootTypeMeta
+    from undine.filtering import Filter, FilterSetMeta
     from undine.interface import InterfaceField, InterfaceType, InterfaceTypeMeta
-    from undine.mutation import MutationTypeMeta
-    from undine.ordering import OrderSetMeta
-    from undine.query import QueryType, QueryTypeMeta
+    from undine.mutation.mutation_type import MutationTypeMeta
+    from undine.ordering import Order, OrderSetMeta
+    from undine.query import Field, QueryType, QueryTypeMeta
     from undine.typing import (
         DefaultValueType,
         DirectiveArgumentParams,
@@ -58,6 +65,7 @@ __all__ = [
     "DirectiveArgument",
     "DirectiveList",
     "SemanticNonNullDirective",
+    "check_directives",
 ]
 
 
@@ -173,6 +181,7 @@ class Directive(metaclass=DirectiveMeta):
         self.__parameters__ = parameters
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `Directive` is visible in the schema."""
         return True
@@ -421,6 +430,23 @@ class DirectiveList(UserList[Directive]):
         return list(other)
 
 
+def check_directives(directives: Iterable[Directive] | None, *, location: DirectiveLocation) -> None:
+    """Check that given directives are allowed in the given location and are not repeated if not allowed to."""
+    if directives is None:
+        return
+
+    seen_directives: set[type[Directive]] = set()
+
+    for directive in directives:
+        if location not in directive.__locations__:
+            raise DirectiveLocationError(directive=directive, location=location)
+
+        if not directive.__is_repeatable__ and type(directive) in seen_directives:
+            raise DirectiveRepeatedError(directive=directive)
+
+        seen_directives.add(type(directive))
+
+
 # Built-in directives
 
 
@@ -501,11 +527,9 @@ class CacheRulesDirective(
         super().__init__(cache_time=cache_time, cache_per_user=cache_per_user)
 
     def __connected__(self, other: Any) -> None:
-        from undine import Entrypoint  # noqa: PLC0415
-
         if self.cache_time is ...:
-            if isinstance(other, Entrypoint):
-                self.cache_time = undine_settings.ENTRYPOINT_DEFAULT_CACHE_TIME
+            if hasattr(other, "__default_cache_time__"):
+                self.cache_time = other.__default_cache_time__()
             else:
                 self.cache_time = None  # Inherit from parent
 

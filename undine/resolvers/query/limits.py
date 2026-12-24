@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from undine.gql.info import get_arguments
 from undine.settings import undine_settings
-from undine.utils.graphql.utils import get_arguments
 
 if TYPE_CHECKING:
-    from undine import Entrypoint
+    from undine.entrypoint import Entrypoint
     from undine.pagination import OffsetPagination, OffsetPaginationHandler
     from undine.typing import GQLInfo
 

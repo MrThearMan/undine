@@ -1,24 +1,28 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Unpack
+import base64
+from typing import TYPE_CHECKING, TypeGuard, Unpack
 
-from graphql import GraphQLID, GraphQLNonNull
+from graphql import GraphQLID, GraphQLInterfaceType, GraphQLNonNull
 from graphql.type.scalars import serialize_id
 
-from undine import InterfaceField, InterfaceType
 from undine.exceptions import InterfaceFieldNodeIDError
-
-from .utils import decode_base64, encode_base64
+from undine.interface import InterfaceField, InterfaceType
 
 if TYPE_CHECKING:
-    from undine import Field
+    from graphql import GraphQLOutputType
+
+    from undine.query import Field
     from undine.typing import InterfaceFieldParams
 
 
 __all__ = [
     "Node",
     "NodeIDField",
+    "decode_base64",
+    "encode_base64",
     "from_global_id",
+    "is_node_interface",
     "to_global_id",
 ]
 
@@ -65,3 +69,19 @@ def from_global_id(global_id: str) -> tuple[str, str | int]:
     if object_id.isdigit():
         return typename, int(object_id)
     return typename, object_id
+
+
+def encode_base64(string: str) -> str:
+    return base64.b64encode(string.encode("utf-8")).decode("ascii")
+
+
+def decode_base64(string: str) -> str:
+    return base64.b64decode(string.encode("ascii")).decode("utf-8")
+
+
+def is_node_interface(field_type: GraphQLOutputType) -> TypeGuard[GraphQLInterfaceType]:
+    return (
+        isinstance(field_type, GraphQLInterfaceType)  # comment here for better formatting
+        and field_type.name == "Node"
+        and "id" in field_type.fields
+    )

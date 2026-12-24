@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import functools
 import itertools
 import operator
@@ -10,7 +11,9 @@ from django.db.models import OrderBy
 from graphql import DirectiveLocation, GraphQLEnumValue, Undefined
 
 from undine.converters import convert_to_description, convert_to_graphql_type, convert_to_order_ref
-from undine.dataclasses import OrderResults
+from undine.core.reflection import default_implementation, get_members, get_wrapped_func, is_subclass
+from undine.core.text import dotpath, get_docstring, to_schema_name
+from undine.db.meta import get_model_field, get_model_fields_for_graphql
 from undine.directives import DirectiveList
 from undine.exceptions import (
     GraphQLInvalidOrderDataError,
@@ -23,12 +26,9 @@ from undine.exceptions import (
     UnionTypeModelsDifferentError,
     UnionTypeRequiresMultipleModelsError,
 )
-from undine.parsers import parse_class_attribute_docstrings
+from undine.gql.type_registry import get_or_create_graphql_enum
+from undine.parsers.parse_docstring import parse_class_attribute_docstrings
 from undine.settings import undine_settings
-from undine.utils.graphql.type_registry import get_or_create_graphql_enum
-from undine.utils.model_utils import get_model_field, get_model_fields_for_graphql
-from undine.utils.reflection import get_members, get_wrapped_func, is_subclass
-from undine.utils.text import dotpath, get_docstring, to_schema_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -36,7 +36,8 @@ if TYPE_CHECKING:
     from django.db.models import Model
     from graphql import GraphQLEnumType, GraphQLInputType
 
-    from undine import InterfaceType, QueryType, UnionType
+    from undine.interface import InterfaceType
+    from undine.query import QueryType
     from undine.typing import (
         DjangoExpression,
         DjangoRequestProtocol,
@@ -46,9 +47,11 @@ if TYPE_CHECKING:
         OrderSetParams,
         VisibilityFunc,
     )
+    from undine.union import UnionType
 
 __all__ = [
     "Order",
+    "OrderResults",
     "OrderSet",
 ]
 
@@ -133,7 +136,9 @@ class OrderSetMeta(type):
         >>> @TaskOrderSet
         >>> class TaskType(QueryType[Task]): ...
         """
-        from undine import InterfaceType, QueryType, UnionType  # noqa: PLC0415
+        from undine.interface import InterfaceType  # noqa: PLC0415
+        from undine.query import QueryType  # noqa: PLC0415
+        from undine.union import UnionType  # noqa: PLC0415
 
         if is_subclass(ref, QueryType):
             cls.__add_to_query_type__(ref)
@@ -292,6 +297,7 @@ class OrderSet[*Ts](metaclass=OrderSetMeta):
     __init__: Callable[[Any], None]
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `OrderSet` is visible in the schema."""
         return True
@@ -482,3 +488,12 @@ def get_orders_for_models(models: tuple[type[Model], ...], exclude: Iterable[str
         result[field_name] = Order(field_name)
 
     return result
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class OrderResults:
+    """Holds the results of a QueryType ordering operation."""
+
+    order_by: list[OrderBy]
+    aliases: dict[str, DjangoExpression]
+    order_count: int = 0

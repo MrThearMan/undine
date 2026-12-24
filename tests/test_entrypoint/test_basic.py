@@ -16,7 +16,7 @@ from graphql import (
 from example_project.app.models import Task
 from undine import Directive, DirectiveArgument, Entrypoint, Field, GQLInfo, QueryType, RootType
 from undine.exceptions import DirectiveLocationError, GraphQLPermissionError
-from undine.resolvers import EntrypointFunctionResolver
+from undine.resolvers.query.simple import EntrypointFunctionResolver
 from undine.typing import DjangoRequestProtocol
 
 

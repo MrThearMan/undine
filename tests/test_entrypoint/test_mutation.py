@@ -15,7 +15,7 @@ from graphql import (
 from example_project.app.models import Task
 from undine import Directive, DirectiveArgument, Entrypoint, MutationType, QueryType, RootType
 from undine.directives import ComplexityDirective
-from undine.resolvers import BulkCreateResolver, CreateResolver
+from undine.resolvers.mutation import BulkCreateResolver, CreateResolver
 
 
 def test_entrypoint__mutation_type__repr() -> None:

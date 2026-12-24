@@ -6,8 +6,8 @@ from asgiref.sync import sync_to_async
 from example_project.app.models import Project, Task
 from tests.factories import TaskFactory
 from undine import Entrypoint, Field, QueryType, RootType, create_schema
+from undine.core.text import dotpath
 from undine.relay import Connection, Node, to_global_id
-from undine.utils.text import dotpath
 
 NODE_QUERY = """
     query Node($id: ID!) {

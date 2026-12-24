@@ -150,6 +150,8 @@ type Query {
 }
 ```
 
+> All `Connections` share the same `PageInfo` type. In Python, it's `PageInfoType` in `undine.relay`.
+
 Querying this `Entrypoint` will return a response like this:
 
 ```json

@@ -1,23 +1,24 @@
 from __future__ import annotations
 
+import dataclasses
 import inspect
 from typing import TYPE_CHECKING, Any
 
 from django.db.models import QuerySet
 from graphql import GraphQLResolveInfo, Undefined
 
-from undine.dataclasses import Parameter
+from undine.core.reflection import get_origin_or_noop, get_signature, is_subclass
 from undine.exceptions import MissingFunctionAnnotationsError, MissingFunctionReturnTypeError, NoFunctionParametersError
 from undine.settings import undine_settings
 from undine.typing import GQLInfo
-from undine.utils.reflection import get_origin_or_noop, get_signature, is_subclass
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from types import FunctionType
+    from types import FunctionType, UnionType
 
 
 __all__ = [
+    "Parameter",
     "parse_first_param_type",
     "parse_parameters",
     "parse_return_annotation",
@@ -102,3 +103,12 @@ def parse_return_annotation(func: FunctionType | Callable[..., Any], *, depth: i
         raise MissingFunctionReturnTypeError(func=func) from None
 
     return sig.return_annotation
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Parameter:
+    """Represents a parameter for a function."""
+
+    name: str
+    annotation: type | UnionType
+    default_value: Any = Undefined

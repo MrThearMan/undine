@@ -7,17 +7,17 @@ from typing import TYPE_CHECKING, Any, ClassVar, Self, Unpack
 from graphql import DirectiveLocation, GraphQLArgument, Undefined
 
 from undine.converters import convert_to_graphql_type
-from undine.dataclasses import TypeRef
+from undine.converters.refs import TypeRef
+from undine.core.reflection import get_members, get_wrapped_func
+from undine.core.text import dotpath, to_schema_name
 from undine.directives import DirectiveList
 from undine.exceptions import (
     GraphQLMissingCalculationArgumentError,
     GraphQLUnexpectedCalculationArgumentError,
     MissingCalculationReturnTypeError,
 )
-from undine.parsers import parse_class_attribute_docstrings
+from undine.parsers.parse_docstring import parse_class_attribute_docstrings
 from undine.settings import undine_settings
-from undine.utils.reflection import get_members, get_wrapped_func
-from undine.utils.text import dotpath, to_schema_name
 
 if TYPE_CHECKING:
     from graphql import GraphQLInputType

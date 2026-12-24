@@ -6,7 +6,7 @@ from graphql import Undefined
 from example_project.app.models import Comment, Project, Task, TaskStep
 from undine import Input, MutationType, QueryType
 from undine.converters import convert_to_default_value
-from undine.dataclasses import LazyLambda, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
 
 
 def test_convert_to_default_value__field() -> None:

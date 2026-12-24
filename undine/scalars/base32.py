@@ -5,7 +5,6 @@ import base64
 from ._definition import ScalarType
 
 __all__ = [
-    "GraphQLBase32",
     "base32_scalar",
 ]
 

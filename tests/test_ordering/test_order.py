@@ -9,9 +9,9 @@ from example_project.app.models import Person, Task
 from tests.helpers import mock_gql_info
 from undine import Directive, DirectiveArgument, GQLInfo, Order, OrderSet
 from undine.exceptions import DirectiveLocationError
+from undine.gql.types import get_underlying_type
 from undine.ordering import OrderSetMeta
 from undine.typing import DjangoExpression, DjangoRequestProtocol
-from undine.utils.graphql.utils import get_underlying_type
 
 
 def test_order__repr() -> None:

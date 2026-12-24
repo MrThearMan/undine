@@ -10,8 +10,8 @@ from example_project.app.models import Task
 from tests.helpers import exact, mock_gql_info
 from undine import Directive, DirectiveArgument, Input, MutationType, QueryType
 from undine.exceptions import DirectiveLocationError, MissingModelGenericError, MutationTypeKindCannotBeDeterminedError
+from undine.gql.type_registry import GRAPHQL_REGISTRY
 from undine.typing import GQLInfo, MutationKind
-from undine.utils.graphql.type_registry import GRAPHQL_REGISTRY
 
 
 def test_mutation_type__str() -> None:

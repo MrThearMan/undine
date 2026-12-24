@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING, Any, Optional
 from django.db.models.manager import BaseManager
 
 from undine.exceptions import GraphQLFieldNotNullableError, GraphQLModelNotFoundError
+from undine.gql.info import get_queried_field_name, pre_evaluate_request_user
 from undine.optimizer.optimizer import optimize_async, optimize_sync
 from undine.settings import undine_settings
-from undine.utils.graphql.utils import get_queried_field_name, pre_evaluate_request_user
 
 from .limits import entrypoint_limit
 
@@ -17,7 +17,8 @@ if TYPE_CHECKING:
     from django.db.models import Model, Q, QuerySet
     from graphql.pyutils import AwaitableOrValue
 
-    from undine import Entrypoint, Field, QueryType
+    from undine.entrypoint import Entrypoint
+    from undine.query import Field, QueryType
     from undine.typing import GQLInfo
 
 __all__ = [

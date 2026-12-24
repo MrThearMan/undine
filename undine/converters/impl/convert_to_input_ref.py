@@ -19,12 +19,12 @@ from django.db.models.fields.related_descriptors import (
 from django.db.models.query_utils import DeferredAttribute
 from graphql import GraphQLEnumType, GraphQLInputObjectType, GraphQLList, GraphQLNonNull, GraphQLScalarType
 
-from undine import Input, MutationType
 from undine.converters import convert_to_input_ref
-from undine.dataclasses import LazyLambda, TypeRef
+from undine.converters.refs import LazyLambda, TypeRef
+from undine.db.meta import generic_foreign_key_for_generic_relation, get_model_field, get_related_name
 from undine.exceptions import InvalidInputMutationTypeError, ModelFieldDoesNotExistError
+from undine.mutation.mutation_type import Input, MutationType
 from undine.typing import GenericField, Lambda, ModelField, MutationKind, RelatedField, RelationType
-from undine.utils.model_utils import generic_foreign_key_for_generic_relation, get_model_field, get_related_name
 
 
 @convert_to_input_ref.register

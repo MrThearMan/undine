@@ -4,7 +4,7 @@ import asyncio
 import dataclasses
 import warnings
 from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator
-from contextlib import AsyncExitStack, aclosing, contextmanager, nullcontext, suppress
+from contextlib import AsyncExitStack, aclosing, contextmanager, nullcontext
 from functools import wraps
 from inspect import isawaitable
 from typing import TYPE_CHECKING, Any
@@ -16,23 +16,17 @@ from graphql import (
     ExecutionHooks,
     ExecutionResult,
     ExperimentalIncrementalExecutionResults,
-    GraphQLEnumType,
     GraphQLError,
     MiddlewareManager,
     OperationType,
-    ParallelVisitor,
-    TypeInfo,
-    TypeInfoVisitor,
-    ValidationContext,
-    ast_from_value,
     is_non_null_type,
     parse,
-    visit,
 )
 from graphql.execution.execute import execute_subscription
 from graphql.execution.executor import to_nodes
 from graphql.execution.incremental.incremental_executor import IncrementalExecutor
 
+from undine.core.reflection import cancel_awaitable
 from undine.exceptions import (
     GraphQLAsyncNotSupportedError,
     GraphQLCannotUseHTTPForMutationsNonPostRequestError,
@@ -53,13 +47,13 @@ from undine.exceptions import (
     GraphQLUnexpectedError,
     GraphQLUnexpectedMultiplePayloadsError,
     GraphQLUnsupportedProtocolForSubscriptionsError,
-    GraphQLValidationAbortedError,
 )
-from undine.hooks import (
+from undine.gql.document import get_operation_type
+from undine.gql.errors import get_error_execution_result, graphql_errors_hook, located_validation_error
+from undine.hook_managers import (
     ExecutionLifecycleHookManager,
-    LifecycleHook,
-    LifecycleHookContext,
     OperationLifecycleHookManager,
+    create_lifecycle_hook_context,
     with_execution_lifecycle_hooks_manager,
     with_execution_lifecycle_hooks_manager_async,
     with_operation_lifecycle_hooks_manager,
@@ -69,19 +63,11 @@ from undine.hooks import (
     with_validation_lifecycle_hooks_manager,
     with_validation_lifecycle_hooks_manager_async,
 )
-from undine.http.utils import get_graphql_event_stream_token
+from undine.hooks import LifecycleHook
+from undine.http.request import get_graphql_event_stream_token
 from undine.settings import undine_settings
 from undine.typing import GQLContext
-from undine.utils.graphql.undine_extensions import get_undine_orderset
-from undine.utils.graphql.utils import (
-    get_error_execution_result,
-    get_operation_type,
-    get_underlying_type,
-    graphql_errors_hook,
-    located_validation_error,
-)
-from undine.utils.graphql.validation_rules import get_validation_rules
-from undine.utils.reflection import cancel_awaitable
+from undine.validation.document import should_hide_suggestions, validate_graphql_document
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Generator, Iterable, Sequence
@@ -89,25 +75,21 @@ if TYPE_CHECKING:
     from graphql import (
         AsyncWorkFinishedInfo,
         DocumentNode,
-        GraphQLInputType,
         GraphQLList,
         GraphQLObjectType,
         GraphQLOutputType,
         GraphQLResolveInfo,
-        GraphQLSchema,
-        ValueNode,
     )
     from graphql.execution.collect_fields import DeferUsage, FieldDetailsList, GroupedFieldSet
     from graphql.execution.incremental.incremental_executor import DeliveryGroupMap
     from graphql.pyutils import AwaitableOrValue, Path
 
-    from undine.dataclasses import GraphQLHttpParams
+    from undine.hooks import LifecycleHookContext
+    from undine.http.params import GraphQLHttpParams
     from undine.typing import DjangoRequestProtocol, GraphQLResult, GraphQLStream
 
 __all__ = [
-    "execute_graphql_http_async",
-    "execute_graphql_http_sync",
-    "execute_graphql_with_subscription",
+    "UndineExecutor",
 ]
 
 
@@ -140,12 +122,12 @@ def raised_exceptions_as_execution_results_sync[**P](
 def execute_graphql_http_sync(params: GraphQLHttpParams, request: DjangoRequestProtocol) -> ExecutionResult:
     """
     Executes a GraphQL operation received from an HTTP request synchronously.
-    Assumes that the schema has been validated (e.g. created using `undine.schema.create_schema`).
+    Assumes that the schema has been validated (e.g. created using `undine.schema.create.create_schema`).
 
     :param params: GraphQL request parameters.
     :param request: The request to use as the GraphQL execution context value.
     """
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     return _run_operation_sync(context)
 
 
@@ -196,7 +178,7 @@ def _validate_document_sync(context: LifecycleHookContext) -> None:
         return
 
     if context.validation_errors is None:
-        context.validation_errors = _validate(
+        context.validation_errors = validate_graphql_document(
             document=context.document,  # type: ignore[arg-type]
             variables=context.variables,
             request=context.request,
@@ -274,12 +256,12 @@ def raised_exceptions_as_execution_results_async[**P](
 async def execute_graphql_http_async(params: GraphQLHttpParams, request: DjangoRequestProtocol) -> GraphQLResult:
     """
     Executes a GraphQL operation received from an HTTP request asynchronously.
-    Assumes that the schema has been validated (e.g. created using `undine.schema.create_schema`).
+    Assumes that the schema has been validated (e.g. created using `undine.schema.create.create_schema`).
 
     :param params: GraphQL request parameters.
     :param request: The request to use as the GraphQL execution context value.
     """
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     return await _run_operation_async(context)
 
 
@@ -327,7 +309,7 @@ async def _validate_document_async(context: LifecycleHookContext) -> None:  # no
         return
 
     if context.validation_errors is None:
-        context.validation_errors = _validate(
+        context.validation_errors = validate_graphql_document(
             document=context.document,  # type: ignore[arg-type]
             variables=context.variables,
             request=context.request,
@@ -428,12 +410,12 @@ async def execute_graphql_with_subscription(
 ) -> GraphQLResult | GraphQLStream:
     """
     Executes a GraphQL operation with subscriptions support asynchronously.
-    Assumes that the schema has been validated (e.g. created using `undine.schema.create_schema`).
+    Assumes that the schema has been validated (e.g. created using `undine.schema.create.create_schema`).
 
     :param params: GraphQL request parameters.
     :param request: The request to use as the GraphQL execution context value.
     """
-    context = LifecycleHookContext.from_graphql_params(params=params, request=request)
+    context = create_lifecycle_hook_context(params=params, request=request)
     return await _run_operation_with_subscription(context)
 
 
@@ -694,7 +676,7 @@ def _get_executor(
         raw_variable_values=variable_values,
         operation_name=operation_name,
         middleware=middleware,
-        hide_suggestions=_hide_suggestions(),
+        hide_suggestions=should_hide_suggestions(),
         enable_early_execution=undine_settings.INCREMENTAL_DELIVERY_EARLY_EXECUTION,
         abort_signal=None if execution_timeout is None else execution_timeout.controller.signal,
         hooks=None if execution_timeout is None else ExecutionHooks(async_work_finished=execution_timeout.on_finished),
@@ -730,52 +712,9 @@ class _ExecutionTimeout:
         self.stop()
 
 
-def _hide_suggestions() -> bool:
-    if not undine_settings.ALLOW_DID_YOU_MEAN_SUGGESTIONS:
-        return True
-
-    # Suggestions could reveal parts of the schema that are hidden from the user.
-    schema = undine_settings.SCHEMA
-    return bool(schema.extensions.get(undine_settings.VISIBILITY_ACTIVE_EXTENSIONS_KEY, False))
-
-
 def _get_middleware_manager(lifecycle_hooks: list[LifecycleHook]) -> MiddlewareManager | None:
     hooks = [hook for hook in lifecycle_hooks if hook.__class__.resolve != LifecycleHook.resolve]
     return MiddlewareManager(*reversed(hooks)) if hooks else None
-
-
-def _validate(
-    document: DocumentNode,
-    variables: dict[str, Any] | None = None,
-    request: DjangoRequestProtocol | None = None,
-) -> list[GraphQLError]:
-    errors: list[GraphQLError] = []
-
-    def on_error(error: GraphQLError) -> None:
-        if len(errors) >= undine_settings.MAX_ERRORS:
-            errors.append(GraphQLValidationAbortedError())
-            raise GraphQLValidationAbortedError
-
-        errors.append(error)
-
-    type_info = TypeInfo(schema=undine_settings.SCHEMA)
-
-    context = UndineValidationContext(
-        schema=undine_settings.SCHEMA,
-        document=document,
-        variables=variables or {},
-        request=request,
-        type_info=type_info,
-        on_error=on_error,
-        hide_suggestions=_hide_suggestions(),
-    )
-
-    visitors = [rule(context) for rule in get_validation_rules(inside_request=request is not None)]
-
-    with suppress(GraphQLValidationAbortedError):
-        visit(document, TypeInfoVisitor(type_info, ParallelVisitor(visitors)))
-
-    return errors
 
 
 @contextmanager
@@ -970,52 +909,3 @@ class UndineExecutor(IncrementalExecutor):
         first_error, *other_errors = raw_error.flatten()
         self.collected_errors.add(first_error, path)
         self.collected_errors.errors.extend(other_errors)
-
-
-class UndineValidationContext(ValidationContext):
-    """Custom GraphQL validation context class."""
-
-    def __init__(  # noqa: PLR0917
-        self,
-        schema: GraphQLSchema,
-        document: DocumentNode,
-        variables: dict[str, Any],
-        request: DjangoRequestProtocol | None,
-        type_info: TypeInfo,
-        on_error: Callable[[GraphQLError], None],
-        *,
-        hide_suggestions: bool = False,
-    ) -> None:
-        super().__init__(
-            schema=schema,
-            ast=document,
-            type_info=type_info,
-            on_error=on_error,
-            hide_suggestions=hide_suggestions,
-        )
-        self.variables = variables
-        self.request = request
-
-    def variable_as_ast(self, variable: str, type_: GraphQLInputType) -> ValueNode | None:
-        """Get the AST for the given variable."""
-        value = self.variables.get(variable)
-        if value is None:
-            return None
-
-        # If the variable is for an `OrderSet`, we need to convert the value to the python enum value.
-        plain_type = get_underlying_type(type_)
-        if isinstance(plain_type, GraphQLEnumType) and get_undine_orderset(plain_type) is not None:
-            try:
-                if isinstance(value, str):
-                    value = plain_type.values[value].value
-                elif isinstance(value, list) and all(isinstance(item, str) for item in value):
-                    value = [plain_type.values[item].value for item in value]
-                else:
-                    return None
-            except Exception:  # noqa: BLE001
-                return None
-
-        try:
-            return ast_from_value(value, type_)
-        except Exception:  # noqa: BLE001
-            return None

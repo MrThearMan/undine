@@ -6,7 +6,7 @@ import pytest
 from django.utils.functional import SimpleLazyObject
 from graphql import DirectiveLocation, GraphQLEnumType, GraphQLField, GraphQLNonNull, GraphQLString
 
-from example_project.app.models import Project, Task
+from example_project.app.models import Comment, Project, Task
 from tests.factories import TaskFactory
 from tests.helpers import exact, mock_gql_info
 from undine import Directive, DirectiveArgument, Field, FilterSet, GQLInfo, OrderSet, QueryType
@@ -16,10 +16,10 @@ from undine.exceptions import (
     MissingModelGenericError,
     QueryTypeOptimizationsRenamedWarning,
 )
+from undine.gql.type_registry import GRAPHQL_REGISTRY
 from undine.optimizer.optimizer import OptimizationData
-from undine.query import QUERY_TYPE_REGISTRY
+from undine.query import QUERY_TYPE_REGISTRY, LazyGenericForeignKey, LazyRelation
 from undine.scalars import GraphQLDateTime
-from undine.utils.graphql.type_registry import GRAPHQL_REGISTRY
 
 
 def test_query_type__str() -> None:
@@ -362,3 +362,20 @@ def test_query_type__contains() -> None:
 
     assert "name" in TaskType
     assert "nonexistent" not in TaskType
+
+
+def test_lazy_relation__get_type() -> None:
+    class ProjectType(QueryType[Project]): ...
+
+    field = Task._meta.get_field("project")
+    lazy = LazyRelation(field=field)
+    assert lazy.get_type() is ProjectType
+
+
+def test_lazy_generic_foreign_key__get_types() -> None:
+    class TaskType(QueryType[Task]): ...
+
+    field = Comment._meta.get_field("target")
+    lazy = LazyGenericForeignKey(field=field)
+    types = lazy.get_types()
+    assert TaskType in types

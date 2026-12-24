@@ -7,7 +7,7 @@ import pytest
 from example_project.app.models import ServiceRequest, Task, TaskStep, TaskTypeChoices
 from undine import Entrypoint, Field, GQLInfo, Input, MutationType, QueryType, RootType, create_schema
 from undine.exceptions import GraphQLValidationError
-from undine.utils.mutation_tree import mutate
+from undine.mutation.tree import mutate
 
 # Single
 

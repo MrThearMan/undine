@@ -8,12 +8,13 @@ from typing import TYPE_CHECKING, Any, ClassVar, Protocol, Self
 
 from graphql import ExecutionResult, GraphQLError, OperationType
 
+from undine.core.logging import logger
 from undine.exceptions import SentrySDK2DeprecationWarning
+from undine.gql.document import get_operation_definition
+from undine.gql.errors import get_unmasked_error
+from undine.gql.redaction import redact_document, redact_variables
 from undine.hooks import HookPriority, LifecycleHook
 from undine.settings import undine_settings
-from undine.utils.graphql.redaction import redact_document, redact_variables
-from undine.utils.graphql.utils import get_operation_definition, get_unmasked_error
-from undine.utils.logging import logger
 
 try:
     import sentry_sdk
@@ -55,6 +56,13 @@ __all__ = [
     "RecordedSpan",
     "SentryFullHook",
     "SentryHook",
+    "never_skip_field_spans",
+    "no_op_span_callback",
+    "no_traced_variables",
+    "redacted_variables",
+    "report_all_errors",
+    "report_server_errors",
+    "skip_introspection_queries",
 ]
 
 

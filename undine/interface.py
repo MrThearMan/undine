@@ -6,22 +6,29 @@ from typing import TYPE_CHECKING, Any, ClassVar, Unpack
 from graphql import DirectiveLocation, GraphQLField, Undefined
 
 from undine.converters import convert_to_graphql_argument_map, convert_to_graphql_type, is_many
-from undine.dataclasses import TypeRef
+from undine.converters.refs import TypeRef
+from undine.core.reflection import (
+    FunctionEqualityWrapper,
+    default_implementation,
+    get_members,
+    get_wrapped_func,
+    is_subclass,
+)
+from undine.core.text import dotpath, get_docstring, to_schema_name
 from undine.directives import CacheRulesDirective, ComplexityDirective, DirectiveList
 from undine.exceptions import InterfaceFieldTypeMismatchError
-from undine.parsers import parse_class_attribute_docstrings
+from undine.gql.type_registry import get_or_create_graphql_interface_type
+from undine.parsers.parse_docstring import parse_class_attribute_docstrings
 from undine.query import QueryType
 from undine.settings import undine_settings
-from undine.utils.graphql.type_registry import get_or_create_graphql_interface_type
-from undine.utils.reflection import FunctionEqualityWrapper, get_members, get_wrapped_func, is_subclass
-from undine.utils.text import dotpath, get_docstring, to_schema_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from graphql import GraphQLArgumentMap, GraphQLInterfaceType, GraphQLOutputType
 
-    from undine import FilterSet, OrderSet
+    from undine.filtering import FilterSet
+    from undine.ordering import OrderSet
     from undine.query import Field
     from undine.typing import DjangoRequestProtocol, InterfaceFieldParams, InterfaceTypeParams, VisibilityFunc
 
@@ -220,6 +227,7 @@ class InterfaceType(metaclass=InterfaceTypeMeta):
     __init__: Callable[[Any], None]
 
     @classmethod
+    @default_implementation
     def __is_visible__(cls, request: DjangoRequestProtocol) -> bool:
         """Determine if the given `InterfaceType` is visible in the schema."""
         return True

@@ -17,12 +17,12 @@ from tests.test_integrations.test_channels.helpers import (
     session_aload,
     submit_sse_operation,
 )
-from undine.typing import SSEState
-from undine.utils.graphql.server_sent_events import (
+from undine.transport.sse.single_connection import (
     get_sse_operation_key,
     get_sse_stream_state_key,
     get_sse_stream_token_key,
 )
+from undine.typing import SSEState
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),

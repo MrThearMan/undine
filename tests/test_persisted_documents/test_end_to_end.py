@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Generator
 
 import pytest
 
@@ -9,25 +8,15 @@ from pytest_undine.client import GraphQLClientHTTPResponse
 from pytest_undine.query_logging import DBQueryData
 from tests.factories import PersistedDocumentFactory
 from undine import Entrypoint, RootType, create_schema
-from undine.persisted_documents.apps import UndinePersistedDocumentsConfig
-from undine.persisted_documents.models import PersistedDocument
-from undine.persisted_documents.utils import to_document_id
+from undine.http.params import GraphQLRequestParamsParser
+from undine.persisted_documents.models import PersistedDocument, to_document_id
 
 
 @pytest.fixture
-def _no_persisted_documents(settings) -> Generator[None, None, None]:
-    """Disable persisted documents for the duration of a test."""
-    app_name = UndinePersistedDocumentsConfig.name
-
-    try:
-        index: int = settings.INSTALLED_APPS.index(app_name)
-    except ValueError:
-        yield
-        return
-
-    settings.INSTALLED_APPS.pop(index)
-    yield
-    settings.INSTALLED_APPS.insert(index, app_name)
+def _no_persisted_documents(monkeypatch) -> None:
+    """Act as if the persisted documents app is not installed."""
+    monkeypatch.setattr(GraphQLRequestParamsParser, "document_lookup", None)
+    monkeypatch.setattr(GraphQLRequestParamsParser, "document_lookup_async", None)
 
 
 # Persisted documents

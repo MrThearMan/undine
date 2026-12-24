@@ -7,33 +7,34 @@ from typing import Any
 
 from graphql import GraphQLFieldResolver
 
-from undine import Entrypoint, InterfaceType, MutationType, QueryType, UnionType
 from undine.converters import convert_to_entrypoint_resolver
+from undine.core.reflection import get_origin_or_noop, is_subclass
+from undine.entrypoint import Entrypoint
 from undine.exceptions import InvalidEntrypointMutationTypeError
 from undine.federation.entities import EntitiesRef, EntitiesResolver
+from undine.interface import InterfaceType
+from undine.mutation.mutation_type import MutationType
 from undine.pagination import OffsetPagination
-from undine.parsers import parse_return_annotation
+from undine.parsers.parse_annotations import parse_return_annotation
+from undine.query import QueryType
 from undine.relay import Connection, Node
-from undine.resolvers import (
+from undine.resolvers.mutation import (
     BulkCreateResolver,
     BulkDeleteResolver,
     BulkUpdateResolver,
-    ConnectionResolver,
     CreateResolver,
     DeleteResolver,
-    EntrypointFunctionResolver,
-    InterfaceTypeResolver,
-    NodeResolver,
-    QueryTypeManyResolver,
-    QueryTypeSingleResolver,
-    SubscriptionValueResolver,
-    UnionTypeResolver,
     UpdateResolver,
 )
-from undine.resolvers.query import InterfaceTypeConnectionResolver, UnionTypeConnectionResolver
-from undine.subscriptions import SignalSubscription
+from undine.resolvers.query.interface_type import InterfaceTypeConnectionResolver, InterfaceTypeResolver
+from undine.resolvers.query.query_type import QueryTypeManyResolver, QueryTypeSingleResolver
+from undine.resolvers.query.relay import ConnectionResolver, NodeResolver
+from undine.resolvers.query.simple import EntrypointFunctionResolver
+from undine.resolvers.query.union_type import UnionTypeConnectionResolver, UnionTypeResolver
+from undine.resolvers.subscription import SubscriptionValueResolver
+from undine.subscriptions.signals import SignalSubscription
 from undine.typing import MutationKind
-from undine.utils.reflection import get_origin_or_noop, is_subclass
+from undine.union import UnionType
 
 
 @convert_to_entrypoint_resolver.register

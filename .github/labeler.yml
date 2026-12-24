@@ -15,8 +15,8 @@ github_actions:
 "area: caching":
   - changed-files:
       - any-glob-to-any-file:
-          - "undine/utils/graphql/caching.py"
-          - "undine/utils/lru_cache.py"
+          - "undine/caching/**"
+          - "tests/test_caching/**"
           - "docs/caching.md"
           - "docs/snippets/caching/**"
 
@@ -32,8 +32,9 @@ github_actions:
   - changed-files:
       - any-glob-to-any-file:
           - "undine/exceptions.py"
-          - "undine/utils/graphql/error_unions.py"
+          - "undine/gql/error_unions.py"
           - "tests/test_exceptions.py"
+          - "tests/test_gql/test_error_unions.py"
 
 "area: federation":
   - changed-files:
@@ -61,7 +62,7 @@ github_actions:
 "area: mutations":
   - changed-files:
       - any-glob-to-any-file:
-          - "undine/mutation.py"
+          - "undine/mutation/**"
           - "undine/resolvers/mutation.py"
           - "tests/test_mutation/**"
           - "docs/mutations.md"
@@ -84,8 +85,7 @@ github_actions:
           - "undine/pagination.py"
           - "undine/relay/**"
           - "tests/test_pagination.py"
-          - "tests/test_keyset_pagination.py"
-          - "tests/test_relay.py"
+          - "tests/test_relay/**"
           - "docs/pagination.md"
           - "docs/snippets/pagination/**"
 
@@ -108,14 +108,13 @@ github_actions:
 "area: postgres":
   - changed-files:
       - any-glob-to-any-file:
-          - "undine/utils/full_text_search.py"
-          - "tests/test_utils/test_full_text_search.py"
+          - "undine/db/full_text_search.py"
+          - "tests/test_db/test_full_text_search.py"
 
 "area: schema":
   - changed-files:
       - any-glob-to-any-file:
-          - "undine/schema.py"
-          - "undine/utils/graphql/sdl_printer.py"
+          - "undine/schema/**"
           - "undine/management/commands/print_schema.py"
           - "undine/management/commands/check_schema_changes.py"
           - "tests/test_schema/**"
@@ -125,7 +124,8 @@ github_actions:
 "area: security":
   - changed-files:
       - any-glob-to-any-file:
-          - "undine/utils/graphql/validation_rules/**"
+          - "undine/validation/**"
+          - "tests/test_validation/**"
           - "undine/resolvers/query/limits.py"
           - "undine/converters/impl/convert_to_*_complexity.py"
           - "docs/validation-rules.md"
@@ -134,8 +134,9 @@ github_actions:
 "area: subscriptions":
   - changed-files:
       - any-glob-to-any-file:
-          - "undine/subscriptions.py"
+          - "undine/subscriptions/**"
           - "undine/resolvers/subscription.py"
-          - "tests/test_subscriptions.py"
+          - "tests/test_subscriptions/**"
+          - "tests/test_resolvers/test_subscription.py"
           - "docs/subscriptions.md"
           - "docs/snippets/subscriptions/**"

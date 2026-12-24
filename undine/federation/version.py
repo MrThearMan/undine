@@ -1,6 +1,13 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+from undine.exceptions import DirectiveVersionError
 from undine.settings import undine_settings
+
+if TYPE_CHECKING:
+    from undine.directives import Directive
+
 
 __all__ = [
     "SUPPORTED_FEDERATION_VERSIONS",
@@ -46,3 +53,11 @@ def parse_version(value: str) -> tuple[int, ...]:
 
 def get_federation_spec_url() -> str:
     return f"https://specs.apollo.dev/federation/v{undine_settings.FEDERATION_VERSION}"
+
+
+def validate_directive_min_version(cls: type[Directive]) -> None:
+    min_version: str | None = cls.__extensions__.get(undine_settings.FEDERATION_MIN_VERSION_EXTENSIONS_KEY)
+    if min_version is None:
+        return
+    if not is_supported_in_federation_version(min_version):
+        raise DirectiveVersionError(directive=cls.__schema_name__, min_version=min_version)

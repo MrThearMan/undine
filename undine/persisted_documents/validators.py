@@ -6,8 +6,8 @@ from typing import Any
 from django.core.exceptions import ValidationError
 from graphql import GraphQLError, parse
 
-from undine.execution import _validate
 from undine.settings import undine_settings
+from undine.validation.document import validate_graphql_document
 
 __all__ = [
     "validate_document",
@@ -46,6 +46,6 @@ def validate_document(value: Any) -> None:
     except GraphQLError as parse_error:
         raise ValidationError(parse_error.message) from parse_error
 
-    validation_errors = _validate(document=document)
+    validation_errors = validate_graphql_document(document=document)
     if validation_errors:
         raise ValidationError([error.message for error in validation_errors])

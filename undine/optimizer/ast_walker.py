@@ -1,38 +1,35 @@
 from __future__ import annotations
 
+import dataclasses
 import itertools
+from collections import defaultdict
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeGuard
 
+from django.db.models import ForeignKey
 from graphql import (
     FieldNode,
     FragmentSpreadNode,
+    GraphQLIncludeDirective,
     GraphQLInterfaceType,
     GraphQLObjectType,
+    GraphQLSkipDirective,
     GraphQLUnionType,
     InlineFragmentNode,
+    get_directive_values,
 )
 from graphql.execution.collect_fields import get_field_entry_key
 
-from undine.dataclasses import AbstractSelections
+from undine.core.text import to_snake_case
+from undine.db.meta import get_model_field, is_generic_foreign_key, is_to_many, is_to_one
 from undine.exceptions import GraphQLOptimizerError, ModelFieldError
+from undine.gql.fragment_arguments import get_collected_field_node_ids, uses_fragment_arguments
+from undine.gql.info import copy_info, get_field_def
+from undine.gql.types import get_underlying_type, is_typename_metafield
+from undine.gql.undine_extensions import get_undine_interface_type, get_undine_query_type
+from undine.relay.connection import is_connection, is_edge, is_page_info
+from undine.relay.node import is_node_interface
 from undine.settings import undine_settings
-from undine.utils.graphql.fragment_arguments import get_collected_field_node_ids, uses_fragment_arguments
-from undine.utils.graphql.undine_extensions import get_undine_interface_type, get_undine_query_type
-from undine.utils.graphql.utils import (
-    copy_info,
-    get_field_def,
-    get_underlying_type,
-    is_connection,
-    is_edge,
-    is_node_interface,
-    is_page_info,
-    is_relation_id,
-    is_typename_metafield,
-    should_skip_node,
-)
-from undine.utils.model_utils import get_model_field, is_generic_foreign_key, is_to_many, is_to_one
-from undine.utils.text import to_snake_case
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -47,11 +44,15 @@ if TYPE_CHECKING:
         GraphQLScalarType,
         SelectionNode,
     )
+    from graphql.execution.values import NodeWithDirective, VariableValues
 
     from undine.typing import GQLInfo, ModelField, ObjectSelections, Selections, ToManyField, ToOneField
 
 __all__ = [
+    "AbstractSelections",
     "GraphQLASTWalker",
+    "is_relation_id",
+    "should_skip_node",
 ]
 
 
@@ -374,3 +375,27 @@ class GraphQLASTWalker:  # noqa: PLR0904
             yield
         finally:
             self.info = parent_info
+
+
+def is_relation_id(field: ModelField, field_node: FieldNode) -> TypeGuard[ForeignKey]:
+    return isinstance(field, ForeignKey) and field.get_attname() == to_snake_case(field_node.name.value)
+
+
+def should_skip_node(node: NodeWithDirective, variable_values: VariableValues) -> bool:
+    skip_args = get_directive_values(GraphQLSkipDirective, node, variable_values)
+    if skip_args is not None and skip_args["if"] is True:
+        return True
+
+    include_args = get_directive_values(GraphQLIncludeDirective, node, variable_values)
+    return include_args is not None and include_args["if"] is False
+
+
+@dataclasses.dataclass(slots=True)
+class AbstractSelections:
+    """Flattened selections for an abstract type."""
+
+    field_nodes: list[FieldNode] = dataclasses.field(default_factory=list)
+    """Fields selected on the abstract type itself. These are selected from every member."""
+
+    member_selections: dict[str, list[SelectionNode]] = dataclasses.field(default_factory=lambda: defaultdict(list))
+    """Selections meant for a single member, by that member's type name."""

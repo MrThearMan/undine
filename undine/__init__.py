@@ -6,10 +6,10 @@ from .directives import Directive, DirectiveArgument
 from .entrypoint import Entrypoint, RootType
 from .filtering import Filter, FilterSet
 from .interface import InterfaceField, InterfaceType
-from .mutation import Input, MutationType
+from .mutation.mutation_type import Input, MutationType
 from .ordering import Order, OrderSet
 from .query import Field, QueryType
-from .schema import create_schema
+from .schema.create import create_schema
 from .typing import GQLInfo
 from .union import UnionType
 

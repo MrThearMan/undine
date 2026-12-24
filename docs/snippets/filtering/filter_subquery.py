@@ -1,7 +1,7 @@
 from django.db.models import OuterRef
 
 from undine import Filter, FilterSet
-from undine.utils.model_utils import SubqueryCount
+from undine.db.expressions import SubqueryCount
 
 from .models import Task
 

@@ -5,7 +5,6 @@ from django.core.validators import validate_ipv6_address
 from ._definition import ScalarType
 
 __all__ = [
-    "GraphQLIPv6",
     "ipv6_scalar",
 ]
 

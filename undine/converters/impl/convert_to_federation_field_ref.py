@@ -8,11 +8,13 @@ from typing import Any
 
 from graphql import GraphQLType, UndefinedType
 
-from undine import InterfaceType, QueryType, UnionType
 from undine.converters import convert_to_federation_field_ref
-from undine.dataclasses import TypeRef
+from undine.converters.refs import TypeRef
 from undine.exceptions import MissingFederationFieldRefError
 from undine.federation.federation_type import FederationField, FederationType
+from undine.interface import InterfaceType
+from undine.query import QueryType
+from undine.union import UnionType
 
 
 @convert_to_federation_field_ref.register

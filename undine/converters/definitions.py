@@ -8,9 +8,9 @@ from django.db.models.constants import LOOKUP_SEP
 from django.db.models.functions import TruncDate, TruncTime
 from graphql import GraphQLArgumentMap, GraphQLFieldResolver, GraphQLInputType, GraphQLOutputType
 
+from undine.core.function_dispatcher import FunctionDispatcher
+from undine.core.reflection import has_callable_attribute, is_subclass
 from undine.typing import DjangoExpression, GraphQLFilterResolver, SupportsLookup, TypeHint
-from undine.utils.function_dispatcher import FunctionDispatcher
-from undine.utils.reflection import has_callable_attribute, is_subclass
 
 __all__ = [
     "convert_lookup_to_graphql_type",
