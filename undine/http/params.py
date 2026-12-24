@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 __all__ = [
     "GraphQLHttpParams",
     "GraphQLRequestParamsParser",
+    "register_document_lookup",
 ]
 
 
@@ -44,7 +45,7 @@ class GraphQLRequestParamsParser:
     """Parse GraphQLParams from a given HttpRequest."""
 
     document_lookup: ClassVar[Callable[[str], str] | None] = None
-    """Finds a persisted document by its ID. Set by the persisted documents app when it's installed."""
+    """Finds a persisted document by its ID. Set with 'register_document_lookup'."""
 
     document_lookup_async: ClassVar[Callable[[str], Awaitable[str]] | None] = None
     """Async version of 'document_lookup'."""
@@ -265,6 +266,16 @@ class GraphQLRequestParamsParser:
         extensions["persistedQueryUsed"] = True
 
         return f"sha256:{sha256_hash}"
+
+
+def register_document_lookup(
+    *,
+    lookup: Callable[[str], str],
+    lookup_async: Callable[[str], Awaitable[str]],
+) -> None:
+    """Set how requests find persisted documents by their ID. Used by the persisted documents app."""
+    GraphQLRequestParamsParser.document_lookup = lookup
+    GraphQLRequestParamsParser.document_lookup_async = lookup_async
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
