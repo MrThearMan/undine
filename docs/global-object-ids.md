@@ -69,3 +69,12 @@ query {
 Note that _Global Object IDs_ (e.g. `U3Vyc29yOnVzZXJuYW1lOjE=` in the above example)
 are meant to be opaque to the client, meaning they aren't supposed to know what they
 contain or how to parse them.
+
+## Global Object ID helpers
+
+To create or parse a _Global Object ID_ in Python, for example in a custom resolver or a test,
+use `to_global_id` and `from_global_id` from `undine.relay`.
+
+```python
+-8<- "global_object_ids/global_id_helpers.py"
+```

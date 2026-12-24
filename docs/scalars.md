@@ -19,6 +19,10 @@ and [`ID`][ID]{:target="_blank"},
 Undine provides its own scalars that are useful for representing common data types
 in Python.
 
+Each scalar is a `GraphQLScalarType` in `undine.scalars`, named with a `GraphQL` prefix,
+for example `GraphQLDate`. Use them when you build `graphql-core` types yourself,
+like in [errors as data](queries.md#errors-as-data).
+
 [Int]: https://spec.graphql.org/draft/#sec-Int
 [Float]: https://spec.graphql.org/draft/#sec-Float
 [String]: https://spec.graphql.org/draft/#sec-String
