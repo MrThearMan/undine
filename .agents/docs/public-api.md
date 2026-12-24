@@ -31,8 +31,7 @@ Use these rules when you put a new name in the contract:
   Dunder methods that wire classes together, such as `__connect__`, are internal.
 - Decorators on members, such as `.permissions` and `.resolve`.
 - Constructor arguments, including class keyword arguments and directive arguments.
-- Callables that settings point at by default, the base classes and protocols that replacements implement,
-  and the documented alternatives such as `never_mask_error`.
+- The base classes and protocols that replacements of a setting implement.
 - The `pytest_undine` fixtures and the client API they return. The `mypy_undine` plugin is public only by the name
   that users enable. Its internals can change freely.
 
@@ -83,6 +82,10 @@ So a member of a semi-public class is semi-public or internal.
 
 Make a name semi-public when users need it for a rare task, such as replacing a part of Undine,
 and its interface follows a part that changes often.
+
+Callables that settings point at by default, and the documented alternatives such as `never_mask_error`,
+are public or semi-public. Make one public when the docs show it for a normal task.
+Make it semi-public when users pick it only to opt in or out of a behavior.
 
 ## Internal
 
