@@ -1810,12 +1810,9 @@ undine.parsers.parse_docstring.RSTDocstringParser.parse_raise_descriptions [1] p
 undine.parsers.parse_docstring.RSTDocstringParser.parse_return_description [classmethod] -> str
 undine.parsers.parse_docstring.RSTDocstringParser.parse_return_description [0] positional-or-keyword cls
 undine.parsers.parse_docstring.RSTDocstringParser.parse_return_description [1] positional-or-keyword docstring: str
-undine.persisted_documents.models.PersistedDocument.DoesNotExist [class]
-undine.persisted_documents.models.PersistedDocument.MultipleObjectsReturned [class]
 undine.persisted_documents.models.PersistedDocument.created_at [DeferredAttribute]
 undine.persisted_documents.models.PersistedDocument.document [DeferredAttribute]
 undine.persisted_documents.models.PersistedDocument.document_id [DeferredAttribute]
-undine.persisted_documents.models.PersistedDocument.objects [ManagerDescriptor]
 undine.relay.Connection.__init__ -> None
 undine.relay.Connection.__init__ [0] positional-only self
 undine.relay.Connection.__init__ [1] positional-only ref: type[QueryType | UnionType | InterfaceType]
