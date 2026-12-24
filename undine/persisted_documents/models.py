@@ -10,10 +10,8 @@ from .validators import validate_document, validate_document_id
 
 __all__ = [
     "PersistedDocument",
-    "PersistedDocumentBase",
     "get_persisted_document",
     "get_persisted_document_async",
-    "to_document_id",
 ]
 
 

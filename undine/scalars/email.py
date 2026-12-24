@@ -5,7 +5,6 @@ from django.core.validators import validate_email
 from ._definition import ScalarType
 
 __all__ = [
-    "GraphQLEmail",
     "email_scalar",
 ]
 

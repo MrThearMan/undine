@@ -16,7 +16,6 @@ if TYPE_CHECKING:
 __all__ = [
     "InMemorySubscriptionBroker",
     "SubscriptionBroker",
-    "SubscriptionEventBuffer",
     "get_subscription_broker",
 ]
 

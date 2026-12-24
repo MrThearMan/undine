@@ -52,11 +52,7 @@ if TYPE_CHECKING:
     )
 
 __all__ = [
-    "OptimizationData",
-    "OptimizationResults",
     "QueryOptimizer",
-    "optimize_async",
-    "optimize_sync",
 ]
 
 

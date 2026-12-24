@@ -56,6 +56,13 @@ __all__ = [
     "RecordedSpan",
     "SentryFullHook",
     "SentryHook",
+    "never_skip_field_spans",
+    "no_op_span_callback",
+    "no_traced_variables",
+    "redacted_variables",
+    "report_all_errors",
+    "report_server_errors",
+    "skip_introspection_queries",
 ]
 
 

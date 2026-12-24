@@ -13,8 +13,7 @@ if TYPE_CHECKING:
     from undine.typing import DjangoRequestProtocol
 
 __all__ = [
-    "parse_document_map",
-    "register_persisted_documents",
+    "default_permission_callback",
 ]
 
 

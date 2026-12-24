@@ -12,8 +12,8 @@ from undine.settings import undine_settings
 from undine.typing import DocstringParserProtocol
 
 __all__ = [
-    "docstring_parser",
-    "parse_class_attribute_docstrings",
+    "PlainDocstringParser",
+    "RSTDocstringParser",
 ]
 
 

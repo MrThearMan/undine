@@ -5,7 +5,6 @@ from inspect import cleandoc
 from ._definition import ScalarType
 
 __all__ = [
-    "GraphQLNull",
     "null_scalar",
 ]
 

@@ -74,10 +74,10 @@ if TYPE_CHECKING:
 
 
 __all__ = [
-    "GRAPHQL_TRANSPORT_WS_PROTOCOL",
-    "GraphQLOverWebSocketHandler",
-    "WebSocketOperation",
     "WebSocketRequest",
+    "connection_init_hook",
+    "ping_hook",
+    "pong_hook",
 ]
 
 
