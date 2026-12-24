@@ -86,7 +86,7 @@ if TYPE_CHECKING:
 
 
 __all__ = [
-    "is_visible",
+    "default_visibility_extra_context",
 ]
 
 

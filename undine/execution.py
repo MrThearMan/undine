@@ -89,9 +89,7 @@ if TYPE_CHECKING:
     from undine.typing import DjangoRequestProtocol, GraphQLResult, GraphQLStream
 
 __all__ = [
-    "execute_graphql_http_async",
-    "execute_graphql_http_sync",
-    "execute_graphql_with_subscription",
+    "UndineExecutor",
 ]
 
 

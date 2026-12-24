@@ -31,6 +31,11 @@ if TYPE_CHECKING:
 __all__ = [
     "DatadogFullHook",
     "DatadogHook",
+    "never_skip_field_spans",
+    "no_op_span_callback",
+    "no_traced_variables",
+    "redacted_variables",
+    "skip_introspection_queries",
 ]
 
 

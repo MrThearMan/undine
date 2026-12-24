@@ -38,6 +38,9 @@ __all__ = [
     "HookPriority",
     "LifecycleHook",
     "LifecycleHookContext",
+    "default_extra_context",
+    "should_read_from_cache",
+    "should_write_to_cache",
 ]
 
 

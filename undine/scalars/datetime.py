@@ -13,7 +13,6 @@ from undine.exceptions import GraphQLScalarInvalidValueError
 from ._definition import ScalarType
 
 __all__ = [
-    "GraphQLDateTime",
     "datetime_scalar",
 ]
 

@@ -9,7 +9,6 @@ from undine.scalars.validators import validate_file_upload, validate_file_url
 from ._definition import ScalarType
 
 __all__ = [
-    "GraphQLFile",
     "file_scalar",
 ]
 

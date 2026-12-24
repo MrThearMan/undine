@@ -75,7 +75,6 @@ if TYPE_CHECKING:
 
 __all__ = [
     "ChannelLayerSubscriptionBroker",
-    "get_channel_layer_or_raise",
     "get_sse_enabled_app",
     "get_websocket_and_sse_enabled_app",
     "get_websocket_enabled_app",

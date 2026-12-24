@@ -5,7 +5,6 @@ from undine.scalars.validators import validate_url
 from ._definition import ScalarType
 
 __all__ = [
-    "GraphQLURL",
     "url_scalar",
 ]
 

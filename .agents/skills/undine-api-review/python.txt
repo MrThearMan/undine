@@ -1,5 +1,4 @@
 pytest_undine.client.AsyncGraphQLClient [class]
-pytest_undine.client.BaseGraphQLClientResponse [class]
 pytest_undine.client.GraphQLClient [class]
 pytest_undine.client.GraphQLClientHTTPResponse [class]
 pytest_undine.client.GraphQLClientIncrementalDeliveryResponse [class]
@@ -9,6 +8,7 @@ pytest_undine.client.GraphQLClientWebSocketResponse [class]
 pytest_undine.fixtures.graphql -> GraphQLClient
 pytest_undine.fixtures.graphql_async -> AsyncGraphQLClient
 pytest_undine.fixtures.undine_settings -> Generator[UndineDefaultSettings, None, None]
+pytest_undine.websocket.TestWebSocket [class]
 undine.Calculation [class]
 undine.CalculationArgument [class]
 undine.DataLoader [class]
@@ -82,7 +82,35 @@ undine.UnionType[keyword].extensions: dict[str, Any] [optional]
 undine.UnionType[keyword].filterset: type[FilterSet] [optional]
 undine.UnionType[keyword].orderset: type[OrderSet] [optional]
 undine.UnionType[keyword].schema_name: str [optional]
+undine.converters.convert_graphql_type_to_python_type [FunctionDispatcher]
+undine.converters.convert_lookup_to_graphql_type [FunctionDispatcher]
+undine.converters.convert_model_field_to_python_type [FunctionDispatcher]
+undine.converters.convert_to_default_value [FunctionDispatcher]
+undine.converters.convert_to_description [FunctionDispatcher]
+undine.converters.convert_to_entrypoint_complexity [FunctionDispatcher]
+undine.converters.convert_to_entrypoint_ref [FunctionDispatcher]
+undine.converters.convert_to_entrypoint_resolver [FunctionDispatcher]
+undine.converters.convert_to_entrypoint_subscription [FunctionDispatcher]
+undine.converters.convert_to_federation_field_ref [FunctionDispatcher]
+undine.converters.convert_to_federation_field_resolver [FunctionDispatcher]
+undine.converters.convert_to_field_complexity [FunctionDispatcher]
+undine.converters.convert_to_field_ref [FunctionDispatcher]
+undine.converters.convert_to_field_resolver [FunctionDispatcher]
+undine.converters.convert_to_filter_lookups -> set[str]
+undine.converters.convert_to_filter_lookups [0] positional-or-keyword ref: SupportsLookup
+undine.converters.convert_to_filter_lookups [1] keyword-only path: str = ''
+undine.converters.convert_to_filter_ref [FunctionDispatcher]
+undine.converters.convert_to_filter_resolver [FunctionDispatcher]
+undine.converters.convert_to_graphql_argument_map [FunctionDispatcher]
 undine.converters.convert_to_graphql_type [FunctionDispatcher]
+undine.converters.convert_to_input_ref [FunctionDispatcher]
+undine.converters.convert_to_order_ref [FunctionDispatcher]
+undine.converters.extend_expression [FunctionDispatcher]
+undine.converters.is_field_nullable [FunctionDispatcher]
+undine.converters.is_input_hidden [FunctionDispatcher]
+undine.converters.is_input_only [FunctionDispatcher]
+undine.converters.is_input_required [FunctionDispatcher]
+undine.converters.is_many [FunctionDispatcher]
 undine.core.function_dispatcher.FunctionDispatcher [class]
 undine.create_schema -> GraphQLSchema
 undine.create_schema [0] keyword-only query: type[RootType]
@@ -95,6 +123,7 @@ undine.db.expressions.SubqueryCount [class]
 undine.exceptions.EmptyFilterResult [class]
 undine.exceptions.GraphQLErrorGroup [class]
 undine.exceptions.GraphQLPermissionError [class]
+undine.exceptions.GraphQLStatusError [class]
 undine.exceptions.GraphQLValidationError [class]
 undine.execution.UndineExecutor [class]
 undine.federation.AuthenticatedDirective [class]
@@ -228,7 +257,6 @@ undine.gql.errors.never_mask_error -> bool
 undine.gql.errors.never_mask_error [0] positional-or-keyword error: GraphQLError
 undine.gql.errors.should_mask_error -> bool
 undine.gql.errors.should_mask_error [0] positional-or-keyword error: GraphQLError
-undine.gql.type_registry [module]
 undine.gql.type_registry.get_or_create_graphql_directive -> GraphQLDirective
 undine.gql.type_registry.get_or_create_graphql_directive [0] keyword-only name: str
 undine.gql.type_registry.get_or_create_graphql_directive [1] keyword-only locations: list[DirectiveLocation]
@@ -275,8 +303,6 @@ undine.gql.type_registry.get_or_create_graphql_union [1] keyword-only types: lis
 undine.gql.type_registry.get_or_create_graphql_union [2] keyword-only resolve_type: Callable[[Any, GQLInfo, GraphQLAbstractType], str | None] | None = None
 undine.gql.type_registry.get_or_create_graphql_union [3] keyword-only description: str | None = None
 undine.gql.type_registry.get_or_create_graphql_union [4] keyword-only extensions: dict[str, Any] | None = None
-undine.gql.type_registry.get_registered_directives -> tuple[GraphQLDirective, ...]
-undine.gql.type_registry.register_builtins -> None
 undine.hooks.HookPriority [enum]
 undine.hooks.HookPriority.TRACING = 100
 undine.hooks.HookPriority.PARSE_CACHE = 200
@@ -294,12 +320,15 @@ undine.hooks.should_read_from_cache -> bool
 undine.hooks.should_read_from_cache [0] positional-or-keyword context: LifecycleHookContext
 undine.hooks.should_write_to_cache -> bool
 undine.hooks.should_write_to_cache [0] positional-or-keyword context: LifecycleHookContext
+undine.integrations.channels.ChannelLayerSubscriptionBroker [class]
 undine.integrations.channels.get_sse_enabled_app -> Any
 undine.integrations.channels.get_sse_enabled_app [0] positional-or-keyword django_application: ASGIHandler
 undine.integrations.channels.get_websocket_and_sse_enabled_app -> Any
 undine.integrations.channels.get_websocket_and_sse_enabled_app [0] positional-or-keyword django_application: ASGIHandler
 undine.integrations.channels.get_websocket_enabled_app -> Any
 undine.integrations.channels.get_websocket_enabled_app [0] positional-or-keyword django_application: ASGIHandler
+undine.integrations.datadog.DatadogFullHook [class]
+undine.integrations.datadog.DatadogHook [class]
 undine.integrations.datadog.never_skip_field_spans -> bool
 undine.integrations.datadog.never_skip_field_spans [0] positional-or-keyword context: LifecycleHookContext
 undine.integrations.datadog.no_op_span_callback -> None
@@ -311,6 +340,8 @@ undine.integrations.datadog.redacted_variables -> dict[str, Any]
 undine.integrations.datadog.redacted_variables [0] positional-or-keyword context: LifecycleHookContext
 undine.integrations.datadog.skip_introspection_queries -> bool
 undine.integrations.datadog.skip_introspection_queries [0] positional-or-keyword context: LifecycleHookContext
+undine.integrations.opentelemetry.OpenTelemetryFullHook [class]
+undine.integrations.opentelemetry.OpenTelemetryHook [class]
 undine.integrations.opentelemetry.never_skip_field_spans -> bool
 undine.integrations.opentelemetry.never_skip_field_spans [0] positional-or-keyword context: LifecycleHookContext
 undine.integrations.opentelemetry.no_op_span_callback -> None
@@ -323,6 +354,8 @@ undine.integrations.opentelemetry.redacted_variables [0] positional-or-keyword c
 undine.integrations.opentelemetry.skip_introspection_queries -> bool
 undine.integrations.opentelemetry.skip_introspection_queries [0] positional-or-keyword context: LifecycleHookContext
 undine.integrations.sentry.RecordedSpan [class]
+undine.integrations.sentry.SentryFullHook [class]
+undine.integrations.sentry.SentryHook [class]
 undine.integrations.sentry.never_skip_field_spans -> bool
 undine.integrations.sentry.never_skip_field_spans [0] positional-or-keyword context: LifecycleHookContext
 undine.integrations.sentry.no_op_span_callback -> None
@@ -339,6 +372,12 @@ undine.integrations.sentry.report_server_errors [0] positional-or-keyword error:
 undine.integrations.sentry.skip_introspection_queries -> bool
 undine.integrations.sentry.skip_introspection_queries [0] positional-or-keyword context: LifecycleHookContext
 undine.optimizer.OptimizationData [class]
+undine.optimizer.optimize_async -> list[T] | T | None
+undine.optimizer.optimize_async [0] positional-or-keyword queryset: QuerySet[T]
+undine.optimizer.optimize_async [1] positional-or-keyword info: GQLInfo
+undine.optimizer.optimize_async [2] keyword-only offset: int = 0
+undine.optimizer.optimize_async [3] keyword-only limit: int | None = None
+undine.optimizer.optimize_async [4] var-keyword kwargs: Any
 undine.optimizer.optimize_sync -> list[T] | T | None
 undine.optimizer.optimize_sync [0] positional-or-keyword queryset: QuerySet[T]
 undine.optimizer.optimize_sync [1] positional-or-keyword info: GQLInfo
@@ -352,6 +391,10 @@ undine.pagination.PaginationHandler [class]
 undine.parsers.parse_docstring.PlainDocstringParser [class]
 undine.parsers.parse_docstring.RSTDocstringParser [class]
 undine.persisted_documents.models.PersistedDocument [class]
+undine.persisted_documents.models.get_persisted_document -> str
+undine.persisted_documents.models.get_persisted_document [0] positional-or-keyword document_id: str
+undine.persisted_documents.models.get_persisted_document_async -> str
+undine.persisted_documents.models.get_persisted_document_async [0] positional-or-keyword document_id: str
 undine.persisted_documents.registration.default_permission_callback -> None
 undine.persisted_documents.registration.default_permission_callback [0] positional-or-keyword request: DjangoRequestProtocol
 undine.persisted_documents.registration.default_permission_callback [1] positional-or-keyword document_map: dict[str, str]
@@ -419,6 +462,7 @@ undine.subscriptions.ModelUpdateSubscription [class]
 undine.subscriptions.SignalSubscription [class]
 undine.subscriptions.brokers.InMemorySubscriptionBroker [class]
 undine.subscriptions.brokers.SubscriptionBroker [class]
+undine.subscriptions.brokers.get_subscription_broker -> SubscriptionBroker
 undine.transport.websocket.WebSocketRequest [class]
 undine.transport.websocket.connection_init_hook -> dict[str, Any] | None
 undine.transport.websocket.connection_init_hook [0] positional-or-keyword request: WebSocketRequest
@@ -428,11 +472,18 @@ undine.transport.websocket.pong_hook -> None
 undine.transport.websocket.pong_hook [0] positional-or-keyword request: WebSocketRequest
 undine.typing.DjangoExpression [class]
 undine.typing.DjangoRequestProtocol [class]
+undine.typing.DjangoResponseProtocol [class]
 undine.typing.DocstringParserProtocol [class]
 undine.typing.GQLContext [class]
 undine.typing.GQLInfo [class]
+undine.typing.ID [NewType]
 undine.typing.Lambda [NewType]
+undine.typing.ObjectSelections [TypeAliasType]
 undine.typing.PersistedDocumentsPermissionsCallback [TypeAliasType]
+undine.typing.Selections [TypeAliasType]
+undine.typing.SupportsLookup [TypeAliasType]
+undine.typing.ToManyField [TypeAliasType]
+undine.typing.ToOneField [TypeAliasType]
 undine.typing.UndineErrorCodes [enum]
 undine.typing.UndineErrorCodes.APQ_HASH_INVALID = 'APQ_HASH_INVALID'
 undine.typing.UndineErrorCodes.APQ_HASH_MISSING = 'APQ_HASH_MISSING'
@@ -588,28 +639,6 @@ pytest_undine.client.AsyncGraphQLClient.over_websocket [7] keyword-only count_qu
 pytest_undine.client.AsyncGraphQLClient.websocket -> TestWebSocket
 pytest_undine.client.AsyncGraphQLClient.websocket [0] positional-or-keyword self
 pytest_undine.client.AsyncGraphQLClient.websocket [1] var-keyword kwargs: Any
-pytest_undine.client.BaseGraphQLClientResponse.DB_QUERIES_NOT_ENABLED_MSG = 'Database queries have not been captured. Enable them using the `count_queries` parameter when calling the client.'
-pytest_undine.client.BaseGraphQLClientResponse.__init__ -> None
-pytest_undine.client.BaseGraphQLClientResponse.__init__ [0] positional-or-keyword self
-pytest_undine.client.BaseGraphQLClientResponse.__init__ [1] positional-or-keyword database_queries: DBQueryData
-pytest_undine.client.BaseGraphQLClientResponse.assert_query_count -> None
-pytest_undine.client.BaseGraphQLClientResponse.assert_query_count [0] positional-or-keyword self
-pytest_undine.client.BaseGraphQLClientResponse.assert_query_count [1] positional-or-keyword count: int
-pytest_undine.client.BaseGraphQLClientResponse.data [property] -> dict[str, Any] | None
-pytest_undine.client.BaseGraphQLClientResponse.edges [property] -> list[dict[str, Any]]
-pytest_undine.client.BaseGraphQLClientResponse.error_message -> str
-pytest_undine.client.BaseGraphQLClientResponse.error_message [0] positional-or-keyword self
-pytest_undine.client.BaseGraphQLClientResponse.error_message [1] positional-or-keyword selector: int | str
-pytest_undine.client.BaseGraphQLClientResponse.errors [property] -> list[GraphQLFormattedError]
-pytest_undine.client.BaseGraphQLClientResponse.has_errors [property] -> bool
-pytest_undine.client.BaseGraphQLClientResponse.json [property] -> FormattedExecutionResult
-pytest_undine.client.BaseGraphQLClientResponse.node -> dict[str, Any]
-pytest_undine.client.BaseGraphQLClientResponse.node [0] positional-or-keyword self
-pytest_undine.client.BaseGraphQLClientResponse.node [1] positional-or-keyword index: int
-pytest_undine.client.BaseGraphQLClientResponse.queries [property] -> list[str]
-pytest_undine.client.BaseGraphQLClientResponse.query_count [property] -> int
-pytest_undine.client.BaseGraphQLClientResponse.query_log [property] -> str
-pytest_undine.client.BaseGraphQLClientResponse.results [property] -> dict[str, Any] | list[Any] | None
 pytest_undine.client.GraphQLClient.__call__ -> GraphQLClientHTTPResponse
 pytest_undine.client.GraphQLClient.__call__ [0] positional-or-keyword self
 pytest_undine.client.GraphQLClient.__call__ [1] positional-or-keyword document: str
@@ -640,7 +669,6 @@ pytest_undine.client.GraphQLClient.over_websocket [7] keyword-only count_queries
 pytest_undine.client.GraphQLClient.websocket -> TestWebSocket
 pytest_undine.client.GraphQLClient.websocket [0] positional-or-keyword self
 pytest_undine.client.GraphQLClient.websocket [1] var-keyword kwargs: Any
-pytest_undine.client.GraphQLClientHTTPResponse.DB_QUERIES_NOT_ENABLED_MSG = 'Database queries have not been captured. Enable them using the `count_queries` parameter when calling the client.'
 pytest_undine.client.GraphQLClientHTTPResponse.__init__ -> None
 pytest_undine.client.GraphQLClientHTTPResponse.__init__ [0] positional-or-keyword self
 pytest_undine.client.GraphQLClientHTTPResponse.__init__ [1] positional-or-keyword response: DjangoTestClientResponseProtocol
@@ -665,7 +693,6 @@ pytest_undine.client.GraphQLClientHTTPResponse.query_log [property] -> str
 pytest_undine.client.GraphQLClientHTTPResponse.response: ? [instance attribute]
 pytest_undine.client.GraphQLClientHTTPResponse.results [property] -> dict[str, Any] | list[Any] | None
 pytest_undine.client.GraphQLClientHTTPResponse.status_code [property] -> int
-pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.DB_QUERIES_NOT_ENABLED_MSG = 'Database queries have not been captured. Enable them using the `count_queries` parameter when calling the client.'
 pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.__init__ -> None
 pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.__init__ [0] positional-or-keyword self
 pytest_undine.client.GraphQLClientIncrementalDeliveryResponse.__init__ [1] positional-or-keyword result: IncrementalDeliveryResponse
@@ -713,7 +740,6 @@ pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.query_c
 pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.query_log [property] -> str
 pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.result: ? [instance attribute]
 pytest_undine.client.GraphQLClientMultipartMixedHTTPSubscriptionResponse.results [property] -> dict[str, Any] | list[Any] | None
-pytest_undine.client.GraphQLClientSSEResponse.DB_QUERIES_NOT_ENABLED_MSG = 'Database queries have not been captured. Enable them using the `count_queries` parameter when calling the client.'
 pytest_undine.client.GraphQLClientSSEResponse.__init__ -> None
 pytest_undine.client.GraphQLClientSSEResponse.__init__ [0] positional-or-keyword self
 pytest_undine.client.GraphQLClientSSEResponse.__init__ [1] positional-or-keyword result: FormattedExecutionResult
@@ -737,7 +763,6 @@ pytest_undine.client.GraphQLClientSSEResponse.query_count [property] -> int
 pytest_undine.client.GraphQLClientSSEResponse.query_log [property] -> str
 pytest_undine.client.GraphQLClientSSEResponse.result: ? [instance attribute]
 pytest_undine.client.GraphQLClientSSEResponse.results [property] -> dict[str, Any] | list[Any] | None
-pytest_undine.client.GraphQLClientWebSocketResponse.DB_QUERIES_NOT_ENABLED_MSG = 'Database queries have not been captured. Enable them using the `count_queries` parameter when calling the client.'
 pytest_undine.client.GraphQLClientWebSocketResponse.__init__ -> None
 pytest_undine.client.GraphQLClientWebSocketResponse.__init__ [0] positional-or-keyword self
 pytest_undine.client.GraphQLClientWebSocketResponse.__init__ [1] positional-or-keyword result: FormattedExecutionResult
@@ -761,6 +786,28 @@ pytest_undine.client.GraphQLClientWebSocketResponse.query_count [property] -> in
 pytest_undine.client.GraphQLClientWebSocketResponse.query_log [property] -> str
 pytest_undine.client.GraphQLClientWebSocketResponse.result: ? [instance attribute]
 pytest_undine.client.GraphQLClientWebSocketResponse.results [property] -> dict[str, Any] | list[Any] | None
+pytest_undine.websocket.TestWebSocket.connection_init -> ConnectionAckMessage
+pytest_undine.websocket.TestWebSocket.connection_init [0] positional-or-keyword self
+pytest_undine.websocket.TestWebSocket.connection_init [1] positional-or-keyword payload: dict[str, Any] | None = None
+pytest_undine.websocket.TestWebSocket.connection_init [2] keyword-only timeout: float | None = 3
+pytest_undine.websocket.TestWebSocket.receive -> ServerMessage
+pytest_undine.websocket.TestWebSocket.receive [0] positional-or-keyword self
+pytest_undine.websocket.TestWebSocket.receive [1] keyword-only timeout: float | None = 3
+pytest_undine.websocket.TestWebSocket.send -> None
+pytest_undine.websocket.TestWebSocket.send [0] positional-or-keyword self
+pytest_undine.websocket.TestWebSocket.send [1] positional-or-keyword message: ClientMessage
+pytest_undine.websocket.TestWebSocket.send_and_receive -> ServerMessage
+pytest_undine.websocket.TestWebSocket.send_and_receive [0] positional-or-keyword self
+pytest_undine.websocket.TestWebSocket.send_and_receive [1] positional-or-keyword message: ClientMessage
+pytest_undine.websocket.TestWebSocket.send_and_receive [2] keyword-only timeout: float | None = 3
+pytest_undine.websocket.TestWebSocket.subscribe -> NextMessage | ErrorMessage
+pytest_undine.websocket.TestWebSocket.subscribe [0] positional-or-keyword self
+pytest_undine.websocket.TestWebSocket.subscribe [1] positional-or-keyword payload: dict[str, Any]
+pytest_undine.websocket.TestWebSocket.subscribe [2] keyword-only operation_id: str | None = None
+pytest_undine.websocket.TestWebSocket.subscribe [3] keyword-only timeout: float | None = 3
+pytest_undine.websocket.TestWebSocket.unsubscribe -> None
+pytest_undine.websocket.TestWebSocket.unsubscribe [0] positional-or-keyword self
+pytest_undine.websocket.TestWebSocket.unsubscribe [1] keyword-only operation_id: str
 undine.Calculation.__call__ -> DjangoExpression
 undine.Calculation.__call__ [0] positional-or-keyword self
 undine.Calculation.__call__ [1] positional-or-keyword info: GQLInfo
@@ -780,6 +827,8 @@ undine.CalculationArgument.__init__ [4] keyword-only description: str | None = <
 undine.CalculationArgument.__init__ [5] keyword-only directives: list[Directive] = <optional>
 undine.CalculationArgument.__init__ [6] keyword-only extensions: dict[str, Any] = <optional>
 undine.CalculationArgument.__init__ [7] keyword-only schema_name: str = <optional>
+undine.CalculationArgument.extensions: dict[str, Any] [instance attribute]
+undine.CalculationArgument.schema_name: str [instance attribute]
 undine.CalculationArgument.visible -> VisibilityFunc
 undine.CalculationArgument.visible [0] positional-only self
 undine.CalculationArgument.visible [1] positional-only func: VisibilityFunc | None = None
@@ -817,12 +866,14 @@ undine.DataLoader.prime_many [3] keyword-only can_prime_pending_loads: bool = Fa
 undine.Directive.__call__ -> T
 undine.Directive.__call__ [0] positional-only self
 undine.Directive.__call__ [1] positional-only other: T
+undine.Directive.__extensions__: ClassVar[dict[str, Any]] [attribute]
 undine.Directive.__init__ -> None
 undine.Directive.__init__ [0] positional-or-keyword self
 undine.Directive.__init__ [1] var-keyword kwargs: Any
 undine.Directive.__is_visible__ [classmethod] -> bool
 undine.Directive.__is_visible__ [0] positional-or-keyword cls
 undine.Directive.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.Directive.__schema_name__: ClassVar[str] [attribute]
 undine.DirectiveArgument.__init__ -> None
 undine.DirectiveArgument.__init__ [0] positional-or-keyword self
 undine.DirectiveArgument.__init__ [1] positional-or-keyword ref: Any
@@ -832,6 +883,8 @@ undine.DirectiveArgument.__init__ [4] keyword-only description: str | None = <op
 undine.DirectiveArgument.__init__ [5] keyword-only directives: list[Directive] = <optional>
 undine.DirectiveArgument.__init__ [6] keyword-only extensions: dict[str, Any] = <optional>
 undine.DirectiveArgument.__init__ [7] keyword-only schema_name: str = <optional>
+undine.DirectiveArgument.extensions: dict[str, Any] [instance attribute]
+undine.DirectiveArgument.schema_name: str [instance attribute]
 undine.DirectiveArgument.visible -> VisibilityFunc
 undine.DirectiveArgument.visible [0] positional-only self
 undine.DirectiveArgument.visible [1] positional-only func: VisibilityFunc | None = None
@@ -853,12 +906,14 @@ undine.Entrypoint.__init__ [10] keyword-only limit: int = <optional>
 undine.Entrypoint.__init__ [11] keyword-only many: bool = <optional>
 undine.Entrypoint.__init__ [12] keyword-only nullable: bool = <optional>
 undine.Entrypoint.__init__ [13] keyword-only schema_name: str = <optional>
+undine.Entrypoint.extensions: dict[str, Any] [instance attribute]
 undine.Entrypoint.permissions -> EntrypointPermFunc
 undine.Entrypoint.permissions [0] positional-only self
 undine.Entrypoint.permissions [1] positional-only func: EntrypointPermFunc | None = None
 undine.Entrypoint.resolve -> GraphQLFieldResolver
 undine.Entrypoint.resolve [0] positional-only self
 undine.Entrypoint.resolve [1] positional-only func: GraphQLFieldResolver | None = None
+undine.Entrypoint.schema_name: str [instance attribute]
 undine.Entrypoint.visible -> VisibilityFunc
 undine.Entrypoint.visible [0] positional-only self
 undine.Entrypoint.visible [1] positional-only func: VisibilityFunc | None = None
@@ -880,6 +935,7 @@ undine.Field.__init__ [10] keyword-only field_name: str = <optional>
 undine.Field.__init__ [11] keyword-only many: bool = <optional>
 undine.Field.__init__ [12] keyword-only nullable: bool = <optional>
 undine.Field.__init__ [13] keyword-only schema_name: str = <optional>
+undine.Field.extensions: dict[str, Any] [instance attribute]
 undine.Field.optimize -> OptimizerFunc
 undine.Field.optimize [0] positional-only self
 undine.Field.optimize [1] positional-only func: OptimizerFunc | None = None
@@ -889,6 +945,7 @@ undine.Field.permissions [1] positional-only func: FieldPermFunc | None = None
 undine.Field.resolve -> GraphQLFieldResolver
 undine.Field.resolve [0] positional-only self
 undine.Field.resolve [1] positional-only func: GraphQLFieldResolver | None = None
+undine.Field.schema_name: str [instance attribute]
 undine.Field.visible -> VisibilityFunc
 undine.Field.visible [0] positional-only self
 undine.Field.visible [1] positional-only func: VisibilityFunc | None = None
@@ -913,12 +970,15 @@ undine.Filter.__init__ [13] keyword-only schema_name: str = <optional>
 undine.Filter.aliases -> FilterAliasesFunc
 undine.Filter.aliases [0] positional-only self
 undine.Filter.aliases [1] positional-only func: FilterAliasesFunc | None = None
+undine.Filter.extensions: dict[str, Any] [instance attribute]
+undine.Filter.schema_name: str [instance attribute]
 undine.Filter.visible -> VisibilityFunc
 undine.Filter.visible [0] positional-only self
 undine.Filter.visible [1] positional-only func: VisibilityFunc | None = None
 undine.FilterSet.__call__ -> T
 undine.FilterSet.__call__ [0] positional-or-keyword cls
 undine.FilterSet.__call__ [1] positional-or-keyword ref: T
+undine.FilterSet.__extensions__: ClassVar[dict[str, Any]] [attribute]
 undine.FilterSet.__filter_queryset__ [classmethod] -> QuerySet[T]
 undine.FilterSet.__filter_queryset__ [0] positional-or-keyword cls
 undine.FilterSet.__filter_queryset__ [1] positional-or-keyword queryset: QuerySet[T]
@@ -927,6 +987,7 @@ undine.FilterSet.__init__ [wrapper_descriptor]
 undine.FilterSet.__is_visible__ [classmethod] -> bool
 undine.FilterSet.__is_visible__ [0] positional-or-keyword cls
 undine.FilterSet.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.FilterSet.__schema_name__: ClassVar[str] [attribute]
 undine.GQLInfo.abort_signal [_tuplegetter]
 undine.GQLInfo.async_helpers [_tuplegetter]
 undine.GQLInfo.context [_tuplegetter]
@@ -961,9 +1022,11 @@ undine.Input.__init__ [12] keyword-only schema_name: str = <optional>
 undine.Input.convert -> ConversionFunc
 undine.Input.convert [0] positional-only self
 undine.Input.convert [1] positional-only func: ConversionFunc | None = None
+undine.Input.extensions: dict[str, Any] [instance attribute]
 undine.Input.permissions -> InputPermFunc
 undine.Input.permissions [0] positional-only self
 undine.Input.permissions [1] positional-only func: InputPermFunc | None = None
+undine.Input.schema_name: str [instance attribute]
 undine.Input.validate -> ValidatorFunc
 undine.Input.validate [0] positional-only self
 undine.Input.validate [1] positional-only func: ValidatorFunc | None = None
@@ -982,16 +1045,20 @@ undine.InterfaceField.__init__ [7] keyword-only directives: list[Directive] = <o
 undine.InterfaceField.__init__ [8] keyword-only extensions: dict[str, Any] = <optional>
 undine.InterfaceField.__init__ [9] keyword-only field_name: str = <optional>
 undine.InterfaceField.__init__ [10] keyword-only schema_name: str = <optional>
+undine.InterfaceField.extensions: dict[str, Any] [instance attribute]
+undine.InterfaceField.schema_name: str [instance attribute]
 undine.InterfaceField.visible -> VisibilityFunc
 undine.InterfaceField.visible [0] positional-only self
 undine.InterfaceField.visible [1] positional-only func: VisibilityFunc | None = None
 undine.InterfaceType.__call__ -> type[T]
 undine.InterfaceType.__call__ [0] positional-or-keyword cls
 undine.InterfaceType.__call__ [1] positional-or-keyword implementation: type[T]
+undine.InterfaceType.__extensions__: ClassVar[dict[str, Any]] [attribute]
 undine.InterfaceType.__init__ [wrapper_descriptor]
 undine.InterfaceType.__is_visible__ [classmethod] -> bool
 undine.InterfaceType.__is_visible__ [0] positional-or-keyword cls
 undine.InterfaceType.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.InterfaceType.__schema_name__: ClassVar[str] [attribute]
 undine.MutationType.__after__ [classmethod] -> None
 undine.MutationType.__after__ [0] positional-or-keyword cls
 undine.MutationType.__after__ [1] positional-or-keyword instance: T
@@ -1002,6 +1069,7 @@ undine.MutationType.__bulk_mutate__ [0] positional-or-keyword cls
 undine.MutationType.__bulk_mutate__ [1] positional-or-keyword instances: list[T]
 undine.MutationType.__bulk_mutate__ [2] positional-or-keyword info: GQLInfo
 undine.MutationType.__bulk_mutate__ [3] positional-or-keyword input_data: list[Any]
+undine.MutationType.__extensions__: ClassVar[dict[str, Any]] [attribute]
 undine.MutationType.__filter_queryset__ [classmethod] -> QuerySet[T]
 undine.MutationType.__filter_queryset__ [0] positional-or-keyword cls
 undine.MutationType.__filter_queryset__ [1] positional-or-keyword queryset: QuerySet[T]
@@ -1024,6 +1092,7 @@ undine.MutationType.__permissions__ [2] positional-or-keyword info: GQLInfo
 undine.MutationType.__permissions__ [3] positional-or-keyword input_data: Any
 undine.MutationType.__query_type__ -> type[QueryType]
 undine.MutationType.__query_type__ [0] positional-or-keyword cls
+undine.MutationType.__schema_name__: ClassVar[str] [attribute]
 undine.MutationType.__validate__ [classmethod] -> None
 undine.MutationType.__validate__ [0] positional-or-keyword cls
 undine.MutationType.__validate__ [1] positional-or-keyword instance: T
@@ -1042,16 +1111,21 @@ undine.Order.__init__ [8] keyword-only schema_name: str = <optional>
 undine.Order.aliases -> OrderAliasesFunc
 undine.Order.aliases [0] positional-only self
 undine.Order.aliases [1] positional-only func: OrderAliasesFunc | None = None
+undine.Order.extensions: dict[str, Any] [instance attribute]
+undine.Order.schema_name: str [instance attribute]
 undine.Order.visible -> VisibilityFunc
 undine.Order.visible [0] positional-only self
 undine.Order.visible [1] positional-only func: VisibilityFunc | None = None
 undine.OrderSet.__call__ -> T
 undine.OrderSet.__call__ [0] positional-or-keyword cls
 undine.OrderSet.__call__ [1] positional-or-keyword ref: T
+undine.OrderSet.__extensions__: ClassVar[dict[str, Any]] [attribute]
 undine.OrderSet.__init__ [wrapper_descriptor]
 undine.OrderSet.__is_visible__ [classmethod] -> bool
 undine.OrderSet.__is_visible__ [0] positional-or-keyword cls
 undine.OrderSet.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.OrderSet.__schema_name__: ClassVar[str] [attribute]
+undine.QueryType.__extensions__: ClassVar[dict[str, Any]] [attribute]
 undine.QueryType.__filter_queryset__ [classmethod] -> QuerySet[T]
 undine.QueryType.__filter_queryset__ [0] positional-or-keyword cls
 undine.QueryType.__filter_queryset__ [1] positional-or-keyword queryset: QuerySet[T]
@@ -1070,12 +1144,17 @@ undine.QueryType.__permissions__ [classmethod] -> None
 undine.QueryType.__permissions__ [0] positional-or-keyword cls
 undine.QueryType.__permissions__ [1] positional-or-keyword instance: T
 undine.QueryType.__permissions__ [2] positional-or-keyword info: GQLInfo
+undine.QueryType.__schema_name__: ClassVar[str] [attribute]
+undine.RootType.__extensions__: ClassVar[dict[str, Any]] [attribute]
 undine.RootType.__is_visible__ [classmethod] -> bool
 undine.RootType.__is_visible__ [0] positional-or-keyword cls
 undine.RootType.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.RootType.__schema_name__: ClassVar[str] [attribute]
+undine.UnionType.__extensions__: ClassVar[dict[str, Any]] [attribute]
 undine.UnionType.__is_visible__ [classmethod] -> bool
 undine.UnionType.__is_visible__ [0] positional-or-keyword cls
 undine.UnionType.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.UnionType.__schema_name__: ClassVar[str] [attribute]
 undine.core.function_dispatcher.FunctionDispatcher.register -> Callable[..., T]
 undine.core.function_dispatcher.FunctionDispatcher.register [0] positional-or-keyword self
 undine.core.function_dispatcher.FunctionDispatcher.register [1] positional-or-keyword func: Callable[..., T]
@@ -1083,13 +1162,11 @@ undine.exceptions.EmptyFilterResult.__init__ -> None
 undine.exceptions.EmptyFilterResult.__init__ [0] positional-or-keyword self
 undine.exceptions.EmptyFilterResult.__init__ [1] positional-or-keyword msg: str = ''
 undine.exceptions.EmptyFilterResult.__init__ [2] var-keyword kwargs: Any
-undine.exceptions.EmptyFilterResult.msg = 'Filter result should be null.'
 undine.exceptions.GraphQLErrorGroup.__init__ -> None
 undine.exceptions.GraphQLErrorGroup.__init__ [0] positional-or-keyword self
 undine.exceptions.GraphQLErrorGroup.__init__ [1] positional-or-keyword errors: Sequence[GraphQLError | GraphQLErrorGroup]
 undine.exceptions.GraphQLErrorGroup.__init__ [2] keyword-only msg: str = ''
 undine.exceptions.GraphQLErrorGroup.__init__ [3] var-keyword kwargs: Any
-undine.exceptions.GraphQLErrorGroup.msg = ''
 undine.exceptions.GraphQLPermissionError.__init__ -> None
 undine.exceptions.GraphQLPermissionError.__init__ [0] positional-or-keyword self
 undine.exceptions.GraphQLPermissionError.__init__ [1] positional-or-keyword message: str = ''
@@ -1102,14 +1179,28 @@ undine.exceptions.GraphQLPermissionError.__init__ [7] keyword-only path: Collect
 undine.exceptions.GraphQLPermissionError.__init__ [8] keyword-only original_error: Exception | None = None
 undine.exceptions.GraphQLPermissionError.__init__ [9] keyword-only extensions: GraphQLErrorExtensions | None = None
 undine.exceptions.GraphQLPermissionError.__init__ [10] var-keyword kwargs: Any
-undine.exceptions.GraphQLPermissionError.code = <UndineErrorCodes.PERMISSION_DENIED: 'PERMISSION_DENIED'>
 undine.exceptions.GraphQLPermissionError.graphql_fields [staticmethod] -> dict[str, GraphQLField]
 undine.exceptions.GraphQLPermissionError.graphql_resolve [staticmethod] -> dict[str, Any]
 undine.exceptions.GraphQLPermissionError.graphql_resolve [0] positional-or-keyword root: GraphQLStatusError
 undine.exceptions.GraphQLPermissionError.graphql_resolve [1] positional-or-keyword info: GQLInfo
 undine.exceptions.GraphQLPermissionError.graphql_resolve [2] var-keyword kwargs: Any
-undine.exceptions.GraphQLPermissionError.msg = 'Permission denied.'
-undine.exceptions.GraphQLPermissionError.status = <HTTPStatus.FORBIDDEN: 403>
+undine.exceptions.GraphQLStatusError.__init__ -> None
+undine.exceptions.GraphQLStatusError.__init__ [0] positional-or-keyword self
+undine.exceptions.GraphQLStatusError.__init__ [1] positional-or-keyword message: str = ''
+undine.exceptions.GraphQLStatusError.__init__ [2] keyword-only status: int | None = None
+undine.exceptions.GraphQLStatusError.__init__ [3] keyword-only code: str | None = None
+undine.exceptions.GraphQLStatusError.__init__ [4] keyword-only nodes: Collection[Node] | Node | None = None
+undine.exceptions.GraphQLStatusError.__init__ [5] keyword-only source: Source | None = None
+undine.exceptions.GraphQLStatusError.__init__ [6] keyword-only positions: Collection[int] | None = None
+undine.exceptions.GraphQLStatusError.__init__ [7] keyword-only path: Collection[str | int] | None = None
+undine.exceptions.GraphQLStatusError.__init__ [8] keyword-only original_error: Exception | None = None
+undine.exceptions.GraphQLStatusError.__init__ [9] keyword-only extensions: GraphQLErrorExtensions | None = None
+undine.exceptions.GraphQLStatusError.__init__ [10] var-keyword kwargs: Any
+undine.exceptions.GraphQLStatusError.graphql_fields [staticmethod] -> dict[str, GraphQLField]
+undine.exceptions.GraphQLStatusError.graphql_resolve [staticmethod] -> dict[str, Any]
+undine.exceptions.GraphQLStatusError.graphql_resolve [0] positional-or-keyword root: GraphQLStatusError
+undine.exceptions.GraphQLStatusError.graphql_resolve [1] positional-or-keyword info: GQLInfo
+undine.exceptions.GraphQLStatusError.graphql_resolve [2] var-keyword kwargs: Any
 undine.exceptions.GraphQLValidationError.__init__ -> None
 undine.exceptions.GraphQLValidationError.__init__ [0] positional-or-keyword self
 undine.exceptions.GraphQLValidationError.__init__ [1] positional-or-keyword message: str = ''
@@ -1122,14 +1213,11 @@ undine.exceptions.GraphQLValidationError.__init__ [7] keyword-only path: Collect
 undine.exceptions.GraphQLValidationError.__init__ [8] keyword-only original_error: Exception | None = None
 undine.exceptions.GraphQLValidationError.__init__ [9] keyword-only extensions: GraphQLErrorExtensions | None = None
 undine.exceptions.GraphQLValidationError.__init__ [10] var-keyword kwargs: Any
-undine.exceptions.GraphQLValidationError.code = <UndineErrorCodes.VALIDATION_ERROR: 'VALIDATION_ERROR'>
 undine.exceptions.GraphQLValidationError.graphql_fields [staticmethod] -> dict[str, GraphQLField]
 undine.exceptions.GraphQLValidationError.graphql_resolve [staticmethod] -> dict[str, Any]
 undine.exceptions.GraphQLValidationError.graphql_resolve [0] positional-or-keyword root: GraphQLStatusError
 undine.exceptions.GraphQLValidationError.graphql_resolve [1] positional-or-keyword info: GQLInfo
 undine.exceptions.GraphQLValidationError.graphql_resolve [2] var-keyword kwargs: Any
-undine.exceptions.GraphQLValidationError.msg = 'Validation error.'
-undine.exceptions.GraphQLValidationError.status = <HTTPStatus.BAD_REQUEST: 400>
 undine.execution.UndineExecutor.check_incremental_delivery_allowed -> None
 undine.execution.UndineExecutor.check_incremental_delivery_allowed [0] positional-or-keyword self
 undine.execution.UndineExecutor.complete_list_value -> AwaitableOrValue[list[Any]]
@@ -1171,61 +1259,73 @@ undine.execution.UndineExecutor.incremental_delivery_error = None
 undine.federation.AuthenticatedDirective.__call__ -> T
 undine.federation.AuthenticatedDirective.__call__ [0] positional-only self
 undine.federation.AuthenticatedDirective.__call__ [1] positional-only other: T
+undine.federation.AuthenticatedDirective.__extensions__ [dict]
 undine.federation.AuthenticatedDirective.__init__ -> None
 undine.federation.AuthenticatedDirective.__init__ [0] positional-or-keyword self
 undine.federation.AuthenticatedDirective.__init__ [1] var-keyword kwargs: Any
 undine.federation.AuthenticatedDirective.__is_visible__ [classmethod] -> bool
 undine.federation.AuthenticatedDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.AuthenticatedDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.AuthenticatedDirective.__schema_name__ = 'authenticated'
 undine.federation.CacheTagDirective.__call__ -> T
 undine.federation.CacheTagDirective.__call__ [0] positional-only self
 undine.federation.CacheTagDirective.__call__ [1] positional-only other: T
+undine.federation.CacheTagDirective.__extensions__ [dict]
 undine.federation.CacheTagDirective.__init__ -> None
 undine.federation.CacheTagDirective.__init__ [0] positional-or-keyword self
 undine.federation.CacheTagDirective.__init__ [1] keyword-only format: str
 undine.federation.CacheTagDirective.__is_visible__ [classmethod] -> bool
 undine.federation.CacheTagDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.CacheTagDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.CacheTagDirective.__schema_name__ = 'cacheTag'
 undine.federation.CacheTagDirective.format [DirectiveArgument] String! = Undefined
 undine.federation.ComposeDirectiveDirective.__call__ -> T
 undine.federation.ComposeDirectiveDirective.__call__ [0] positional-only self
 undine.federation.ComposeDirectiveDirective.__call__ [1] positional-only other: T
+undine.federation.ComposeDirectiveDirective.__extensions__ [dict]
 undine.federation.ComposeDirectiveDirective.__init__ -> None
 undine.federation.ComposeDirectiveDirective.__init__ [0] positional-or-keyword self
 undine.federation.ComposeDirectiveDirective.__init__ [1] keyword-only name: str
 undine.federation.ComposeDirectiveDirective.__is_visible__ [classmethod] -> bool
 undine.federation.ComposeDirectiveDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.ComposeDirectiveDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.ComposeDirectiveDirective.__schema_name__ = 'composeDirective'
 undine.federation.ComposeDirectiveDirective.name [DirectiveArgument] String! = Undefined
 undine.federation.ContextDirective.__call__ -> T
 undine.federation.ContextDirective.__call__ [0] positional-only self
 undine.federation.ContextDirective.__call__ [1] positional-only other: T
+undine.federation.ContextDirective.__extensions__ [dict]
 undine.federation.ContextDirective.__init__ -> None
 undine.federation.ContextDirective.__init__ [0] positional-or-keyword self
 undine.federation.ContextDirective.__init__ [1] keyword-only name: str
 undine.federation.ContextDirective.__is_visible__ [classmethod] -> bool
 undine.federation.ContextDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.ContextDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.ContextDirective.__schema_name__ = 'context'
 undine.federation.ContextDirective.name [DirectiveArgument] String! = Undefined
 undine.federation.CostDirective.__call__ -> T
 undine.federation.CostDirective.__call__ [0] positional-only self
 undine.federation.CostDirective.__call__ [1] positional-only other: T
+undine.federation.CostDirective.__extensions__ [dict]
 undine.federation.CostDirective.__init__ -> None
 undine.federation.CostDirective.__init__ [0] positional-or-keyword self
 undine.federation.CostDirective.__init__ [1] keyword-only weight: int
 undine.federation.CostDirective.__is_visible__ [classmethod] -> bool
 undine.federation.CostDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.CostDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.CostDirective.__schema_name__ = 'cost'
 undine.federation.CostDirective.weight [DirectiveArgument] Int! = Undefined
 undine.federation.ExternalDirective.__call__ -> T
 undine.federation.ExternalDirective.__call__ [0] positional-only self
 undine.federation.ExternalDirective.__call__ [1] positional-only other: T
+undine.federation.ExternalDirective.__extensions__ [dict]
 undine.federation.ExternalDirective.__init__ -> None
 undine.federation.ExternalDirective.__init__ [0] positional-or-keyword self
 undine.federation.ExternalDirective.__init__ [1] var-keyword kwargs: Any
 undine.federation.ExternalDirective.__is_visible__ [classmethod] -> bool
 undine.federation.ExternalDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.ExternalDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.ExternalDirective.__schema_name__ = 'external'
 undine.federation.FederatedTracingHook.__init__ -> None
 undine.federation.FederatedTracingHook.__init__ [0] positional-or-keyword self
 undine.federation.FederatedTracingHook.__init__ [1] positional-or-keyword context: LifecycleHookContext
@@ -1249,15 +1349,18 @@ undine.federation.FederationField.__init__ [5] keyword-only extensions: dict[str
 undine.federation.FederationField.__init__ [6] keyword-only many: bool = <optional>
 undine.federation.FederationField.__init__ [7] keyword-only nullable: bool = <optional>
 undine.federation.FederationField.__init__ [8] keyword-only schema_name: str = <optional>
+undine.federation.FederationField.extensions: dict[str, Any] [instance attribute]
 undine.federation.FederationField.permissions -> FederationFieldPermFunc
 undine.federation.FederationField.permissions [0] positional-only self
 undine.federation.FederationField.permissions [1] positional-only func: FederationFieldPermFunc | None = None
 undine.federation.FederationField.resolve -> GraphQLFieldResolver
 undine.federation.FederationField.resolve [0] positional-only self
 undine.federation.FederationField.resolve [1] positional-only func: GraphQLFieldResolver | None = None
+undine.federation.FederationField.schema_name: str [instance attribute]
 undine.federation.FederationField.visible -> VisibilityFunc
 undine.federation.FederationField.visible [0] positional-only self
 undine.federation.FederationField.visible [1] positional-only func: VisibilityFunc | None = None
+undine.federation.FederationType.__extensions__: ClassVar[dict[str, Any]] [attribute]
 undine.federation.FederationType.__init__ -> None
 undine.federation.FederationType.__init__ [0] positional-or-keyword self
 undine.federation.FederationType.__init__ [1] var-keyword kwargs: Any
@@ -1268,37 +1371,45 @@ undine.federation.FederationType.__permissions__ [classmethod] -> None
 undine.federation.FederationType.__permissions__ [0] positional-or-keyword cls
 undine.federation.FederationType.__permissions__ [1] positional-or-keyword instance: Self
 undine.federation.FederationType.__permissions__ [2] positional-or-keyword info: GQLInfo
+undine.federation.FederationType.__schema_name__: ClassVar[str] [attribute]
 undine.federation.FromContextDirective.__call__ -> T
 undine.federation.FromContextDirective.__call__ [0] positional-only self
 undine.federation.FromContextDirective.__call__ [1] positional-only other: T
+undine.federation.FromContextDirective.__extensions__ [dict]
 undine.federation.FromContextDirective.__init__ -> None
 undine.federation.FromContextDirective.__init__ [0] positional-or-keyword self
 undine.federation.FromContextDirective.__init__ [1] keyword-only field: str
 undine.federation.FromContextDirective.__is_visible__ [classmethod] -> bool
 undine.federation.FromContextDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.FromContextDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.FromContextDirective.__schema_name__ = 'fromContext'
 undine.federation.FromContextDirective.field [DirectiveArgument] ContextFieldValue = Undefined
 undine.federation.InaccessibleDirective.__call__ -> T
 undine.federation.InaccessibleDirective.__call__ [0] positional-only self
 undine.federation.InaccessibleDirective.__call__ [1] positional-only other: T
+undine.federation.InaccessibleDirective.__extensions__ [dict]
 undine.federation.InaccessibleDirective.__init__ -> None
 undine.federation.InaccessibleDirective.__init__ [0] positional-or-keyword self
 undine.federation.InaccessibleDirective.__init__ [1] var-keyword kwargs: Any
 undine.federation.InaccessibleDirective.__is_visible__ [classmethod] -> bool
 undine.federation.InaccessibleDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.InaccessibleDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.InaccessibleDirective.__schema_name__ = 'inaccessible'
 undine.federation.InterfaceObjectDirective.__call__ -> T
 undine.federation.InterfaceObjectDirective.__call__ [0] positional-only self
 undine.federation.InterfaceObjectDirective.__call__ [1] positional-only other: T
+undine.federation.InterfaceObjectDirective.__extensions__ [dict]
 undine.federation.InterfaceObjectDirective.__init__ -> None
 undine.federation.InterfaceObjectDirective.__init__ [0] positional-or-keyword self
 undine.federation.InterfaceObjectDirective.__init__ [1] var-keyword kwargs: Any
 undine.federation.InterfaceObjectDirective.__is_visible__ [classmethod] -> bool
 undine.federation.InterfaceObjectDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.InterfaceObjectDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.InterfaceObjectDirective.__schema_name__ = 'interfaceObject'
 undine.federation.KeyDirective.__call__ -> T
 undine.federation.KeyDirective.__call__ [0] positional-only self
 undine.federation.KeyDirective.__call__ [1] positional-only other: T
+undine.federation.KeyDirective.__extensions__ [dict]
 undine.federation.KeyDirective.__init__ -> None
 undine.federation.KeyDirective.__init__ [0] positional-or-keyword self
 undine.federation.KeyDirective.__init__ [1] keyword-only fields: str
@@ -1306,11 +1417,13 @@ undine.federation.KeyDirective.__init__ [2] keyword-only resolvable: bool = True
 undine.federation.KeyDirective.__is_visible__ [classmethod] -> bool
 undine.federation.KeyDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.KeyDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.KeyDirective.__schema_name__ = 'key'
 undine.federation.KeyDirective.fields [DirectiveArgument] FieldSet! = Undefined
 undine.federation.KeyDirective.resolvable [DirectiveArgument] Boolean! = True
 undine.federation.LinkDirective.__call__ -> T
 undine.federation.LinkDirective.__call__ [0] positional-only self
 undine.federation.LinkDirective.__call__ [1] positional-only other: T
+undine.federation.LinkDirective.__extensions__ [dict]
 undine.federation.LinkDirective.__init__ -> None
 undine.federation.LinkDirective.__init__ [0] positional-or-keyword self
 undine.federation.LinkDirective.__init__ [1] keyword-only url: str
@@ -1320,6 +1433,7 @@ undine.federation.LinkDirective.__init__ [4] keyword-only for_: Literal['SECURIT
 undine.federation.LinkDirective.__is_visible__ [classmethod] -> bool
 undine.federation.LinkDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.LinkDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.LinkDirective.__schema_name__ = 'link'
 undine.federation.LinkDirective.as_ [DirectiveArgument] String = Undefined
 undine.federation.LinkDirective.for_ [DirectiveArgument] link__Purpose = Undefined
 undine.federation.LinkDirective.import_ [DirectiveArgument] [link__Import] = Undefined
@@ -1327,6 +1441,7 @@ undine.federation.LinkDirective.url [DirectiveArgument] String! = Undefined
 undine.federation.ListSizeDirective.__call__ -> T
 undine.federation.ListSizeDirective.__call__ [0] positional-only self
 undine.federation.ListSizeDirective.__call__ [1] positional-only other: T
+undine.federation.ListSizeDirective.__extensions__ [dict]
 undine.federation.ListSizeDirective.__init__ -> None
 undine.federation.ListSizeDirective.__init__ [0] positional-or-keyword self
 undine.federation.ListSizeDirective.__init__ [1] keyword-only assumed_size: int | None = None
@@ -1336,6 +1451,7 @@ undine.federation.ListSizeDirective.__init__ [4] keyword-only require_one_slicin
 undine.federation.ListSizeDirective.__is_visible__ [classmethod] -> bool
 undine.federation.ListSizeDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.ListSizeDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.ListSizeDirective.__schema_name__ = 'listSize'
 undine.federation.ListSizeDirective.assumed_size [DirectiveArgument] Int = Undefined
 undine.federation.ListSizeDirective.require_one_slicing_argument [DirectiveArgument] Boolean = True
 undine.federation.ListSizeDirective.sized_fields [DirectiveArgument] [String!] = Undefined
@@ -1343,6 +1459,7 @@ undine.federation.ListSizeDirective.slicing_arguments [DirectiveArgument] [Strin
 undine.federation.OverrideDirective.__call__ -> T
 undine.federation.OverrideDirective.__call__ [0] positional-only self
 undine.federation.OverrideDirective.__call__ [1] positional-only other: T
+undine.federation.OverrideDirective.__extensions__ [dict]
 undine.federation.OverrideDirective.__init__ -> None
 undine.federation.OverrideDirective.__init__ [0] positional-or-keyword self
 undine.federation.OverrideDirective.__init__ [1] keyword-only from_: str
@@ -1350,66 +1467,79 @@ undine.federation.OverrideDirective.__init__ [2] keyword-only label: str | None 
 undine.federation.OverrideDirective.__is_visible__ [classmethod] -> bool
 undine.federation.OverrideDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.OverrideDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.OverrideDirective.__schema_name__ = 'override'
 undine.federation.OverrideDirective.from_ [DirectiveArgument] String! = Undefined
 undine.federation.OverrideDirective.label [DirectiveArgument] String = Undefined
 undine.federation.PolicyDirective.__call__ -> T
 undine.federation.PolicyDirective.__call__ [0] positional-only self
 undine.federation.PolicyDirective.__call__ [1] positional-only other: T
+undine.federation.PolicyDirective.__extensions__ [dict]
 undine.federation.PolicyDirective.__init__ -> None
 undine.federation.PolicyDirective.__init__ [0] positional-or-keyword self
 undine.federation.PolicyDirective.__init__ [1] keyword-only policies: list[list[str]]
 undine.federation.PolicyDirective.__is_visible__ [classmethod] -> bool
 undine.federation.PolicyDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.PolicyDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.PolicyDirective.__schema_name__ = 'policy'
 undine.federation.PolicyDirective.policies [DirectiveArgument] [[federation__Policy!]!]! = Undefined
 undine.federation.ProvidesDirective.__call__ -> T
 undine.federation.ProvidesDirective.__call__ [0] positional-only self
 undine.federation.ProvidesDirective.__call__ [1] positional-only other: T
+undine.federation.ProvidesDirective.__extensions__ [dict]
 undine.federation.ProvidesDirective.__init__ -> None
 undine.federation.ProvidesDirective.__init__ [0] positional-or-keyword self
 undine.federation.ProvidesDirective.__init__ [1] keyword-only fields: str
 undine.federation.ProvidesDirective.__is_visible__ [classmethod] -> bool
 undine.federation.ProvidesDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.ProvidesDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.ProvidesDirective.__schema_name__ = 'provides'
 undine.federation.ProvidesDirective.fields [DirectiveArgument] FieldSet! = Undefined
 undine.federation.RequiresDirective.__call__ -> T
 undine.federation.RequiresDirective.__call__ [0] positional-only self
 undine.federation.RequiresDirective.__call__ [1] positional-only other: T
+undine.federation.RequiresDirective.__extensions__ [dict]
 undine.federation.RequiresDirective.__init__ -> None
 undine.federation.RequiresDirective.__init__ [0] positional-or-keyword self
 undine.federation.RequiresDirective.__init__ [1] keyword-only fields: str
 undine.federation.RequiresDirective.__is_visible__ [classmethod] -> bool
 undine.federation.RequiresDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.RequiresDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.RequiresDirective.__schema_name__ = 'requires'
 undine.federation.RequiresDirective.fields [DirectiveArgument] FieldSet! = Undefined
 undine.federation.RequiresScopesDirective.__call__ -> T
 undine.federation.RequiresScopesDirective.__call__ [0] positional-only self
 undine.federation.RequiresScopesDirective.__call__ [1] positional-only other: T
+undine.federation.RequiresScopesDirective.__extensions__ [dict]
 undine.federation.RequiresScopesDirective.__init__ -> None
 undine.federation.RequiresScopesDirective.__init__ [0] positional-or-keyword self
 undine.federation.RequiresScopesDirective.__init__ [1] keyword-only scopes: list[list[str]]
 undine.federation.RequiresScopesDirective.__is_visible__ [classmethod] -> bool
 undine.federation.RequiresScopesDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.RequiresScopesDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.RequiresScopesDirective.__schema_name__ = 'requiresScopes'
 undine.federation.RequiresScopesDirective.scopes [DirectiveArgument] [[federation__Scope!]!]! = Undefined
 undine.federation.ShareableDirective.__call__ -> T
 undine.federation.ShareableDirective.__call__ [0] positional-only self
 undine.federation.ShareableDirective.__call__ [1] positional-only other: T
+undine.federation.ShareableDirective.__extensions__ [dict]
 undine.federation.ShareableDirective.__init__ -> None
 undine.federation.ShareableDirective.__init__ [0] positional-or-keyword self
 undine.federation.ShareableDirective.__init__ [1] var-keyword kwargs: Any
 undine.federation.ShareableDirective.__is_visible__ [classmethod] -> bool
 undine.federation.ShareableDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.ShareableDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.ShareableDirective.__schema_name__ = 'shareable'
 undine.federation.TagDirective.__call__ -> T
 undine.federation.TagDirective.__call__ [0] positional-only self
 undine.federation.TagDirective.__call__ [1] positional-only other: T
+undine.federation.TagDirective.__extensions__ [dict]
 undine.federation.TagDirective.__init__ -> None
 undine.federation.TagDirective.__init__ [0] positional-or-keyword self
 undine.federation.TagDirective.__init__ [1] keyword-only name: str
 undine.federation.TagDirective.__is_visible__ [classmethod] -> bool
 undine.federation.TagDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.TagDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.TagDirective.__schema_name__ = 'tag'
 undine.federation.TagDirective.name [DirectiveArgument] String! = Undefined
 undine.hooks.LifecycleHook.__init__ -> None
 undine.hooks.LifecycleHook.__init__ [0] positional-or-keyword self
@@ -1440,59 +1570,20 @@ undine.hooks.LifecycleHook.resolve [1] positional-or-keyword resolver: GraphQLFi
 undine.hooks.LifecycleHook.resolve [2] positional-or-keyword root: Any
 undine.hooks.LifecycleHook.resolve [3] positional-or-keyword info: GQLInfo
 undine.hooks.LifecycleHook.resolve [4] var-keyword kwargs: Any
-undine.hooks.LifecycleHookContext.__init__ -> None
-undine.hooks.LifecycleHookContext.__init__ [0] positional-or-keyword self
-undine.hooks.LifecycleHookContext.__init__ [1] keyword-only source: str
-undine.hooks.LifecycleHookContext.__init__ [2] keyword-only document: DocumentNode | None
-undine.hooks.LifecycleHookContext.__init__ [3] keyword-only validation_errors: list[GraphQLError] | None = None
-undine.hooks.LifecycleHookContext.__init__ [4] keyword-only variables: dict[str, Any]
-undine.hooks.LifecycleHookContext.__init__ [5] keyword-only operation_name: str | None
-undine.hooks.LifecycleHookContext.__init__ [6] keyword-only extensions: dict[str, Any]
-undine.hooks.LifecycleHookContext.__init__ [7] keyword-only request: DjangoRequestProtocol
-undine.hooks.LifecycleHookContext.__init__ [8] keyword-only result: AwaitableOrValue[GraphQLResult | GraphQLStream] | None
+undine.hooks.LifecycleHookContext.document: DocumentNode | None [attribute]
+undine.hooks.LifecycleHookContext.extensions: dict[str, Any] [attribute]
+undine.hooks.LifecycleHookContext.operation_name: str | None [attribute]
 undine.hooks.LifecycleHookContext.request: DjangoRequestProtocol [attribute]
 undine.hooks.LifecycleHookContext.result: AwaitableOrValue[GraphQLResult | GraphQLStream] | None [attribute]
 undine.hooks.LifecycleHookContext.source: str [attribute]
+undine.hooks.LifecycleHookContext.validation_errors = None
 undine.hooks.LifecycleHookContext.variables: dict[str, Any] [attribute]
-undine.integrations.sentry.RecordedSpan.describe -> None
-undine.integrations.sentry.RecordedSpan.describe [0] positional-or-keyword self
-undine.integrations.sentry.RecordedSpan.describe [1] keyword-only op: str
-undine.integrations.sentry.RecordedSpan.describe [2] keyword-only name: str
-undine.integrations.sentry.RecordedSpan.finish -> None
-undine.integrations.sentry.RecordedSpan.finish [0] positional-or-keyword self
-undine.integrations.sentry.RecordedSpan.name_trace -> None
-undine.integrations.sentry.RecordedSpan.name_trace [0] positional-or-keyword self
-undine.integrations.sentry.RecordedSpan.name_trace [1] keyword-only operation_name: str
-undine.integrations.sentry.RecordedSpan.name_trace [2] keyword-only op: str
-undine.integrations.sentry.RecordedSpan.sentry_span [property] -> StreamedSpan
-undine.integrations.sentry.RecordedSpan.set_data -> None
-undine.integrations.sentry.RecordedSpan.set_data [0] positional-or-keyword self
-undine.integrations.sentry.RecordedSpan.set_data [1] positional-or-keyword key: str
-undine.integrations.sentry.RecordedSpan.set_data [2] positional-or-keyword value: Any
-undine.integrations.sentry.RecordedSpan.start_child -> RecordedSpan
-undine.integrations.sentry.RecordedSpan.start_child [0] positional-or-keyword self
-undine.integrations.sentry.RecordedSpan.start_child [1] keyword-only op: str
-undine.integrations.sentry.RecordedSpan.start_child [2] keyword-only name: str
-undine.optimizer.OptimizationData.__init__ -> None
-undine.optimizer.OptimizationData.__init__ [0] positional-or-keyword self
-undine.optimizer.OptimizationData.__init__ [1] positional-or-keyword model: type[Model]
-undine.optimizer.OptimizationData.__init__ [2] positional-or-keyword info: GQLInfo
-undine.optimizer.OptimizationData.__init__ [3] positional-or-keyword parent: OptimizationData | None = None
-undine.optimizer.OptimizationData.__init__ [4] positional-or-keyword related_field: RelatedField | None = None
-undine.optimizer.OptimizationData.__init__ [5] positional-or-keyword only_fields: set[str] = <factory>
-undine.optimizer.OptimizationData.__init__ [6] positional-or-keyword aliases: dict[str, DjangoExpression] = <factory>
-undine.optimizer.OptimizationData.__init__ [7] positional-or-keyword annotations: dict[str, DjangoExpression] = <factory>
-undine.optimizer.OptimizationData.__init__ [8] positional-or-keyword select_related: dict[str, OptimizationData] = <factory>
-undine.optimizer.OptimizationData.__init__ [9] positional-or-keyword prefetch_related: dict[str, OptimizationData] = <factory>
-undine.optimizer.OptimizationData.__init__ [10] positional-or-keyword generic_prefetches: dict[str, list[OptimizationData]] = <factory>
-undine.optimizer.OptimizationData.__init__ [11] positional-or-keyword filters: list[Q] = <factory>
-undine.optimizer.OptimizationData.__init__ [12] positional-or-keyword order_by: list[OrderBy] = <factory>
-undine.optimizer.OptimizationData.__init__ [13] positional-or-keyword distinct: bool = False
-undine.optimizer.OptimizationData.__init__ [14] positional-or-keyword none: bool = False
-undine.optimizer.OptimizationData.__init__ [15] positional-or-keyword pagination: PaginationHandler | None = None
-undine.optimizer.OptimizationData.__init__ [16] positional-or-keyword pre_filter_callback: FilterCallback | None = None
-undine.optimizer.OptimizationData.__init__ [17] positional-or-keyword post_filter_callback: FilterCallback | None = None
-undine.optimizer.OptimizationData.__init__ [18] positional-or-keyword field_calculations: list[Calculation] = <factory>
+undine.optimizer.OptimizationData.add_generic_prefetch_related -> OptimizationData
+undine.optimizer.OptimizationData.add_generic_prefetch_related [0] positional-or-keyword self
+undine.optimizer.OptimizationData.add_generic_prefetch_related [1] positional-or-keyword field_name: str
+undine.optimizer.OptimizationData.add_generic_prefetch_related [2] positional-or-keyword related_model: type[Model]
+undine.optimizer.OptimizationData.add_generic_prefetch_related [3] keyword-only query_type: type[QueryType] | None = None
+undine.optimizer.OptimizationData.add_generic_prefetch_related [4] keyword-only to_attr: str | None = None
 undine.optimizer.OptimizationData.add_prefetch_related -> OptimizationData
 undine.optimizer.OptimizationData.add_prefetch_related [0] positional-or-keyword self
 undine.optimizer.OptimizationData.add_prefetch_related [1] positional-or-keyword field_name: str
@@ -1503,15 +1594,19 @@ undine.optimizer.OptimizationData.add_select_related [0] positional-or-keyword s
 undine.optimizer.OptimizationData.add_select_related [1] positional-or-keyword field_name: str
 undine.optimizer.OptimizationData.add_select_related [2] keyword-only query_type: type[QueryType] | None = None
 undine.optimizer.OptimizationData.aliases [member_descriptor]
+undine.optimizer.OptimizationData.annotations [member_descriptor]
 undine.optimizer.OptimizationData.distinct [member_descriptor]
+undine.optimizer.OptimizationData.field_calculations [member_descriptor]
+undine.optimizer.OptimizationData.filters [member_descriptor]
+undine.optimizer.OptimizationData.info [member_descriptor]
+undine.optimizer.OptimizationData.model [member_descriptor]
 undine.optimizer.OptimizationData.none [member_descriptor]
 undine.optimizer.OptimizationData.only_fields [member_descriptor]
 undine.optimizer.OptimizationData.order_by [member_descriptor]
 undine.optimizer.OptimizationData.pagination [member_descriptor]
-undine.optimizer.OptimizationData.parent [member_descriptor]
-undine.optimizer.OptimizationData.prefetch_related [member_descriptor]
+undine.optimizer.OptimizationData.post_filter_callback [member_descriptor]
+undine.optimizer.OptimizationData.pre_filter_callback [member_descriptor]
 undine.optimizer.OptimizationData.queryset_callback [member_descriptor]
-undine.optimizer.OptimizationData.select_related [member_descriptor]
 undine.optimizer.optimizer.QueryOptimizer.__init__ -> None
 undine.optimizer.optimizer.QueryOptimizer.__init__ [0] positional-or-keyword self
 undine.optimizer.optimizer.QueryOptimizer.__init__ [1] keyword-only model: type[Model]
@@ -1667,6 +1762,11 @@ undine.pagination.OffsetPaginationHandler.paginate_queryset -> QuerySet
 undine.pagination.OffsetPaginationHandler.paginate_queryset [0] positional-or-keyword self
 undine.pagination.OffsetPaginationHandler.paginate_queryset [1] positional-or-keyword queryset: QuerySet
 undine.pagination.OffsetPaginationHandler.paginate_queryset [2] positional-or-keyword info: GQLInfo
+undine.pagination.OffsetPaginationHandler.validate_arguments -> None
+undine.pagination.OffsetPaginationHandler.validate_arguments [0] positional-or-keyword self
+undine.pagination.OffsetPaginationHandler.validate_arguments [1] keyword-only offset: int | None
+undine.pagination.OffsetPaginationHandler.validate_arguments [2] keyword-only limit: int | None
+undine.pagination.OffsetPaginationHandler.validate_arguments [3] keyword-only page_size: int | None
 undine.pagination.PaginationHandler.optimize -> None
 undine.pagination.PaginationHandler.optimize [0] positional-or-keyword self
 undine.pagination.PaginationHandler.optimize [1] positional-or-keyword optimization_data: OptimizationData
@@ -1695,13 +1795,6 @@ undine.parsers.parse_docstring.PlainDocstringParser.parse_raise_descriptions [1]
 undine.parsers.parse_docstring.PlainDocstringParser.parse_return_description [classmethod] -> str
 undine.parsers.parse_docstring.PlainDocstringParser.parse_return_description [0] positional-or-keyword cls
 undine.parsers.parse_docstring.PlainDocstringParser.parse_return_description [1] positional-or-keyword docstring: str
-undine.parsers.parse_docstring.RSTDocstringParser.BODY_PATTERN [Pattern]
-undine.parsers.parse_docstring.RSTDocstringParser.DEPR_PATTERN [Pattern]
-undine.parsers.parse_docstring.RSTDocstringParser.PARAM_PATTERN [Pattern]
-undine.parsers.parse_docstring.RSTDocstringParser.RAISE_PATTERN [Pattern]
-undine.parsers.parse_docstring.RSTDocstringParser.RETURN_PATTERN [Pattern]
-undine.parsers.parse_docstring.RSTDocstringParser.STOP_PATTERN = '(?=:param|:returns?|:raises?|:deprecated?|$)'
-undine.parsers.parse_docstring.RSTDocstringParser.TRIM_PATTERN [Pattern]
 undine.parsers.parse_docstring.RSTDocstringParser.parse_arg_descriptions [classmethod] -> dict[str, str]
 undine.parsers.parse_docstring.RSTDocstringParser.parse_arg_descriptions [0] positional-or-keyword cls
 undine.parsers.parse_docstring.RSTDocstringParser.parse_arg_descriptions [1] positional-or-keyword docstring: str
@@ -1738,9 +1831,30 @@ undine.relay.CursorPaginationHandler.__init__ [4] keyword-only first: int | None
 undine.relay.CursorPaginationHandler.__init__ [5] keyword-only last: int | None = None
 undine.relay.CursorPaginationHandler.__init__ [6] keyword-only page_size: int | None = None
 undine.relay.CursorPaginationHandler.after: ? [instance attribute]
+undine.relay.CursorPaginationHandler.apply_cursor_filters -> QuerySet
+undine.relay.CursorPaginationHandler.apply_cursor_filters [0] positional-or-keyword self
+undine.relay.CursorPaginationHandler.apply_cursor_filters [1] positional-or-keyword queryset: QuerySet
+undine.relay.CursorPaginationHandler.apply_pagination -> QuerySet
+undine.relay.CursorPaginationHandler.apply_pagination [0] positional-or-keyword self
+undine.relay.CursorPaginationHandler.apply_pagination [1] positional-or-keyword queryset: QuerySet
+undine.relay.CursorPaginationHandler.apply_pagination [2] positional-or-keyword info: GQLInfo
+undine.relay.CursorPaginationHandler.apply_prefetch_pagination -> QuerySet
+undine.relay.CursorPaginationHandler.apply_prefetch_pagination [0] positional-or-keyword self
+undine.relay.CursorPaginationHandler.apply_prefetch_pagination [1] positional-or-keyword queryset: QuerySet
+undine.relay.CursorPaginationHandler.apply_prefetch_pagination [2] positional-or-keyword field: ToManyField
+undine.relay.CursorPaginationHandler.apply_prefetch_pagination [3] positional-or-keyword info: GQLInfo
 undine.relay.CursorPaginationHandler.before: ? [instance attribute]
+undine.relay.CursorPaginationHandler.cut_to_page -> PaginationCut[T]
+undine.relay.CursorPaginationHandler.cut_to_page [0] positional-or-keyword self
+undine.relay.CursorPaginationHandler.cut_to_page [1] positional-or-keyword instances: list[T]
 undine.relay.CursorPaginationHandler.descriptors: list[OrderingDescriptor] [instance attribute]
 undine.relay.CursorPaginationHandler.first: ? [instance attribute]
+undine.relay.CursorPaginationHandler.get_page -> PaginationPage[T]
+undine.relay.CursorPaginationHandler.get_page [0] positional-or-keyword self
+undine.relay.CursorPaginationHandler.get_page [1] positional-or-keyword instances: list[T]
+undine.relay.CursorPaginationHandler.get_prefetch_page -> PaginationPage[T]
+undine.relay.CursorPaginationHandler.get_prefetch_page [0] positional-or-keyword self
+undine.relay.CursorPaginationHandler.get_prefetch_page [1] positional-or-keyword instances: list[T]
 undine.relay.CursorPaginationHandler.last: ? [instance attribute]
 undine.relay.CursorPaginationHandler.optimization_data: OptimizationData | None [instance attribute]
 undine.relay.CursorPaginationHandler.optimize -> None
@@ -1761,13 +1875,17 @@ undine.relay.CursorPaginationHandler.requires_total_count: bool [instance attrib
 undine.relay.CursorPaginationHandler.reversed_ordering: bool [instance attribute]
 undine.relay.CursorPaginationHandler.total_count: int | None [instance attribute]
 undine.relay.CursorPaginationHandler.typename: ? [instance attribute]
+undine.relay.CursorPaginationHandler.validate_arguments -> None
+undine.relay.CursorPaginationHandler.validate_arguments [0] positional-or-keyword self
 undine.relay.Node.__call__ -> type[T]
 undine.relay.Node.__call__ [0] positional-or-keyword cls
 undine.relay.Node.__call__ [1] positional-or-keyword implementation: type[T]
+undine.relay.Node.__extensions__ [dict]
 undine.relay.Node.__init__ [wrapper_descriptor]
 undine.relay.Node.__is_visible__ [classmethod] -> bool
 undine.relay.Node.__is_visible__ [0] positional-or-keyword cls
 undine.relay.Node.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.relay.Node.__schema_name__ = 'Node'
 undine.scalars.ScalarType.__init__ -> None
 undine.scalars.ScalarType.__init__ [0] positional-or-keyword self
 undine.scalars.ScalarType.__init__ [1] positional-or-keyword name: str
@@ -1777,6 +1895,7 @@ undine.scalars.ScalarType.__init__ [4] positional-or-keyword directives: Iterabl
 undine.scalars.ScalarType.__init__ [5] positional-or-keyword extensions: dict[str, Any] | None = None
 undine.scalars.ScalarType.as_graphql_scalar -> GraphQLScalarType
 undine.scalars.ScalarType.as_graphql_scalar [0] positional-or-keyword self
+undine.scalars.ScalarType.extensions: ? [instance attribute]
 undine.scalars.ScalarType.parse: FunctionDispatcher[TParse] [instance attribute]
 undine.scalars.ScalarType.serialize: FunctionDispatcher[TSerialize] [instance attribute]
 undine.schema.sdl_printer.SDLPrinter.ast_from_leaf_type [classmethod] -> ValueNode
@@ -1880,9 +1999,6 @@ undine.subscriptions.ModelCreateSubscription.__init__ [2] keyword-only dispatch_
 undine.subscriptions.ModelCreateSubscription.__init__ [3] keyword-only description: str | None = None
 undine.subscriptions.ModelCreateSubscription.__init__ [4] keyword-only timeout: float | None = None
 undine.subscriptions.ModelCreateSubscription.__init__ [5] keyword-only max_backlog: int = 100
-undine.subscriptions.ModelCreateSubscription.serialize -> ModelSaveEvent
-undine.subscriptions.ModelCreateSubscription.serialize [0] positional-or-keyword self
-undine.subscriptions.ModelCreateSubscription.serialize [1] positional-or-keyword params: PostSaveParams[T]
 undine.subscriptions.ModelDeleteSubscription.__init__ -> None
 undine.subscriptions.ModelDeleteSubscription.__init__ [0] positional-only self
 undine.subscriptions.ModelDeleteSubscription.__init__ [1] positional-only query_type: type[QueryType]
@@ -1890,9 +2006,6 @@ undine.subscriptions.ModelDeleteSubscription.__init__ [2] keyword-only dispatch_
 undine.subscriptions.ModelDeleteSubscription.__init__ [3] keyword-only description: str | None = None
 undine.subscriptions.ModelDeleteSubscription.__init__ [4] keyword-only timeout: float | None = None
 undine.subscriptions.ModelDeleteSubscription.__init__ [5] keyword-only max_backlog: int = 100
-undine.subscriptions.ModelDeleteSubscription.serialize -> ModelDeleteEvent
-undine.subscriptions.ModelDeleteSubscription.serialize [0] positional-or-keyword self
-undine.subscriptions.ModelDeleteSubscription.serialize [1] positional-or-keyword params: PostDeleteParams[T]
 undine.subscriptions.ModelSaveSubscription.__init__ -> None
 undine.subscriptions.ModelSaveSubscription.__init__ [0] positional-only self
 undine.subscriptions.ModelSaveSubscription.__init__ [1] positional-only query_type: type[QueryType]
@@ -1900,9 +2013,6 @@ undine.subscriptions.ModelSaveSubscription.__init__ [2] keyword-only dispatch_ui
 undine.subscriptions.ModelSaveSubscription.__init__ [3] keyword-only description: str | None = None
 undine.subscriptions.ModelSaveSubscription.__init__ [4] keyword-only timeout: float | None = None
 undine.subscriptions.ModelSaveSubscription.__init__ [5] keyword-only max_backlog: int = 100
-undine.subscriptions.ModelSaveSubscription.serialize -> ModelSaveEvent
-undine.subscriptions.ModelSaveSubscription.serialize [0] positional-or-keyword self
-undine.subscriptions.ModelSaveSubscription.serialize [1] positional-or-keyword params: PostSaveParams[T]
 undine.subscriptions.ModelUpdateSubscription.__init__ -> None
 undine.subscriptions.ModelUpdateSubscription.__init__ [0] positional-only self
 undine.subscriptions.ModelUpdateSubscription.__init__ [1] positional-only query_type: type[QueryType]
@@ -1910,9 +2020,6 @@ undine.subscriptions.ModelUpdateSubscription.__init__ [2] keyword-only dispatch_
 undine.subscriptions.ModelUpdateSubscription.__init__ [3] keyword-only description: str | None = None
 undine.subscriptions.ModelUpdateSubscription.__init__ [4] keyword-only timeout: float | None = None
 undine.subscriptions.ModelUpdateSubscription.__init__ [5] keyword-only max_backlog: int = 100
-undine.subscriptions.ModelUpdateSubscription.serialize -> ModelSaveEvent
-undine.subscriptions.ModelUpdateSubscription.serialize [0] positional-or-keyword self
-undine.subscriptions.ModelUpdateSubscription.serialize [1] positional-or-keyword params: PostSaveParams[T]
 undine.subscriptions.SignalSubscription.__init__ -> None
 undine.subscriptions.SignalSubscription.__init__ [0] positional-or-keyword self
 undine.subscriptions.SignalSubscription.__init__ [1] positional-or-keyword sender: Any
@@ -1920,19 +2027,16 @@ undine.subscriptions.SignalSubscription.__init__ [2] keyword-only dispatch_uid: 
 undine.subscriptions.SignalSubscription.__init__ [3] keyword-only description: str | None = None
 undine.subscriptions.SignalSubscription.__init__ [4] keyword-only timeout: float | None = None
 undine.subscriptions.SignalSubscription.__init__ [5] keyword-only max_backlog: int = 100
+undine.subscriptions.SignalSubscription.filter -> bool
+undine.subscriptions.SignalSubscription.filter [0] positional-or-keyword self
+undine.subscriptions.SignalSubscription.filter [1] positional-or-keyword event: dict[str, Any]
 undine.subscriptions.SignalSubscription.serialize -> dict[str, Any]
 undine.subscriptions.SignalSubscription.serialize [0] positional-or-keyword self
 undine.subscriptions.SignalSubscription.serialize [1] positional-or-keyword params: dict[str, Any]
-undine.subscriptions.brokers.InMemorySubscriptionBroker.__init__ -> None
-undine.subscriptions.brokers.InMemorySubscriptionBroker.__init__ [0] positional-or-keyword self
-undine.subscriptions.brokers.InMemorySubscriptionBroker.publish -> None
-undine.subscriptions.brokers.InMemorySubscriptionBroker.publish [0] positional-or-keyword self
-undine.subscriptions.brokers.InMemorySubscriptionBroker.publish [1] positional-or-keyword topic: str
-undine.subscriptions.brokers.InMemorySubscriptionBroker.publish [2] positional-or-keyword payload: dict[str, Any]
-undine.subscriptions.brokers.InMemorySubscriptionBroker.subscribe -> AsyncGenerator[dict[str, Any], None]
-undine.subscriptions.brokers.InMemorySubscriptionBroker.subscribe [0] positional-or-keyword self
-undine.subscriptions.brokers.InMemorySubscriptionBroker.subscribe [1] positional-or-keyword topic: str
-undine.subscriptions.brokers.InMemorySubscriptionBroker.subscribe [2] keyword-only max_backlog: int
+undine.subscriptions.SignalSubscription.signal [property] -> Signal
+undine.subscriptions.SignalSubscription.transform -> T
+undine.subscriptions.SignalSubscription.transform [0] positional-or-keyword self
+undine.subscriptions.SignalSubscription.transform [1] positional-or-keyword event: dict[str, Any]
 undine.subscriptions.brokers.SubscriptionBroker.publish -> None
 undine.subscriptions.brokers.SubscriptionBroker.publish [0] positional-or-keyword self
 undine.subscriptions.brokers.SubscriptionBroker.publish [1] positional-or-keyword topic: str
@@ -2009,6 +2113,13 @@ undine.typing.DjangoRequestProtocol.response_headers [property] -> ResponseHeade
 undine.typing.DjangoRequestProtocol.scheme [property] -> str | None
 undine.typing.DjangoRequestProtocol.session [property] -> SessionBase
 undine.typing.DjangoRequestProtocol.user [property] -> T | AnonymousUser
+undine.typing.DjangoResponseProtocol.charset [property] -> str
+undine.typing.DjangoResponseProtocol.content [property] -> bytes
+undine.typing.DjangoResponseProtocol.cookies [property] -> SimpleCookie
+undine.typing.DjangoResponseProtocol.headers [property] -> ResponseHeaders
+undine.typing.DjangoResponseProtocol.status_code [property] -> int
+undine.typing.DjangoResponseProtocol.streaming [property] -> bool
+undine.typing.DjangoResponseProtocol.text [property] -> str
 undine.typing.DocstringParserProtocol.parse_arg_descriptions [classmethod] -> dict[str, str]
 undine.typing.DocstringParserProtocol.parse_arg_descriptions [0] positional-or-keyword cls
 undine.typing.DocstringParserProtocol.parse_arg_descriptions [1] positional-or-keyword docstring: str
