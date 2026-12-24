@@ -1578,6 +1578,11 @@ undine.hooks.LifecycleHookContext.result: AwaitableOrValue[GraphQLResult | Graph
 undine.hooks.LifecycleHookContext.source: str [attribute]
 undine.hooks.LifecycleHookContext.validation_errors = None
 undine.hooks.LifecycleHookContext.variables: dict[str, Any] [attribute]
+undine.integrations.sentry.RecordedSpan.sentry_span [property] -> StreamedSpan
+undine.integrations.sentry.RecordedSpan.set_data -> None
+undine.integrations.sentry.RecordedSpan.set_data [0] positional-or-keyword self
+undine.integrations.sentry.RecordedSpan.set_data [1] positional-or-keyword key: str
+undine.integrations.sentry.RecordedSpan.set_data [2] positional-or-keyword value: Any
 undine.optimizer.OptimizationData.add_generic_prefetch_related -> OptimizationData
 undine.optimizer.OptimizationData.add_generic_prefetch_related [0] positional-or-keyword self
 undine.optimizer.OptimizationData.add_generic_prefetch_related [1] positional-or-keyword field_name: str
