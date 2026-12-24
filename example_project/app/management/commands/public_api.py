@@ -44,15 +44,26 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
+        if options["base"] is not None and not options["check"]:
+            raise PublicAPIBaseWithoutCheckError
+
         contract = load_contract()
         snapshots = build_snapshots(contract)
 
         mypy_public_api = build_mypy_public_api(contract)
 
         if not options["check"]:
+            old_python_lines = read_snapshot(PYTHON_SNAPSHOT, base=None)
+            old_python_snapshot = parse_python_snapshot(old_python_lines)
+            old_python_keys = set(old_python_snapshot.keys)
+            contract_errors = find_contract_errors(contract=contract, old_snapshot_names=old_python_keys)
+            if contract_errors:
+                raise PublicAPIContractError(errors=contract_errors)
+
             for file_name, lines in snapshots.items():
                 path = SNAPSHOT_DIR / file_name
-                path.write_text(join_lines(lines), encoding="utf-8")
+                text = join_lines(lines)
+                path.write_text(text, encoding="utf-8")
                 self.stdout.write(self.style.SUCCESS(f"Wrote {path}"))
             MYPY_PUBLIC_API_PATH.write_text(mypy_public_api, encoding="utf-8")
             self.stdout.write(self.style.SUCCESS(f"Wrote {MYPY_PUBLIC_API_PATH}"))
@@ -67,8 +78,7 @@ class Command(BaseCommand):
         if report.text:
             self.stdout.write(report.text)
         if not report.passed:
-            msg = "Public API check failed. Run `just api` to update the snapshots after reviewing the changes."
-            raise CommandError(msg)
+            raise PublicAPICheckFailedError
 
         self.stdout.write(self.style.SUCCESS("Public API snapshots are up to date."))
 
@@ -147,6 +157,24 @@ class OptionalKey:
 
 
 OPTIONAL_KEY = OptionalKey()
+
+
+class PublicAPICheckFailedError(CommandError):
+    def __init__(self) -> None:
+        super().__init__(
+            "Public API check failed. Run `just api` to update the snapshots after reviewing the changes.",
+        )
+
+
+class PublicAPIBaseWithoutCheckError(CommandError):
+    def __init__(self) -> None:
+        super().__init__("--base can only be used with --check.")
+
+
+class PublicAPIContractError(CommandError):
+    def __init__(self, *, errors: list[str]) -> None:
+        lines = "\n".join(f"  {error}" for error in errors)
+        super().__init__(f"Fix the contract before writing the snapshots:\n{lines}")
 
 
 @dataclasses.dataclass(frozen=True, kw_only=True)
