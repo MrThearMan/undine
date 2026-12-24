@@ -6,7 +6,6 @@ from inspect import cleandoc
 from ._definition import ScalarType
 
 __all__ = [
-    "GraphQLUUID",
     "uuid_scalar",
 ]
 

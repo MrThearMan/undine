@@ -14,7 +14,6 @@ if TYPE_CHECKING:
 
 __all__ = [
     "SubqueryCount",
-    "determine_output_field",
 ]
 
 

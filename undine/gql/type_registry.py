@@ -43,7 +43,6 @@ if TYPE_CHECKING:
 
 
 __all__ = [
-    "GRAPHQL_REGISTRY",
     "get_or_create_graphql_directive",
     "get_or_create_graphql_enum",
     "get_or_create_graphql_input_object_type",
@@ -51,8 +50,6 @@ __all__ = [
     "get_or_create_graphql_object_type",
     "get_or_create_graphql_scalar",
     "get_or_create_graphql_union",
-    "get_registered_directives",
-    "register_builtins",
 ]
 
 

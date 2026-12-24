@@ -65,6 +65,9 @@ __all__ = [
     "AsyncGraphQLClient",
     "GraphQLClient",
     "GraphQLClientHTTPResponse",
+    "GraphQLClientIncrementalDeliveryResponse",
+    "GraphQLClientMultipartMixedHTTPSubscriptionResponse",
+    "GraphQLClientSSEResponse",
     "GraphQLClientWebSocketResponse",
 ]
 

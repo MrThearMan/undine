@@ -10,7 +10,6 @@ from graphql.type.scalars import GRAPHQL_MAX_INT, GRAPHQL_MIN_INT
 from ._definition import ScalarType
 
 __all__ = [
-    "GraphQLAny",
     "any_scalar",
 ]
 
