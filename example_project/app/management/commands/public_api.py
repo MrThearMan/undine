@@ -112,6 +112,7 @@ PYTHON_GENERATED_MEMBERS = frozenset({
     "__qualname__",
     "__readonly_keys__",
     "__required_keys__",
+    "__slotnames__",
     "__slots__",
     "__static_attributes__",
     "__subclasshook__",
