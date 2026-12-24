@@ -575,7 +575,7 @@ Federated Tracing v1 (`ftv1`) protocol. Register it in
 ```python
 UNDINE = {
     "ADDITIONAL_LIFECYCLE_HOOKS": [
-        "undine.federation.tracing.FederatedTracingHook",
+        "undine.federation.FederatedTracingHook",
     ],
 }
 ```
