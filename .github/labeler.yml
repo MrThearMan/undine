@@ -63,8 +63,9 @@ github_actions:
   - changed-files:
       - any-glob-to-any-file:
           - "undine/mutation/**"
-          - "undine/resolvers/mutation.py"
+          - "undine/resolvers/mutation/**"
           - "tests/test_mutation/**"
+          - "tests/test_resolvers/test_mutation/**"
           - "docs/mutations.md"
           - "docs/snippets/mutations/**"
 

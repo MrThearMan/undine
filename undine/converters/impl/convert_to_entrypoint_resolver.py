@@ -19,7 +19,7 @@ from undine.query.pagination import OffsetPagination
 from undine.query.query_type import QueryType
 from undine.query.union_type import UnionType
 from undine.relay import Connection, Node
-from undine.resolvers.mutation import (
+from undine.resolvers.mutation.mutation_type import (
     BulkCreateResolver,
     BulkDeleteResolver,
     BulkUpdateResolver,

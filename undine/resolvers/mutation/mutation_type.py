@@ -19,10 +19,14 @@ from undine.db.instances import (
 from undine.exceptions import GraphQLMissingLookupFieldError
 from undine.gql.info import pre_evaluate_request_user
 from undine.mutation.counter import add_mutated_instances, check_mutation_instance_limit
-from undine.resolvers.pre_mutation import pre_mutation, pre_mutation_async, pre_mutation_many, pre_mutation_many_async
+from undine.resolvers.mutation.pre_mutation import (
+    pre_mutation,
+    pre_mutation_async,
+    pre_mutation_many,
+    pre_mutation_many_async,
+)
+from undine.resolvers.query.query_type import QueryTypeManyResolver, QueryTypeSingleResolver
 from undine.settings import undine_settings
-
-from .query.query_type import QueryTypeManyResolver, QueryTypeSingleResolver
 
 if TYPE_CHECKING:
     from graphql.pyutils import AwaitableOrValue

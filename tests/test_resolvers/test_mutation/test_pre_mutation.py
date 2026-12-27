@@ -17,7 +17,12 @@ from undine.exceptions import (
     GraphQLPermissionError,
     GraphQLValidationError,
 )
-from undine.resolvers.pre_mutation import pre_mutation, pre_mutation_async, pre_mutation_many, pre_mutation_many_async
+from undine.resolvers.mutation.pre_mutation import (
+    pre_mutation,
+    pre_mutation_async,
+    pre_mutation_many,
+    pre_mutation_many_async,
+)
 
 # Sync
 
