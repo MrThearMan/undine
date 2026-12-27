@@ -11,7 +11,7 @@ from undine.converters import convert_to_entrypoint_resolver
 from undine.exceptions import InvalidEntrypointMutationTypeError
 from undine.query.pagination import OffsetPagination
 from undine.relay import Connection, Node
-from undine.resolvers.mutation import (
+from undine.resolvers.mutation.mutation_type import (
     BulkCreateResolver,
     BulkDeleteResolver,
     BulkUpdateResolver,
