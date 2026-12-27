@@ -7,15 +7,9 @@ from typing import TYPE_CHECKING, Any, Self
 
 from django.test.signals import setting_changed
 
-from undine.hooks import (
-    AtomicMutationHook,
-    LifecycleHook,
-    LifecycleHookContext,
-    ParseCacheHook,
-    RequestCacheHook,
-    ValidationCacheHook,
-    VisibilityCacheHook,
-)
+from undine.caching.hooks import ParseCacheHook, RequestCacheHook, ValidationCacheHook, VisibilityCacheHook
+from undine.lifecycle.atomic_mutation import AtomicMutationHook
+from undine.lifecycle.hooks import LifecycleHook, LifecycleHookContext
 from undine.settings import undine_settings
 
 if TYPE_CHECKING:

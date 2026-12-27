@@ -78,16 +78,16 @@ hooks. To run a hook somewhere else, set the `priority` class attribute.
 -8<- "lifecycle_hooks/hook_priority.py"
 ```
 
-These are the priorities of the built-in hooks, available as `undine.hooks.HookPriority`.
+These are the priorities of the built-in hooks, available as `undine.lifecycle.hooks.HookPriority`.
 
 - `TRACING` (`100`): The [OpenTelemetry](integrations.md#opentelemetry),
   [Datadog](integrations.md#datadog), [Sentry](integrations.md#sentry) and
   [federated tracing](federation.md#federated-tracing) hooks.
-- `PARSE_CACHE` (`200`): `undine.hooks.ParseCacheHook`.
-- `VALIDATION_CACHE` (`300`): `undine.hooks.ValidationCacheHook`.
-- `RESPONSE_CACHE` (`400`): `undine.hooks.RequestCacheHook`.
-- `VISIBILITY_CACHE` (`500`): `undine.hooks.VisibilityCacheHook`.
-- `ATOMIC_MUTATION` (`600`): `undine.hooks.AtomicMutationHook`.
+- `PARSE_CACHE` (`200`): `undine.caching.hooks.ParseCacheHook`.
+- `VALIDATION_CACHE` (`300`): `undine.caching.hooks.ValidationCacheHook`.
+- `RESPONSE_CACHE` (`400`): `undine.caching.hooks.RequestCacheHook`.
+- `VISIBILITY_CACHE` (`500`): `undine.caching.hooks.VisibilityCacheHook`.
+- `ATOMIC_MUTATION` (`600`): `undine.lifecycle.atomic_mutation.AtomicMutationHook`.
 - `PERSISTED_QUERIES` (`700`): `undine.persisted_documents.hooks.AutomaticPersistedQueriesHook`.
 - `DEFAULT` (`1000`): Every other hook.
 

@@ -1,7 +1,7 @@
 from collections.abc import Generator
 from typing import ClassVar
 
-from undine.hooks import HookPriority, LifecycleHook
+from undine.lifecycle.hooks import HookPriority, LifecycleHook
 
 
 class RequestLoggingHook(LifecycleHook):

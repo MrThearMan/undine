@@ -50,7 +50,9 @@ from undine.exceptions import (
 )
 from undine.gql.document import get_operation_type
 from undine.gql.errors import get_error_execution_result, graphql_errors_hook, located_validation_error
-from undine.hook_managers import (
+from undine.http.request import get_graphql_event_stream_token
+from undine.lifecycle.hooks import LifecycleHook
+from undine.lifecycle.managers import (
     ExecutionLifecycleHookManager,
     OperationLifecycleHookManager,
     create_lifecycle_hook_context,
@@ -63,8 +65,6 @@ from undine.hook_managers import (
     with_validation_lifecycle_hooks_manager,
     with_validation_lifecycle_hooks_manager_async,
 )
-from undine.hooks import LifecycleHook
-from undine.http.request import get_graphql_event_stream_token
 from undine.settings import undine_settings
 from undine.typing import GQLContext
 from undine.validation.document import should_hide_suggestions, validate_graphql_document
@@ -84,8 +84,8 @@ if TYPE_CHECKING:
     from graphql.execution.incremental.incremental_executor import DeliveryGroupMap
     from graphql.pyutils import AwaitableOrValue, Path
 
-    from undine.hooks import LifecycleHookContext
     from undine.http.params import GraphQLHttpParams
+    from undine.lifecycle.hooks import LifecycleHookContext
     from undine.typing import DjangoRequestProtocol, GraphQLResult, GraphQLStream
 
 __all__ = [

@@ -17,8 +17,8 @@ if TYPE_CHECKING:
     from opentelemetry.trace import Span as OpenTelemetrySpan
 
     from undine.execution import UndineExecutor
-    from undine.hooks import LifecycleHook, LifecycleHookContext
     from undine.integrations.sentry import RecordedSpan as SentryRecordedSpan
+    from undine.lifecycle.hooks import LifecycleHook, LifecycleHookContext
     from undine.optimizer.optimizer import QueryOptimizer
     from undine.schema.sdl_printer import SDLPrinter
     from undine.subscription.brokers import SubscriptionBroker
@@ -419,13 +419,15 @@ class UndineDefaultSettings(NamedTuple):
     REQUEST_CACHE_ALIAS: str = DEFAULT_CACHE_ALIAS
     """The cache alias to use for caching requests."""
 
-    REQUEST_CACHE_EXTRA_CONTEXT: Callable[[LifecycleHookContext], dict[str, Any]] = "undine.hooks.default_extra_context"  # type: ignore[assignment]
+    REQUEST_CACHE_EXTRA_CONTEXT: Callable[[LifecycleHookContext], dict[str, Any]] = (
+        "undine.caching.hooks.default_extra_context"  # type: ignore[assignment]
+    )
     """Function to use for extra context to add to the cache key."""
 
-    REQUEST_CACHE_READ_PREDICATE: Callable[[LifecycleHookContext], bool] = "undine.hooks.should_read_from_cache"  # type: ignore[assignment]
+    REQUEST_CACHE_READ_PREDICATE: Callable[[LifecycleHookContext], bool] = "undine.caching.hooks.should_read_from_cache"  # type: ignore[assignment]
     """Function to use for checking if the result should be read from cache."""
 
-    REQUEST_CACHE_WRITE_PREDICATE: Callable[[LifecycleHookContext], bool] = "undine.hooks.should_write_to_cache"  # type: ignore[assignment]
+    REQUEST_CACHE_WRITE_PREDICATE: Callable[[LifecycleHookContext], bool] = "undine.caching.hooks.should_write_to_cache"  # type: ignore[assignment]
     """Function to use for checking if the result should be written to cache."""
 
     REQUEST_CACHE_PREFIX: str = "undine-cache"

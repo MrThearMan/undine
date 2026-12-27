@@ -34,7 +34,7 @@ Code that runs once per operation is Operation.
 ### Operation
 
 Code that runs once per GraphQL operation: lifecycle hooks, document validation, caches,
-and visibility for each request. Packages: `caching/`, `validation/`, `visibility/`, and `hooks.py`.
+and visibility for each request. Packages: `caching/`, `lifecycle/`, `validation/` and `visibility/`.
 
 Code that builds the whole schema is Schema assembly.
 
@@ -45,7 +45,7 @@ Code that builds or changes the whole schema object: `schema/`.
 ### Runtime
 
 Execution, transports, HTTP, and the Django apps that serve requests:
-`execution.py`, `hook_managers.py`, `http/`, `transport/` and `persisted_documents/`.
+`execution.py`, `http/`, `transport/` and `persisted_documents/`.
 
 ### Edges
 

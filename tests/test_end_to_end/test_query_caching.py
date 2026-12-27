@@ -29,7 +29,7 @@ from undine import (
 )
 from undine.caching.request_cache import CacheControlResults, RequestCacheCalculator
 from undine.exceptions import GraphQLPermissionError
-from undine.hooks import LifecycleHookContext
+from undine.lifecycle.hooks import LifecycleHookContext
 from undine.relay import Connection, Node
 from undine.typing import CacheKeyData, GQLInfo
 

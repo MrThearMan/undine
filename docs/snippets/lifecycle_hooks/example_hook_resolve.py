@@ -5,7 +5,7 @@ from graphql import GraphQLFieldResolver
 from graphql.pyutils import AwaitableOrValue
 
 from undine import GQLInfo
-from undine.hooks import LifecycleHook
+from undine.lifecycle.hooks import LifecycleHook
 
 
 class ExampleHook(LifecycleHook):

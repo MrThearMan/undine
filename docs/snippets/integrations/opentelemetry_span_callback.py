@@ -1,6 +1,6 @@
 from opentelemetry.trace import Span
 
-from undine.hooks import LifecycleHookContext
+from undine.lifecycle.hooks import LifecycleHookContext
 
 
 def tag_with_error_count(span: Span, context: LifecycleHookContext) -> None:

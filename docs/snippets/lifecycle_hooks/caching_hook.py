@@ -4,7 +4,7 @@ from collections.abc import Generator
 from django.core.cache import cache
 from graphql import ExecutionResult
 
-from undine.hooks import LifecycleHook
+from undine.lifecycle.hooks import LifecycleHook
 
 
 class CachingHook(LifecycleHook):

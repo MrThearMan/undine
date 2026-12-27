@@ -42,9 +42,9 @@ from undine.execution import (
     raised_exceptions_as_execution_results_with_subscriptions,
 )
 from undine.gql.errors import get_error_execution_result, never_mask_error
-from undine.hook_managers import create_lifecycle_hook_context
-from undine.hooks import LifecycleHook
 from undine.http.params import GraphQLHttpParams
+from undine.lifecycle.hooks import LifecycleHook
+from undine.lifecycle.managers import create_lifecycle_hook_context
 from undine.settings import example_schema
 
 

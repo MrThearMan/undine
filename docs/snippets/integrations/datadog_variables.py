@@ -1,6 +1,6 @@
 from typing import Any
 
-from undine.hooks import LifecycleHookContext
+from undine.lifecycle.hooks import LifecycleHookContext
 
 SAFE_VARIABLES = {"first", "last", "offset"}
 
