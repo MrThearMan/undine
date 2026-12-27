@@ -44,9 +44,9 @@ if TYPE_CHECKING:
     from graphql import GraphQLArgumentMap, GraphQLFieldResolver, GraphQLObjectType, GraphQLOutputType
 
     from undine.filtering import FilterSet
-    from undine.interface import InterfaceType
     from undine.optimizer.optimizer import OptimizationData
     from undine.ordering import OrderSet
+    from undine.query.interface_type import InterfaceType
     from undine.typing import (
         DjangoRequestProtocol,
         FieldParams,

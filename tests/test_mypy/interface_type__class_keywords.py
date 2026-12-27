@@ -18,7 +18,7 @@ main:14: error: Argument "extensions" to "NamedInterface" has incompatible type;
 main:15: error: Unexpected keyword argument "typo_keyword" for "InterfaceType" class definition  [misc]
 """
 
-from undine.interface import InterfaceType
+from undine.query.interface_type import InterfaceType
 
 
 class NamedInterface(

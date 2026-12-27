@@ -12,7 +12,7 @@ main:19: error: OrderSet models do not match UnionType member models  [misc]
 
 from example_project.app.models import Person, Project, Task
 from undine import OrderSet, UnionType
-from undine.query import QueryType
+from undine.query.query_type import QueryType
 
 
 class PersonOrderSet(OrderSet[Task, Person]): ...

@@ -10,7 +10,7 @@ django_settings_module = example_project.project.settings
 main:5: error: QueryType must be parameterized with a single Django Model  [misc]
 """
 
-from undine.query import QueryType
+from undine.query.query_type import QueryType
 
 
 class TaskType(QueryType): ...

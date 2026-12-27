@@ -13,7 +13,7 @@ from undine.federation.directives import KeyDirective
 from undine.federation.federation_type import FederationType
 from undine.gql.info import pre_evaluate_request_user
 from undine.gql.type_registry import get_or_create_graphql_union
-from undine.query import QueryType
+from undine.query.query_type import QueryType
 from undine.settings import undine_settings
 
 if TYPE_CHECKING:

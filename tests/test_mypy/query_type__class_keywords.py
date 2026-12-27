@@ -22,7 +22,7 @@ main:19: error: Unexpected keyword argument "typo_keyword" for "QueryType" class
 """
 
 from example_project.app.models import Task
-from undine.query import QueryType
+from undine.query.query_type import QueryType
 
 
 class TaskType(

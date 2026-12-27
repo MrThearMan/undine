@@ -1,5 +1,5 @@
 from undine import Entrypoint, QueryType, RootType
-from undine.pagination import OffsetPagination
+from undine.query.pagination import OffsetPagination
 
 from .models import Task
 

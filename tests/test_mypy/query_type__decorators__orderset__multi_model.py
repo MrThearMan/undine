@@ -12,7 +12,7 @@ main:10: error: OrderSet used as @MultiOrderSet on QueryType must be parameteriz
 
 from example_project.app.models import Person, Task
 from undine import OrderSet
-from undine.query import QueryType
+from undine.query.query_type import QueryType
 
 
 class MultiOrderSet(OrderSet[Task, Person]): ...

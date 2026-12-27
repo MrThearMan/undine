@@ -19,7 +19,7 @@ from undine.federation.version import (
     is_supported_in_federation_version,
 )
 from undine.gql.undine_extensions import get_undine_schema_directives
-from undine.query import QUERY_TYPE_REGISTRY
+from undine.query.query_type import QUERY_TYPE_REGISTRY
 from undine.schema.create import create_schema
 from undine.settings import undine_settings
 
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from undine.directives import Directive
     from undine.entrypoint import RootType
     from undine.federation.federation_type import FederationType
-    from undine.query import QueryType
+    from undine.query.query_type import QueryType
 
 __all__ = [
     "create_federation_schema",

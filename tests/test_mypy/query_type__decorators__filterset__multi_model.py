@@ -12,7 +12,7 @@ main:10: error: FilterSet used as @MultiFilterSet on QueryType must be parameter
 
 from example_project.app.models import Person, Task
 from undine.filtering import FilterSet
-from undine.query import QueryType
+from undine.query.query_type import QueryType
 
 
 class MultiFilterSet(FilterSet[Task, Person]): ...

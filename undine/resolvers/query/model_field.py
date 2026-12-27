@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from django.db.models.manager import BaseManager
     from graphql.pyutils import AwaitableOrValue
 
-    from undine.query import Field
+    from undine.query.query_type import Field
     from undine.typing import GQLInfo
 
 __all__ = [

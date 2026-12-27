@@ -21,7 +21,7 @@ from tests.helpers import mock_gql_info
 from undine import Calculation, CalculationArgument, Directive, DirectiveArgument, Field, GQLInfo, QueryType
 from undine.exceptions import DirectiveLocationError, GraphQLPermissionError
 from undine.optimizer.optimizer import OptimizationData
-from undine.query import QueryTypeMeta
+from undine.query.query_type import QueryTypeMeta
 from undine.resolvers.query.model_field import ModelAttributeResolver
 from undine.resolvers.query.simple import FieldFunctionResolver
 from undine.typing import DjangoExpression, DjangoRequestProtocol, OptimizerFunc
@@ -31,7 +31,7 @@ def test_field__repr() -> None:
     class MyQueryType(QueryType[Task]):
         name = Field()
 
-    assert repr(MyQueryType.name) == "<undine.query.Field(ref=<django.db.models.fields.CharField: name>)>"
+    assert repr(MyQueryType.name) == "<undine.query.query_type.Field(ref=<django.db.models.fields.CharField: name>)>"
 
 
 def test_field__repr__function() -> None:
@@ -41,7 +41,7 @@ def test_field__repr__function() -> None:
             """Description."""
             return []
 
-    assert repr(MyQueryType.custom) == f"<undine.query.Field(ref={MyQueryType.custom.ref})>"
+    assert repr(MyQueryType.custom) == f"<undine.query.query_type.Field(ref={MyQueryType.custom.ref})>"
 
 
 def test_field__str() -> None:

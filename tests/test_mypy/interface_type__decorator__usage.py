@@ -12,7 +12,7 @@ main:20: error: InterfaceTypes can only be applied to a QueryType or InterfaceTy
 
 from example_project.app.models import Task
 from undine import InterfaceField, MutationType, QueryType
-from undine.interface import InterfaceType
+from undine.query.interface_type import InterfaceType
 
 
 class HasID(InterfaceType, schema_name="HasID"):

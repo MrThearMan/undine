@@ -48,18 +48,18 @@ if TYPE_CHECKING:
 
     from graphql import GraphQLNamedType, GraphQLSchema
 
-    from undine.calculation import CalculationArgument
     from undine.directives import Directive, DirectiveArgument
     from undine.entrypoint import Entrypoint, RootType
     from undine.federation import FederationField, FederationType
     from undine.filtering import Filter, FilterSet
-    from undine.interface import InterfaceField, InterfaceType
     from undine.mutation.mutation_type import Input, MutationType
     from undine.ordering import Order, OrderSet
-    from undine.query import Field, QueryType
+    from undine.query.calculation import CalculationArgument
+    from undine.query.interface_type import InterfaceField, InterfaceType
+    from undine.query.query_type import Field, QueryType
+    from undine.query.union_type import UnionType
     from undine.relay import Connection
     from undine.typing import DjangoRequestProtocol, HasGraphQLExtensions
-    from undine.union import UnionType
 
     type VisibilityMember = (
         CalculationArgument
@@ -125,7 +125,7 @@ def is_visible(obj: HasGraphQLExtensions, request: DjangoRequestProtocol) -> boo
                 if not is_member_visible(field, request):
                     return False
 
-                from undine.interface import InterfaceField  # noqa: PLC0415
+                from undine.query.interface_type import InterfaceField  # noqa: PLC0415
 
                 if isinstance(field.ref, InterfaceField):
                     if not is_type_visible(field.ref.interface_type, request):
@@ -386,7 +386,7 @@ def is_field_visible(field: GraphQLField, request: DjangoRequestProtocol) -> boo
     if not is_member_visible(undine_field, request):
         return False
 
-    from undine.interface import InterfaceField  # noqa: PLC0415
+    from undine.query.interface_type import InterfaceField  # noqa: PLC0415
 
     if isinstance(undine_field.ref, InterfaceField):
         if not is_type_visible(undine_field.ref.interface_type, request):
@@ -533,7 +533,7 @@ def root_type_uses_visibility(root_type: type[RootType]) -> bool:
 
 
 def query_type_uses_visibility(query_type: type[QueryType]) -> bool:
-    from undine.calculation import Calculation  # noqa: PLC0415
+    from undine.query.calculation import Calculation  # noqa: PLC0415
 
     if is_overridden(query_type.__is_visible__):
         return True

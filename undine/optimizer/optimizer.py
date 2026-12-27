@@ -36,10 +36,10 @@ if TYPE_CHECKING:
     from django.db.models import Field, Model, OrderBy, QuerySet
     from graphql import FieldNode, GraphQLInputObjectType, GraphQLInterfaceType, GraphQLObjectType, GraphQLScalarType
 
-    from undine.calculation import Calculation
     from undine.mutation.mutation_type import MutationType
-    from undine.pagination import PaginationHandler
-    from undine.query import QueryType
+    from undine.query.calculation import Calculation
+    from undine.query.pagination import PaginationHandler
+    from undine.query.query_type import QueryType
     from undine.typing import (
         DjangoExpression,
         FilterCallback,
@@ -553,7 +553,7 @@ class OptimizationData:
     def fill_from_query_type(self, query_type: type[QueryType]) -> OptimizationData:
         """Fill the optimization data from the given QueryType."""
         from undine.filtering import FilterSet  # noqa: PLC0415
-        from undine.query import QueryType  # noqa: PLC0415
+        from undine.query.query_type import QueryType  # noqa: PLC0415
 
         self.model = query_type.__model__
         self.queryset_callback = query_type.__get_queryset__

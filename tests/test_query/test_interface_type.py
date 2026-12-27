@@ -21,7 +21,7 @@ from undine import (
 )
 from undine.directives import ComplexityDirective
 from undine.exceptions import DirectiveLocationError
-from undine.interface import InterfaceField, get_with_inherited_interfaces
+from undine.query.interface_type import InterfaceField, get_with_inherited_interfaces
 
 
 def test_interface_type__definition(undine_settings) -> None:
@@ -177,7 +177,10 @@ def test_interface_type__interface_field__repr() -> None:
     class Named(InterfaceType):
         name = InterfaceField(GraphQLNonNull(GraphQLString))
 
-    assert repr(Named.name) == "<undine.interface.InterfaceField(ref=<GraphQLNonNull <GraphQLScalarType 'String'>>)>"
+    assert (
+        repr(Named.name)
+        == "<undine.query.interface_type.InterfaceField(ref=<GraphQLNonNull <GraphQLScalarType 'String'>>)>"
+    )
 
 
 def test_interface_type__interface_field__description() -> None:

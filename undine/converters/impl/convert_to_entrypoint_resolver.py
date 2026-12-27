@@ -12,11 +12,12 @@ from undine.core.reflection import get_origin_or_noop, is_subclass
 from undine.entrypoint import Entrypoint
 from undine.exceptions import InvalidEntrypointMutationTypeError
 from undine.federation.entities import EntitiesRef, EntitiesResolver
-from undine.interface import InterfaceType
 from undine.mutation.mutation_type import MutationType
-from undine.pagination import OffsetPagination
 from undine.parsers.parse_annotations import parse_return_annotation
-from undine.query import QueryType
+from undine.query.interface_type import InterfaceType
+from undine.query.pagination import OffsetPagination
+from undine.query.query_type import QueryType
+from undine.query.union_type import UnionType
 from undine.relay import Connection, Node
 from undine.resolvers.mutation import (
     BulkCreateResolver,
@@ -34,7 +35,6 @@ from undine.resolvers.query.union_type import UnionTypeConnectionResolver, Union
 from undine.resolvers.subscription import SubscriptionValueResolver
 from undine.subscriptions.signals import SignalSubscription
 from undine.typing import MutationKind
-from undine.union import UnionType
 
 
 @convert_to_entrypoint_resolver.register

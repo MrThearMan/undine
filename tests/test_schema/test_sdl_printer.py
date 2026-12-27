@@ -48,7 +48,7 @@ from undine import (
     create_schema,
 )
 from undine.directives import AtomicDirective, CacheRulesDirective, ComplexityDirective, Directive, DirectiveArgument
-from undine.interface import InterfaceField
+from undine.query.interface_type import InterfaceField
 from undine.relay import Node
 from undine.scalars import ScalarType
 from undine.schema.sdl_printer import SDLPrinter

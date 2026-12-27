@@ -11,10 +11,10 @@ from undine.core.reflection import is_subclass
 from undine.db.expressions import SubqueryCount
 from undine.db.prefetch_hack import register_for_prefetch_hack
 from undine.exceptions import GraphQLPaginationArgumentValidationError
-from undine.interface import InterfaceType
-from undine.query import QueryType
+from undine.query.interface_type import InterfaceType
+from undine.query.query_type import QueryType
+from undine.query.union_type import UnionType
 from undine.settings import undine_settings
-from undine.union import UnionType
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet

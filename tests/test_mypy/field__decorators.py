@@ -9,7 +9,7 @@ django_settings_module = example_project.project.settings
 
 from example_project.app.models import Task
 from undine import Field
-from undine.query import QueryType
+from undine.query.query_type import QueryType
 from undine.typing import GQLInfo
 
 

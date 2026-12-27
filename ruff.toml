@@ -373,10 +373,10 @@ ignore-variadic-names = true
 staticmethod-decorators = [
     "undine.mutation.mutation_type.Input.permissions",
     "undine.mutation.mutation_type.Input.validator",
-    "undine.query.Field.calculate",
-    "undine.query.Field.optimize",
-    "undine.query.Field.permissions",
-    "undine.query.Field.resolve",
+    "undine.query.query_type.Field.calculate",
+    "undine.query.query_type.Field.optimize",
+    "undine.query.query_type.Field.permissions",
+    "undine.query.query_type.Field.resolve",
 ]
 extend-ignore-names = [
     "root",

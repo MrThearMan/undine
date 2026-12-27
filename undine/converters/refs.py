@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from undine.query import QueryType
+    from undine.query.query_type import QueryType
     from undine.typing import TypeHint
 
 __all__ = [

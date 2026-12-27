@@ -7,21 +7,21 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import F, Model, Q, QuerySet
 from graphql import GraphQLList, GraphQLNonNull, GraphQLType
 
-from undine.calculation import Calculation
 from undine.converters import is_many
 from undine.converters.refs import LazyLambda, TypeRef
 from undine.core.reflection import get_non_null_type, get_origin_or_noop, is_namedtuple
 from undine.db.meta import get_model_field
 from undine.exceptions import ModelFieldDoesNotExistError, ModelFieldNotARelationOfModelError
 from undine.federation import FederationType
-from undine.interface import InterfaceField, InterfaceType
 from undine.mutation.mutation_type import MutationType
-from undine.pagination import OffsetPagination
 from undine.parsers.parse_annotations import parse_return_annotation
-from undine.query import LazyGenericForeignKey, LazyRelation, QueryType
+from undine.query.calculation import Calculation
+from undine.query.interface_type import InterfaceField, InterfaceType
+from undine.query.pagination import OffsetPagination
+from undine.query.query_type import LazyGenericForeignKey, LazyRelation, QueryType
+from undine.query.union_type import UnionType
 from undine.relay import Connection
 from undine.typing import CombinableExpression, ModelField
-from undine.union import UnionType
 
 
 @is_many.register

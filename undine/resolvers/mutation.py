@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
     from undine.entrypoint import Entrypoint
     from undine.mutation.mutation_type import MutationType
-    from undine.query import QueryType
+    from undine.query.query_type import QueryType
     from undine.typing import GQLInfo
 
 __all__ = [

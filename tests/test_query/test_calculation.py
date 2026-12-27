@@ -57,7 +57,7 @@ def test_calculation__definition__argument__repr() -> None:
         def __call__(self, info: GQLInfo) -> DjangoExpression:
             return Value(self.value)
 
-    assert repr(ExampleCalculation.value) == "<undine.calculation.CalculationArgument(ref=<class 'int'>)>"
+    assert repr(ExampleCalculation.value) == "<undine.query.calculation.CalculationArgument(ref=<class 'int'>)>"
 
 
 def test_calculation__definition__argument__str() -> None:

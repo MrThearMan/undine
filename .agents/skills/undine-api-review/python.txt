@@ -385,9 +385,6 @@ undine.optimizer.optimize_sync [2] keyword-only offset: int = 0
 undine.optimizer.optimize_sync [3] keyword-only limit: int | None = None
 undine.optimizer.optimize_sync [4] var-keyword kwargs: Any
 undine.optimizer.optimizer.QueryOptimizer [class]
-undine.pagination.OffsetPagination [class]
-undine.pagination.OffsetPaginationHandler [class]
-undine.pagination.PaginationHandler [class]
 undine.parsers.parse_docstring.PlainDocstringParser [class]
 undine.parsers.parse_docstring.RSTDocstringParser [class]
 undine.persisted_documents.models.PersistedDocument [class]
@@ -398,6 +395,9 @@ undine.persisted_documents.models.get_persisted_document_async [0] positional-or
 undine.persisted_documents.registration.default_permission_callback -> None
 undine.persisted_documents.registration.default_permission_callback [0] positional-or-keyword request: DjangoRequestProtocol
 undine.persisted_documents.registration.default_permission_callback [1] positional-or-keyword document_map: dict[str, str]
+undine.query.pagination.OffsetPagination [class]
+undine.query.pagination.OffsetPaginationHandler [class]
+undine.query.pagination.PaginationHandler [class]
 undine.relay.Connection [class]
 undine.relay.CursorPaginationHandler [class]
 undine.relay.Node [class]
@@ -1741,50 +1741,6 @@ undine.optimizer.optimizer.QueryOptimizer.with_child_info -> Generator[None, Non
 undine.optimizer.optimizer.QueryOptimizer.with_child_info [0] positional-or-keyword self
 undine.optimizer.optimizer.QueryOptimizer.with_child_info [1] positional-or-keyword parent_type: GraphQLObjectType
 undine.optimizer.optimizer.QueryOptimizer.with_child_info [2] positional-or-keyword field_node: FieldNode
-undine.pagination.OffsetPagination.__init__ -> None
-undine.pagination.OffsetPagination.__init__ [0] positional-only self
-undine.pagination.OffsetPagination.__init__ [1] positional-only ref: type[QueryType | UnionType | InterfaceType]
-undine.pagination.OffsetPagination.__init__ [2] keyword-only page_size: int | None = 100
-undine.pagination.OffsetPagination.__init__ [3] keyword-only pagination_handler: type[OffsetPaginationHandler] = <class 'undine.pagination.OffsetPaginationHandler'>
-undine.pagination.OffsetPagination.__init__ [4] keyword-only description: str | None = None
-undine.pagination.OffsetPaginationHandler.__init__ -> None
-undine.pagination.OffsetPaginationHandler.__init__ [0] positional-or-keyword self
-undine.pagination.OffsetPaginationHandler.__init__ [1] keyword-only offset: int | None = None
-undine.pagination.OffsetPaginationHandler.__init__ [2] keyword-only limit: int | None = None
-undine.pagination.OffsetPaginationHandler.__init__ [3] keyword-only page_size: int | None = None
-undine.pagination.OffsetPaginationHandler.limit: int | None [instance attribute]
-undine.pagination.OffsetPaginationHandler.offset: int [instance attribute]
-undine.pagination.OffsetPaginationHandler.optimize -> None
-undine.pagination.OffsetPaginationHandler.optimize [0] positional-or-keyword self
-undine.pagination.OffsetPaginationHandler.optimize [1] positional-or-keyword optimization_data: OptimizationData
-undine.pagination.OffsetPaginationHandler.optimize [2] positional-or-keyword info: GQLInfo
-undine.pagination.OffsetPaginationHandler.paginate_prefetch_queryset -> QuerySet
-undine.pagination.OffsetPaginationHandler.paginate_prefetch_queryset [0] positional-or-keyword self
-undine.pagination.OffsetPaginationHandler.paginate_prefetch_queryset [1] positional-or-keyword queryset: QuerySet
-undine.pagination.OffsetPaginationHandler.paginate_prefetch_queryset [2] positional-or-keyword field: ToManyField
-undine.pagination.OffsetPaginationHandler.paginate_prefetch_queryset [3] positional-or-keyword info: GQLInfo
-undine.pagination.OffsetPaginationHandler.paginate_queryset -> QuerySet
-undine.pagination.OffsetPaginationHandler.paginate_queryset [0] positional-or-keyword self
-undine.pagination.OffsetPaginationHandler.paginate_queryset [1] positional-or-keyword queryset: QuerySet
-undine.pagination.OffsetPaginationHandler.paginate_queryset [2] positional-or-keyword info: GQLInfo
-undine.pagination.OffsetPaginationHandler.validate_arguments -> None
-undine.pagination.OffsetPaginationHandler.validate_arguments [0] positional-or-keyword self
-undine.pagination.OffsetPaginationHandler.validate_arguments [1] keyword-only offset: int | None
-undine.pagination.OffsetPaginationHandler.validate_arguments [2] keyword-only limit: int | None
-undine.pagination.OffsetPaginationHandler.validate_arguments [3] keyword-only page_size: int | None
-undine.pagination.PaginationHandler.optimize -> None
-undine.pagination.PaginationHandler.optimize [0] positional-or-keyword self
-undine.pagination.PaginationHandler.optimize [1] positional-or-keyword optimization_data: OptimizationData
-undine.pagination.PaginationHandler.optimize [2] positional-or-keyword info: GQLInfo
-undine.pagination.PaginationHandler.paginate_prefetch_queryset -> QuerySet
-undine.pagination.PaginationHandler.paginate_prefetch_queryset [0] positional-or-keyword self
-undine.pagination.PaginationHandler.paginate_prefetch_queryset [1] positional-or-keyword queryset: QuerySet
-undine.pagination.PaginationHandler.paginate_prefetch_queryset [2] positional-or-keyword field: ToManyField
-undine.pagination.PaginationHandler.paginate_prefetch_queryset [3] positional-or-keyword info: GQLInfo
-undine.pagination.PaginationHandler.paginate_queryset -> QuerySet
-undine.pagination.PaginationHandler.paginate_queryset [0] positional-or-keyword self
-undine.pagination.PaginationHandler.paginate_queryset [1] positional-or-keyword queryset: QuerySet
-undine.pagination.PaginationHandler.paginate_queryset [2] positional-or-keyword info: GQLInfo
 undine.parsers.parse_docstring.PlainDocstringParser.parse_arg_descriptions [classmethod] -> dict[str, str]
 undine.parsers.parse_docstring.PlainDocstringParser.parse_arg_descriptions [0] positional-or-keyword cls
 undine.parsers.parse_docstring.PlainDocstringParser.parse_arg_descriptions [1] positional-or-keyword docstring: str
@@ -1818,6 +1774,50 @@ undine.parsers.parse_docstring.RSTDocstringParser.parse_return_description [1] p
 undine.persisted_documents.models.PersistedDocument.created_at [DeferredAttribute]
 undine.persisted_documents.models.PersistedDocument.document [DeferredAttribute]
 undine.persisted_documents.models.PersistedDocument.document_id [DeferredAttribute]
+undine.query.pagination.OffsetPagination.__init__ -> None
+undine.query.pagination.OffsetPagination.__init__ [0] positional-only self
+undine.query.pagination.OffsetPagination.__init__ [1] positional-only ref: type[QueryType | UnionType | InterfaceType]
+undine.query.pagination.OffsetPagination.__init__ [2] keyword-only page_size: int | None = 100
+undine.query.pagination.OffsetPagination.__init__ [3] keyword-only pagination_handler: type[OffsetPaginationHandler] = <class 'undine.query.pagination.OffsetPaginationHandler'>
+undine.query.pagination.OffsetPagination.__init__ [4] keyword-only description: str | None = None
+undine.query.pagination.OffsetPaginationHandler.__init__ -> None
+undine.query.pagination.OffsetPaginationHandler.__init__ [0] positional-or-keyword self
+undine.query.pagination.OffsetPaginationHandler.__init__ [1] keyword-only offset: int | None = None
+undine.query.pagination.OffsetPaginationHandler.__init__ [2] keyword-only limit: int | None = None
+undine.query.pagination.OffsetPaginationHandler.__init__ [3] keyword-only page_size: int | None = None
+undine.query.pagination.OffsetPaginationHandler.limit: int | None [instance attribute]
+undine.query.pagination.OffsetPaginationHandler.offset: int [instance attribute]
+undine.query.pagination.OffsetPaginationHandler.optimize -> None
+undine.query.pagination.OffsetPaginationHandler.optimize [0] positional-or-keyword self
+undine.query.pagination.OffsetPaginationHandler.optimize [1] positional-or-keyword optimization_data: OptimizationData
+undine.query.pagination.OffsetPaginationHandler.optimize [2] positional-or-keyword info: GQLInfo
+undine.query.pagination.OffsetPaginationHandler.paginate_prefetch_queryset -> QuerySet
+undine.query.pagination.OffsetPaginationHandler.paginate_prefetch_queryset [0] positional-or-keyword self
+undine.query.pagination.OffsetPaginationHandler.paginate_prefetch_queryset [1] positional-or-keyword queryset: QuerySet
+undine.query.pagination.OffsetPaginationHandler.paginate_prefetch_queryset [2] positional-or-keyword field: ToManyField
+undine.query.pagination.OffsetPaginationHandler.paginate_prefetch_queryset [3] positional-or-keyword info: GQLInfo
+undine.query.pagination.OffsetPaginationHandler.paginate_queryset -> QuerySet
+undine.query.pagination.OffsetPaginationHandler.paginate_queryset [0] positional-or-keyword self
+undine.query.pagination.OffsetPaginationHandler.paginate_queryset [1] positional-or-keyword queryset: QuerySet
+undine.query.pagination.OffsetPaginationHandler.paginate_queryset [2] positional-or-keyword info: GQLInfo
+undine.query.pagination.OffsetPaginationHandler.validate_arguments -> None
+undine.query.pagination.OffsetPaginationHandler.validate_arguments [0] positional-or-keyword self
+undine.query.pagination.OffsetPaginationHandler.validate_arguments [1] keyword-only offset: int | None
+undine.query.pagination.OffsetPaginationHandler.validate_arguments [2] keyword-only limit: int | None
+undine.query.pagination.OffsetPaginationHandler.validate_arguments [3] keyword-only page_size: int | None
+undine.query.pagination.PaginationHandler.optimize -> None
+undine.query.pagination.PaginationHandler.optimize [0] positional-or-keyword self
+undine.query.pagination.PaginationHandler.optimize [1] positional-or-keyword optimization_data: OptimizationData
+undine.query.pagination.PaginationHandler.optimize [2] positional-or-keyword info: GQLInfo
+undine.query.pagination.PaginationHandler.paginate_prefetch_queryset -> QuerySet
+undine.query.pagination.PaginationHandler.paginate_prefetch_queryset [0] positional-or-keyword self
+undine.query.pagination.PaginationHandler.paginate_prefetch_queryset [1] positional-or-keyword queryset: QuerySet
+undine.query.pagination.PaginationHandler.paginate_prefetch_queryset [2] positional-or-keyword field: ToManyField
+undine.query.pagination.PaginationHandler.paginate_prefetch_queryset [3] positional-or-keyword info: GQLInfo
+undine.query.pagination.PaginationHandler.paginate_queryset -> QuerySet
+undine.query.pagination.PaginationHandler.paginate_queryset [0] positional-or-keyword self
+undine.query.pagination.PaginationHandler.paginate_queryset [1] positional-or-keyword queryset: QuerySet
+undine.query.pagination.PaginationHandler.paginate_queryset [2] positional-or-keyword info: GQLInfo
 undine.relay.Connection.__init__ -> None
 undine.relay.Connection.__init__ [0] positional-only self
 undine.relay.Connection.__init__ [1] positional-only ref: type[QueryType | UnionType | InterfaceType]

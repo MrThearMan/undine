@@ -26,7 +26,7 @@ from undine import (
     create_schema,
 )
 from undine.exceptions import EmptyFilterResult, GraphQLPermissionError
-from undine.pagination import OffsetPagination
+from undine.query.pagination import OffsetPagination
 from undine.typing import DjangoExpression
 
 NAMED_QUERY = """

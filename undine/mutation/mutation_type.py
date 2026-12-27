@@ -34,7 +34,7 @@ from undine.exceptions import MissingModelGenericError, MutationTypeKindCannotBe
 from undine.gql.type_registry import get_or_create_graphql_input_object_type, get_or_create_graphql_object_type
 from undine.mutation.tree import mutate
 from undine.parsers.parse_docstring import parse_class_attribute_docstrings
-from undine.query import QUERY_TYPE_REGISTRY
+from undine.query.query_type import QUERY_TYPE_REGISTRY
 from undine.settings import undine_settings
 from undine.typing import MutationKind, RelatedAction
 
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from django.db.models import QuerySet
     from graphql import GraphQLFieldResolver, GraphQLInputObjectType, GraphQLInputType, GraphQLObjectType
 
-    from undine.query import QueryType
+    from undine.query.query_type import QueryType
     from undine.typing import (
         ConversionFunc,
         DefaultValueType,

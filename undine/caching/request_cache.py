@@ -39,8 +39,8 @@ if TYPE_CHECKING:
     )
 
     from undine.entrypoint import Entrypoint
-    from undine.interface import InterfaceField
-    from undine.query import Field
+    from undine.query.interface_type import InterfaceField
+    from undine.query.query_type import Field
 
 __all__ = [
     "CacheControlResults",

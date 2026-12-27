@@ -18,7 +18,7 @@ from undine.exceptions import (
 )
 from undine.gql.type_registry import GRAPHQL_REGISTRY
 from undine.optimizer.optimizer import OptimizationData
-from undine.query import QUERY_TYPE_REGISTRY, LazyGenericForeignKey, LazyRelation
+from undine.query.query_type import QUERY_TYPE_REGISTRY, LazyGenericForeignKey, LazyRelation
 from undine.scalars import GraphQLDateTime
 
 

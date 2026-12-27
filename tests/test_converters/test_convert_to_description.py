@@ -12,8 +12,8 @@ from tests.helpers import parametrize_helper
 from undine import Calculation, CalculationArgument, GQLInfo, InterfaceField, InterfaceType, QueryType
 from undine.converters import convert_to_description
 from undine.converters.refs import LazyLambda, TypeRef
-from undine.pagination import OffsetPagination
-from undine.query import LazyGenericForeignKey, LazyRelation
+from undine.query.pagination import OffsetPagination
+from undine.query.query_type import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection, Node
 from undine.typing import DjangoExpression
 

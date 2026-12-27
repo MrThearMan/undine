@@ -41,13 +41,14 @@ if TYPE_CHECKING:
 
     from graphql import GraphQLDirective, GraphQLInputType
 
-    from undine.calculation import CalculationArgument
     from undine.entrypoint import Entrypoint, RootType, RootTypeMeta
     from undine.filtering import Filter, FilterSetMeta
-    from undine.interface import InterfaceField, InterfaceType, InterfaceTypeMeta
     from undine.mutation.mutation_type import MutationTypeMeta
     from undine.ordering import Order, OrderSetMeta
-    from undine.query import Field, QueryType, QueryTypeMeta
+    from undine.query.calculation import CalculationArgument
+    from undine.query.interface_type import InterfaceField, InterfaceType, InterfaceTypeMeta
+    from undine.query.query_type import Field, QueryType, QueryTypeMeta
+    from undine.query.union_type import UnionType, UnionTypeMeta
     from undine.typing import (
         DefaultValueType,
         DirectiveArgumentParams,
@@ -55,7 +56,6 @@ if TYPE_CHECKING:
         DjangoRequestProtocol,
         VisibilityFunc,
     )
-    from undine.union import UnionType, UnionTypeMeta
 
 __all__ = [
     "AtomicDirective",

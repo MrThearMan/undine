@@ -8,7 +8,7 @@ from django.db.models import F, ManyToManyField, ManyToManyRel, OrderBy, Window
 from django.db.models.functions import RowNumber
 
 from undine.db.prefetch_hack import register_for_prefetch_hack
-from undine.pagination import PaginationHandler, _add_total_count, validate_page_size
+from undine.query.pagination import PaginationHandler, _add_total_count, validate_page_size
 from undine.settings import undine_settings
 
 from .cursors import OrderingDescriptor, decode_cursor, encode_cursor, order_by_list_to_ordering_descriptors

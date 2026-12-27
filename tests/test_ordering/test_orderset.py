@@ -22,7 +22,7 @@ from undine.exceptions import (
     UnionTypeRequiresMultipleModelsError,
 )
 from undine.gql.types import get_underlying_type
-from undine.interface import InterfaceField
+from undine.query.interface_type import InterfaceField
 
 
 def test_orderset__str() -> None:

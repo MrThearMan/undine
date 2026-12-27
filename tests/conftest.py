@@ -17,7 +17,7 @@ from undine.federation.federation_type import FEDERATION_TYPE_REGISTRY
 from undine.gql.type_registry import DIRECTIVE_REGISTRY, GRAPHQL_REGISTRY, register_builtins
 from undine.hook_managers import get_enabled_lifecycle_hooks
 from undine.hooks import ParseCacheHook, ValidationCacheHook
-from undine.query import QUERY_TYPE_REGISTRY
+from undine.query.query_type import QUERY_TYPE_REGISTRY
 from undine.relay import Node
 
 if TYPE_CHECKING:

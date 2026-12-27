@@ -11,8 +11,8 @@ from undine import Calculation, CalculationArgument, Field, GQLInfo, InterfaceFi
 from undine.converters import convert_to_field_resolver
 from undine.converters.refs import LazyLambda, TypeRef
 from undine.exceptions import FunctionDispatcherError
-from undine.pagination import OffsetPagination
-from undine.query import LazyGenericForeignKey, LazyRelation
+from undine.query.pagination import OffsetPagination
+from undine.query.query_type import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection, Node
 from undine.resolvers.query.model_field import (
     ModelAttributeResolver,

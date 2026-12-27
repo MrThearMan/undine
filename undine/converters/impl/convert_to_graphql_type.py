@@ -78,7 +78,6 @@ from graphql import (
     assert_enum_value_name,
 )
 
-from undine.calculation import Calculation
 from undine.converters import convert_lookup_to_graphql_type, convert_to_description, convert_to_graphql_type
 from undine.converters.refs import LazyLambda, MaybeManyOrNonNull, TypeRef
 from undine.core.reflection import (
@@ -109,12 +108,14 @@ from undine.gql.type_registry import (
     get_or_create_graphql_object_type,
 )
 from undine.gql.types import non_null
-from undine.interface import InterfaceField, InterfaceType
 from undine.mutation.mutation_type import Input, MutationType, MutationTypeMeta
-from undine.pagination import OffsetPagination
 from undine.parsers.parse_annotations import parse_first_param_type, parse_return_annotation
 from undine.parsers.parse_nullability import parse_is_nullable
-from undine.query import Field, LazyGenericForeignKey, LazyRelation, QueryType
+from undine.query.calculation import Calculation
+from undine.query.interface_type import InterfaceField, InterfaceType
+from undine.query.pagination import OffsetPagination
+from undine.query.query_type import Field, LazyGenericForeignKey, LazyRelation, QueryType
+from undine.query.union_type import UnionType
 from undine.relay import Connection, PageInfoType
 from undine.resolvers.query.simple import NamedTupleFieldResolver, TypedDictFieldResolver
 from undine.scalars import (
@@ -138,7 +139,6 @@ from undine.scalars import (
 from undine.settings import undine_settings
 from undine.subscriptions.signals import QueryTypeSignalSubscription
 from undine.typing import ID, CombinableExpression, ModelField, eval_type
-from undine.union import UnionType
 
 # --- Python types -------------------------------------------------------------------------------------------------
 

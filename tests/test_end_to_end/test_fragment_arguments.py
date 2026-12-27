@@ -18,7 +18,7 @@ from undine import (
     UnionType,
     create_schema,
 )
-from undine.pagination import OffsetPagination
+from undine.query.pagination import OffsetPagination
 from undine.typing import DjangoExpression
 
 

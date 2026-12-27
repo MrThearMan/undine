@@ -54,8 +54,9 @@ if TYPE_CHECKING:
     from django.db.models import Model, QuerySet
     from graphql import GraphQLFieldResolver, GraphQLInputObjectType, GraphQLInputType
 
-    from undine.interface import InterfaceType
-    from undine.query import QueryType
+    from undine.query.interface_type import InterfaceType
+    from undine.query.query_type import QueryType
+    from undine.query.union_type import UnionType
     from undine.typing import (
         DjangoExpression,
         DjangoRequestProtocol,
@@ -66,7 +67,6 @@ if TYPE_CHECKING:
         ModelField,
         VisibilityFunc,
     )
-    from undine.union import UnionType
 
 __all__ = [
     "Filter",
@@ -158,9 +158,9 @@ class FilterSetMeta(type):
         >>> @TaskFilterSet
         >>> class TaskType(QueryType[Task]): ...
         """
-        from undine.interface import InterfaceType  # noqa: PLC0415
-        from undine.query import QueryType  # noqa: PLC0415
-        from undine.union import UnionType  # noqa: PLC0415
+        from undine.query.interface_type import InterfaceType  # noqa: PLC0415
+        from undine.query.query_type import QueryType  # noqa: PLC0415
+        from undine.query.union_type import UnionType  # noqa: PLC0415
 
         if is_subclass(ref, QueryType):
             cls.__add_to_query_type__(ref)

@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from undine.filtering import FilterSet
     from undine.optimizer.optimizer import OptimizationResults
     from undine.ordering import OrderSet
-    from undine.query import QueryType
+    from undine.query.query_type import QueryType
     from undine.relay import CursorPaginationHandler
     from undine.typing import GQLInfo
 

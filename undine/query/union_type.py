@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
     from undine.filtering import FilterSet
     from undine.ordering import OrderSet
-    from undine.query import QueryType
+    from undine.query.query_type import QueryType
     from undine.typing import DjangoRequestProtocol, GQLInfo, UnionTypeParams
 
 __all__ = [

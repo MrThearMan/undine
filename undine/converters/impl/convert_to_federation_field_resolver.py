@@ -15,9 +15,9 @@ from undine.federation.federation_type import (
     FederationFieldResolver,
     FederationType,
 )
-from undine.interface import InterfaceType
-from undine.query import QueryType
-from undine.union import UnionType
+from undine.query.interface_type import InterfaceType
+from undine.query.query_type import QueryType
+from undine.query.union_type import UnionType
 
 
 @convert_to_federation_field_resolver.register

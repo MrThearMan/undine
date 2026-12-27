@@ -9,7 +9,7 @@ from graphql import GraphQLNonNull, GraphQLString
 from example_project.app.models import Project, Task, TaskTypeChoices
 from tests.factories import ProjectFactory, TaskFactory
 from undine import Entrypoint, Field, InterfaceType, Order, OrderSet, QueryType, RootType, UnionType, create_schema
-from undine.interface import InterfaceField
+from undine.query.interface_type import InterfaceField
 from undine.relay import Connection
 
 
