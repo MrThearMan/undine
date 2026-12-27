@@ -137,7 +137,7 @@ from undine.scalars import (
     GraphQLUUID,
 )
 from undine.settings import undine_settings
-from undine.subscriptions.signals import QueryTypeSignalSubscription
+from undine.subscription.signals import QueryTypeSignalSubscription
 from undine.typing import ID, CombinableExpression, ModelField, eval_type
 
 # --- Python types -------------------------------------------------------------------------------------------------

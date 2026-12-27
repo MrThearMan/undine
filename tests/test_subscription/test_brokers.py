@@ -10,7 +10,7 @@ import pytest
 
 from tests.helpers import TEST_WAIT_TIME, ExampleSubscriptionBroker, exact
 from undine.exceptions import GraphQLSubscriptionBacklogFullError
-from undine.subscriptions.brokers import InMemorySubscriptionBroker, get_subscription_broker
+from undine.subscription.brokers import InMemorySubscriptionBroker, get_subscription_broker
 
 
 async def test_in_memory_broker__publish() -> None:

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     from undine.entrypoint import Entrypoint
     from undine.query.query_type import QueryType
-    from undine.subscriptions.signals import QueryTypeSignalSubscription
+    from undine.subscription.signals import QueryTypeSignalSubscription
     from undine.typing import GQLInfo
 
 __all__ = [

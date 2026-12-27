@@ -455,14 +455,14 @@ undine.scalars.time.time_scalar [ScalarType]
 undine.scalars.url.url_scalar [ScalarType]
 undine.scalars.uuid.uuid_scalar [ScalarType]
 undine.schema.sdl_printer.SDLPrinter [class]
-undine.subscriptions.ModelCreateSubscription [class]
-undine.subscriptions.ModelDeleteSubscription [class]
-undine.subscriptions.ModelSaveSubscription [class]
-undine.subscriptions.ModelUpdateSubscription [class]
-undine.subscriptions.SignalSubscription [class]
-undine.subscriptions.brokers.InMemorySubscriptionBroker [class]
-undine.subscriptions.brokers.SubscriptionBroker [class]
-undine.subscriptions.brokers.get_subscription_broker -> SubscriptionBroker
+undine.subscription.ModelCreateSubscription [class]
+undine.subscription.ModelDeleteSubscription [class]
+undine.subscription.ModelSaveSubscription [class]
+undine.subscription.ModelUpdateSubscription [class]
+undine.subscription.SignalSubscription [class]
+undine.subscription.brokers.InMemorySubscriptionBroker [class]
+undine.subscription.brokers.SubscriptionBroker [class]
+undine.subscription.brokers.get_subscription_broker -> SubscriptionBroker
 undine.transport.websocket.WebSocketRequest [class]
 undine.transport.websocket.connection_init_hook -> dict[str, Any] | None
 undine.transport.websocket.connection_init_hook [0] positional-or-keyword request: WebSocketRequest
@@ -1994,59 +1994,59 @@ undine.schema.sdl_printer.SDLPrinter.print_type [2] keyword-only field_filter: C
 undine.schema.sdl_printer.SDLPrinter.print_union_type [classmethod] -> str
 undine.schema.sdl_printer.SDLPrinter.print_union_type [0] positional-or-keyword cls
 undine.schema.sdl_printer.SDLPrinter.print_union_type [1] positional-or-keyword union_type: GraphQLUnionType
-undine.subscriptions.ModelCreateSubscription.__init__ -> None
-undine.subscriptions.ModelCreateSubscription.__init__ [0] positional-only self
-undine.subscriptions.ModelCreateSubscription.__init__ [1] positional-only query_type: type[QueryType]
-undine.subscriptions.ModelCreateSubscription.__init__ [2] keyword-only dispatch_uid: str | None = None
-undine.subscriptions.ModelCreateSubscription.__init__ [3] keyword-only description: str | None = None
-undine.subscriptions.ModelCreateSubscription.__init__ [4] keyword-only timeout: float | None = None
-undine.subscriptions.ModelCreateSubscription.__init__ [5] keyword-only max_backlog: int = 100
-undine.subscriptions.ModelDeleteSubscription.__init__ -> None
-undine.subscriptions.ModelDeleteSubscription.__init__ [0] positional-only self
-undine.subscriptions.ModelDeleteSubscription.__init__ [1] positional-only query_type: type[QueryType]
-undine.subscriptions.ModelDeleteSubscription.__init__ [2] keyword-only dispatch_uid: str | None = None
-undine.subscriptions.ModelDeleteSubscription.__init__ [3] keyword-only description: str | None = None
-undine.subscriptions.ModelDeleteSubscription.__init__ [4] keyword-only timeout: float | None = None
-undine.subscriptions.ModelDeleteSubscription.__init__ [5] keyword-only max_backlog: int = 100
-undine.subscriptions.ModelSaveSubscription.__init__ -> None
-undine.subscriptions.ModelSaveSubscription.__init__ [0] positional-only self
-undine.subscriptions.ModelSaveSubscription.__init__ [1] positional-only query_type: type[QueryType]
-undine.subscriptions.ModelSaveSubscription.__init__ [2] keyword-only dispatch_uid: str | None = None
-undine.subscriptions.ModelSaveSubscription.__init__ [3] keyword-only description: str | None = None
-undine.subscriptions.ModelSaveSubscription.__init__ [4] keyword-only timeout: float | None = None
-undine.subscriptions.ModelSaveSubscription.__init__ [5] keyword-only max_backlog: int = 100
-undine.subscriptions.ModelUpdateSubscription.__init__ -> None
-undine.subscriptions.ModelUpdateSubscription.__init__ [0] positional-only self
-undine.subscriptions.ModelUpdateSubscription.__init__ [1] positional-only query_type: type[QueryType]
-undine.subscriptions.ModelUpdateSubscription.__init__ [2] keyword-only dispatch_uid: str | None = None
-undine.subscriptions.ModelUpdateSubscription.__init__ [3] keyword-only description: str | None = None
-undine.subscriptions.ModelUpdateSubscription.__init__ [4] keyword-only timeout: float | None = None
-undine.subscriptions.ModelUpdateSubscription.__init__ [5] keyword-only max_backlog: int = 100
-undine.subscriptions.SignalSubscription.__init__ -> None
-undine.subscriptions.SignalSubscription.__init__ [0] positional-or-keyword self
-undine.subscriptions.SignalSubscription.__init__ [1] positional-or-keyword sender: Any
-undine.subscriptions.SignalSubscription.__init__ [2] keyword-only dispatch_uid: str | None = None
-undine.subscriptions.SignalSubscription.__init__ [3] keyword-only description: str | None = None
-undine.subscriptions.SignalSubscription.__init__ [4] keyword-only timeout: float | None = None
-undine.subscriptions.SignalSubscription.__init__ [5] keyword-only max_backlog: int = 100
-undine.subscriptions.SignalSubscription.filter -> bool
-undine.subscriptions.SignalSubscription.filter [0] positional-or-keyword self
-undine.subscriptions.SignalSubscription.filter [1] positional-or-keyword event: dict[str, Any]
-undine.subscriptions.SignalSubscription.serialize -> dict[str, Any]
-undine.subscriptions.SignalSubscription.serialize [0] positional-or-keyword self
-undine.subscriptions.SignalSubscription.serialize [1] positional-or-keyword params: dict[str, Any]
-undine.subscriptions.SignalSubscription.signal [property] -> Signal
-undine.subscriptions.SignalSubscription.transform -> T
-undine.subscriptions.SignalSubscription.transform [0] positional-or-keyword self
-undine.subscriptions.SignalSubscription.transform [1] positional-or-keyword event: dict[str, Any]
-undine.subscriptions.brokers.SubscriptionBroker.publish -> None
-undine.subscriptions.brokers.SubscriptionBroker.publish [0] positional-or-keyword self
-undine.subscriptions.brokers.SubscriptionBroker.publish [1] positional-or-keyword topic: str
-undine.subscriptions.brokers.SubscriptionBroker.publish [2] positional-or-keyword payload: dict[str, Any]
-undine.subscriptions.brokers.SubscriptionBroker.subscribe -> AsyncGenerator[dict[str, Any], None]
-undine.subscriptions.brokers.SubscriptionBroker.subscribe [0] positional-or-keyword self
-undine.subscriptions.brokers.SubscriptionBroker.subscribe [1] positional-or-keyword topic: str
-undine.subscriptions.brokers.SubscriptionBroker.subscribe [2] keyword-only max_backlog: int
+undine.subscription.ModelCreateSubscription.__init__ -> None
+undine.subscription.ModelCreateSubscription.__init__ [0] positional-only self
+undine.subscription.ModelCreateSubscription.__init__ [1] positional-only query_type: type[QueryType]
+undine.subscription.ModelCreateSubscription.__init__ [2] keyword-only dispatch_uid: str | None = None
+undine.subscription.ModelCreateSubscription.__init__ [3] keyword-only description: str | None = None
+undine.subscription.ModelCreateSubscription.__init__ [4] keyword-only timeout: float | None = None
+undine.subscription.ModelCreateSubscription.__init__ [5] keyword-only max_backlog: int = 100
+undine.subscription.ModelDeleteSubscription.__init__ -> None
+undine.subscription.ModelDeleteSubscription.__init__ [0] positional-only self
+undine.subscription.ModelDeleteSubscription.__init__ [1] positional-only query_type: type[QueryType]
+undine.subscription.ModelDeleteSubscription.__init__ [2] keyword-only dispatch_uid: str | None = None
+undine.subscription.ModelDeleteSubscription.__init__ [3] keyword-only description: str | None = None
+undine.subscription.ModelDeleteSubscription.__init__ [4] keyword-only timeout: float | None = None
+undine.subscription.ModelDeleteSubscription.__init__ [5] keyword-only max_backlog: int = 100
+undine.subscription.ModelSaveSubscription.__init__ -> None
+undine.subscription.ModelSaveSubscription.__init__ [0] positional-only self
+undine.subscription.ModelSaveSubscription.__init__ [1] positional-only query_type: type[QueryType]
+undine.subscription.ModelSaveSubscription.__init__ [2] keyword-only dispatch_uid: str | None = None
+undine.subscription.ModelSaveSubscription.__init__ [3] keyword-only description: str | None = None
+undine.subscription.ModelSaveSubscription.__init__ [4] keyword-only timeout: float | None = None
+undine.subscription.ModelSaveSubscription.__init__ [5] keyword-only max_backlog: int = 100
+undine.subscription.ModelUpdateSubscription.__init__ -> None
+undine.subscription.ModelUpdateSubscription.__init__ [0] positional-only self
+undine.subscription.ModelUpdateSubscription.__init__ [1] positional-only query_type: type[QueryType]
+undine.subscription.ModelUpdateSubscription.__init__ [2] keyword-only dispatch_uid: str | None = None
+undine.subscription.ModelUpdateSubscription.__init__ [3] keyword-only description: str | None = None
+undine.subscription.ModelUpdateSubscription.__init__ [4] keyword-only timeout: float | None = None
+undine.subscription.ModelUpdateSubscription.__init__ [5] keyword-only max_backlog: int = 100
+undine.subscription.SignalSubscription.__init__ -> None
+undine.subscription.SignalSubscription.__init__ [0] positional-or-keyword self
+undine.subscription.SignalSubscription.__init__ [1] positional-or-keyword sender: Any
+undine.subscription.SignalSubscription.__init__ [2] keyword-only dispatch_uid: str | None = None
+undine.subscription.SignalSubscription.__init__ [3] keyword-only description: str | None = None
+undine.subscription.SignalSubscription.__init__ [4] keyword-only timeout: float | None = None
+undine.subscription.SignalSubscription.__init__ [5] keyword-only max_backlog: int = 100
+undine.subscription.SignalSubscription.filter -> bool
+undine.subscription.SignalSubscription.filter [0] positional-or-keyword self
+undine.subscription.SignalSubscription.filter [1] positional-or-keyword event: dict[str, Any]
+undine.subscription.SignalSubscription.serialize -> dict[str, Any]
+undine.subscription.SignalSubscription.serialize [0] positional-or-keyword self
+undine.subscription.SignalSubscription.serialize [1] positional-or-keyword params: dict[str, Any]
+undine.subscription.SignalSubscription.signal [property] -> Signal
+undine.subscription.SignalSubscription.transform -> T
+undine.subscription.SignalSubscription.transform [0] positional-or-keyword self
+undine.subscription.SignalSubscription.transform [1] positional-or-keyword event: dict[str, Any]
+undine.subscription.brokers.SubscriptionBroker.publish -> None
+undine.subscription.brokers.SubscriptionBroker.publish [0] positional-or-keyword self
+undine.subscription.brokers.SubscriptionBroker.publish [1] positional-or-keyword topic: str
+undine.subscription.brokers.SubscriptionBroker.publish [2] positional-or-keyword payload: dict[str, Any]
+undine.subscription.brokers.SubscriptionBroker.subscribe -> AsyncGenerator[dict[str, Any], None]
+undine.subscription.brokers.SubscriptionBroker.subscribe [0] positional-or-keyword self
+undine.subscription.brokers.SubscriptionBroker.subscribe [1] positional-or-keyword topic: str
+undine.subscription.brokers.SubscriptionBroker.subscribe [2] keyword-only max_backlog: int
 undine.transport.websocket.WebSocketRequest.COOKIES [property] -> dict[str, str]
 undine.transport.websocket.WebSocketRequest.FILES [property] -> MultiValueDict[str, UploadedFile]
 undine.transport.websocket.WebSocketRequest.GET [property] -> QueryDict

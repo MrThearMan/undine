@@ -54,7 +54,7 @@ from undine.http.params import GraphQLHttpParams
 from undine.optimizer.optimizer import OptimizationResults, QueryOptimizer
 from undine.relay.node import encode_base64
 from undine.settings import example_schema, undine_settings
-from undine.subscriptions.brokers import InMemorySubscriptionBroker
+from undine.subscription.brokers import InMemorySubscriptionBroker
 from undine.typing import GQLContext, GQLInfo
 
 if TYPE_CHECKING:

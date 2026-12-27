@@ -11,7 +11,7 @@ from django.core import serializers
 from django.db.models.signals import post_save, pre_delete
 
 from undine.exceptions import GraphQLSubscriptionTimeoutError
-from undine.subscriptions.brokers import get_subscription_broker
+from undine.subscription.brokers import get_subscription_broker
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator

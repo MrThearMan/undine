@@ -14,7 +14,7 @@ from tests.factories.task import TaskFactory
 from tests.helpers import TEST_WAIT_TIME, cancel_from_thread_after, exact, saving_in_separate_thread
 from undine import Entrypoint, GQLInfo, QueryType, RootType, create_schema
 from undine.exceptions import GraphQLErrorGroup, GraphQLPermissionError, GraphQLSubscriptionBacklogFullError
-from undine.subscriptions import (
+from undine.subscription import (
     ModelCreateSubscription,
     ModelDeleteSubscription,
     ModelSaveSubscription,

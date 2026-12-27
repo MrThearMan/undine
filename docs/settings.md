@@ -1271,7 +1271,7 @@ The name of the query string parameter to use for the GraphQL over SSE event str
 /// details | `SUBSCRIPTION_BROKER_CLASS`
     attrs: {id: subscription_broker_class}
 
-Type: `type[SubscriptionBroker]` | Default: `"undine.subscriptions.brokers.InMemorySubscriptionBroker"`
+Type: `type[SubscriptionBroker]` | Default: `"undine.subscription.brokers.InMemorySubscriptionBroker"`
 
 The broker that signal subscriptions publish their events to and receive them from.
 Value should be given as the dotted path to the broker class.

@@ -41,7 +41,7 @@ from undine.query.query_type import LazyGenericForeignKey, LazyRelation, QueryTy
 from undine.query.union_type import UnionType
 from undine.relay import Connection, Node
 from undine.settings import undine_settings
-from undine.subscriptions.signals import SignalSubscription
+from undine.subscription.signals import SignalSubscription
 from undine.typing import CombinableExpression, ModelField, RelatedField
 
 # --- Python types -------------------------------------------------------------------------------------------------

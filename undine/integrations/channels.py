@@ -43,7 +43,7 @@ from undine.http.params import GraphQLRequestParamsParser
 from undine.http.request import get_graphql_event_stream_token
 from undine.http.responses import HttpMethodNotAllowedResponse, HttpUnsupportedContentTypeResponse
 from undine.settings import undine_settings
-from undine.subscriptions.brokers import SubscriptionBroker, SubscriptionEventBuffer
+from undine.subscription.brokers import SubscriptionBroker, SubscriptionEventBuffer
 from undine.transport.sse.single_connection import GraphQLOverSSESCHandler, SSEClaimStore, SSERequest, SSESessionStore
 from undine.transport.websocket import GraphQLOverWebSocketHandler
 from undine.typing import (

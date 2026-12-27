@@ -260,7 +260,7 @@ when a subscriber cannot keep up.
 
 ### Custom signals
 
-For other signals, you can create custom subscriptions by subclassing `undine.subscriptions.SignalSubscription`
+For other signals, you can create custom subscriptions by subclassing `undine.subscription.SignalSubscription`
 and adding the appropriate converters in order to use it in your schema.
 See the ["Hacking Undine"](hacking-undine.md#entrypoints) section for more information on how to do this.
 
