@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING, Any, Self
 
 from django.test.signals import setting_changed
 
-from undine.caching.hooks import ParseCacheHook, RequestCacheHook, ValidationCacheHook, VisibilityCacheHook
-from undine.lifecycle.atomic_mutation import AtomicMutationHook
 from undine.lifecycle.hooks import LifecycleHook, LifecycleHookContext
 from undine.settings import undine_settings
 
@@ -28,13 +26,7 @@ __all__ = [
 ]
 
 
-BUILTIN_LIFECYCLE_HOOKS: list[type[LifecycleHook]] = [
-    AtomicMutationHook,
-    ParseCacheHook,
-    RequestCacheHook,
-    ValidationCacheHook,
-    VisibilityCacheHook,
-]
+BUILTIN_LIFECYCLE_HOOKS: list[type[LifecycleHook]] = []
 
 
 @cache

@@ -6,7 +6,12 @@ from pathlib import Path
 from django.apps import AppConfig, apps
 from graphql import GraphQLWrappingType
 
+import undine.converters
+from undine.caching.hooks import ParseCacheHook, RequestCacheHook, ValidationCacheHook, VisibilityCacheHook
 from undine.exceptions import PersistedDocumentsNotInstalledError
+from undine.gql.type_registry import register_builtins
+from undine.lifecycle.atomic_mutation import AtomicMutationHook
+from undine.lifecycle.managers import register_lifecycle_hook
 from undine.settings import undine_settings
 
 
@@ -18,6 +23,7 @@ class UndineConfig(AppConfig):
     def ready(self) -> None:
         self.patch_graphql_wrapping_object()
         self.register_additional_types()
+        self.register_lifecycle_hooks()
         self.register_converters()
         self.patch_debug_toolbar_if_installed()
         self.check_persisted_documents_installed()
@@ -33,14 +39,17 @@ class UndineConfig(AppConfig):
         GraphQLWrappingType.__eq__ = wrapping_eq  # type: ignore[method-assign,assignment]
 
     def register_additional_types(self) -> None:
-        from undine.gql.type_registry import register_builtins  # noqa: PLC0415
-
         register_builtins()
+
+    def register_lifecycle_hooks(self) -> None:
+        register_lifecycle_hook(AtomicMutationHook)
+        register_lifecycle_hook(ParseCacheHook)
+        register_lifecycle_hook(RequestCacheHook)
+        register_lifecycle_hook(ValidationCacheHook)
+        register_lifecycle_hook(VisibilityCacheHook)
 
     def register_converters(self) -> None:
         """Import all converter implementation modules to register the implementations to the converters."""
-        import undine.converters  # noqa: PLC0415
-
         converter_dir = Path(undine.converters.__file__).resolve().parent
         lib_root = converter_dir.parent.parent
 
