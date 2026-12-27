@@ -9,7 +9,7 @@ from example_project.app.models import Project, Task
 from undine import Entrypoint, GQLInfo, InterfaceField, InterfaceType, MutationType, QueryType, RootType, UnionType
 from undine.converters import convert_to_entrypoint_ref
 from undine.exceptions import FunctionDispatcherError, MissingEntrypointRefError
-from undine.pagination import OffsetPagination
+from undine.query.pagination import OffsetPagination
 from undine.relay import Connection, Node
 
 

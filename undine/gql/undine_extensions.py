@@ -20,19 +20,19 @@ if TYPE_CHECKING:
         GraphQLUnionType,
     )
 
-    from undine.calculation import CalculationArgument
     from undine.directives import Directive, DirectiveArgument
     from undine.entrypoint import Entrypoint, RootType
     from undine.federation import FederationField, FederationType
     from undine.filtering import Filter, FilterSet
-    from undine.interface import InterfaceField, InterfaceType
     from undine.mutation.mutation_type import Input, MutationType
     from undine.ordering import Order, OrderSet
-    from undine.pagination import OffsetPagination
-    from undine.query import Field, QueryType
+    from undine.query.calculation import CalculationArgument
+    from undine.query.interface_type import InterfaceField, InterfaceType
+    from undine.query.pagination import OffsetPagination
+    from undine.query.query_type import Field, QueryType
+    from undine.query.union_type import UnionType
     from undine.relay import Connection
     from undine.scalars import ScalarType
-    from undine.union import UnionType
 
 
 __all__ = [

@@ -7,7 +7,7 @@ from undine.settings import undine_settings
 
 if TYPE_CHECKING:
     from undine.entrypoint import Entrypoint
-    from undine.pagination import OffsetPagination, OffsetPaginationHandler
+    from undine.query.pagination import OffsetPagination, OffsetPaginationHandler
     from undine.typing import GQLInfo
 
 

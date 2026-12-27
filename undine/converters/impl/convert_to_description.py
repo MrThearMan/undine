@@ -10,10 +10,10 @@ from undine.converters import convert_to_description
 from undine.converters.refs import LazyLambda, TypeRef
 from undine.core.reflection import is_namedtuple
 from undine.core.text import get_docstring
-from undine.interface import InterfaceField
-from undine.pagination import OffsetPagination
 from undine.parsers.parse_docstring import docstring_parser
-from undine.query import LazyGenericForeignKey, LazyRelation
+from undine.query.interface_type import InterfaceField
+from undine.query.pagination import OffsetPagination
+from undine.query.query_type import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection
 from undine.subscriptions.signals import SignalSubscription
 from undine.typing import CombinableExpression, ModelField

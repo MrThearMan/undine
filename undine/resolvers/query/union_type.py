@@ -29,9 +29,9 @@ if TYPE_CHECKING:
     from graphql.pyutils import AwaitableOrValue
 
     from undine.entrypoint import Entrypoint
+    from undine.query.union_type import UnionType
     from undine.relay import Connection
     from undine.typing import ConnectionDict, GQLInfo
-    from undine.union import UnionType
 
 
 __all__ = [

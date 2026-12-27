@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from graphql.pyutils import AwaitableOrValue
 
     from undine.entrypoint import Entrypoint
-    from undine.interface import InterfaceType
+    from undine.query.interface_type import InterfaceType
     from undine.relay import Connection
     from undine.typing import ConnectionDict, GQLInfo
 

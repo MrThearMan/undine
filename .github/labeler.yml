@@ -82,9 +82,9 @@ github_actions:
 "area: pagination":
   - changed-files:
       - any-glob-to-any-file:
-          - "undine/pagination.py"
+          - "undine/query/pagination.py"
           - "undine/relay/**"
-          - "tests/test_pagination.py"
+          - "tests/test_query/test_pagination.py"
           - "tests/test_relay/**"
           - "docs/pagination.md"
           - "docs/snippets/pagination/**"

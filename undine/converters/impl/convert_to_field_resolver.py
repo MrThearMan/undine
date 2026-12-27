@@ -8,15 +8,15 @@ from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelatio
 from django.db.models import F, Q
 from graphql import GraphQLFieldResolver, GraphQLID, GraphQLType, GraphQLWrappingType
 
-from undine.calculation import Calculation
 from undine.converters import convert_to_field_resolver
 from undine.converters.refs import LazyLambda, TypeRef
 from undine.db.meta import get_model_field
 from undine.exceptions import FunctionDispatcherError, MissingFederationReferenceResolverError, RegistryMissingTypeError
 from undine.federation import FederationType
-from undine.interface import InterfaceField
-from undine.pagination import OffsetPagination
-from undine.query import Field, LazyGenericForeignKey, LazyRelation, QueryType
+from undine.query.calculation import Calculation
+from undine.query.interface_type import InterfaceField
+from undine.query.pagination import OffsetPagination
+from undine.query.query_type import Field, LazyGenericForeignKey, LazyRelation, QueryType
 from undine.relay import Connection, Node
 from undine.resolvers.query.model_field import (
     ModelAttributeResolver,

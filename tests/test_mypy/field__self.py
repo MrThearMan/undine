@@ -12,7 +12,7 @@ from typing import assert_type
 from example_project.app.models import Task
 from undine import GQLInfo
 from undine.optimizer import OptimizationData
-from undine.query import Field, QueryType
+from undine.query.query_type import Field, QueryType
 from undine.typing import DjangoRequestProtocol
 
 

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from undine.core.reflection import get_root_and_info_params, is_subclass
 from undine.gql.info import pre_evaluate_request_user
-from undine.query import QueryType
+from undine.query.query_type import QueryType
 from undine.settings import undine_settings
 
 if TYPE_CHECKING:
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from types import FunctionType
 
     from undine.entrypoint import Entrypoint
-    from undine.query import Field
+    from undine.query.query_type import Field
     from undine.typing import GQLInfo
 
 __all__ = [

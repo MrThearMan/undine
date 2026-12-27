@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from example_project.app.models import Task
-from undine.query import get_fields_for_model
+from undine.query.query_type import get_fields_for_model
 
 
 def test_get_fields_for_model() -> None:

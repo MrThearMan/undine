@@ -7,12 +7,12 @@ from graphql import GraphQLID, GraphQLInterfaceType, GraphQLNonNull
 from graphql.type.scalars import serialize_id
 
 from undine.exceptions import InterfaceFieldNodeIDError
-from undine.interface import InterfaceField, InterfaceType
+from undine.query.interface_type import InterfaceField, InterfaceType
 
 if TYPE_CHECKING:
     from graphql import GraphQLOutputType
 
-    from undine.query import Field
+    from undine.query.query_type import Field
     from undine.typing import InterfaceFieldParams
 
 

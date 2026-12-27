@@ -23,7 +23,7 @@ from undine.exceptions import (
     UnionTypeRequiresMultipleModelsError,
 )
 from undine.filtering import Filter, FilterSet, lookup_to_display_name
-from undine.interface import InterfaceField
+from undine.query.interface_type import InterfaceField
 
 CREATED_AT_FIELDS = (
     "createdAt",

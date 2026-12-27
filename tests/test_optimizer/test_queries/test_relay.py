@@ -6,7 +6,7 @@ from example_project.app.models import Comment, Person, Project, Report, Task, T
 from tests.factories import CommentFactory, PersonFactory, ReportFactory, TaskFactory, TaskStepFactory, TeamFactory
 from tests.helpers import cache_content_types, keyset_cursor
 from undine import Entrypoint, Field, OrderSet, QueryType, RootType, create_schema
-from undine.pagination import OffsetPagination
+from undine.query.pagination import OffsetPagination
 from undine.relay import Connection, Node, to_global_id
 
 # Relay Node interface

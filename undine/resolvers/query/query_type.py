@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from graphql.pyutils import AwaitableOrValue
 
     from undine.entrypoint import Entrypoint
-    from undine.query import Field, QueryType
+    from undine.query.query_type import Field, QueryType
     from undine.typing import GQLInfo
 
 __all__ = [

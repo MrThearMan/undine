@@ -9,7 +9,7 @@ django_settings_module = example_project.project.settings
 
 from example_project.app.models import Task
 from undine import InterfaceField, QueryType
-from undine.interface import InterfaceType
+from undine.query.interface_type import InterfaceType
 
 
 class HasID(InterfaceType, schema_name="HasID"):

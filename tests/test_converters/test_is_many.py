@@ -22,8 +22,8 @@ from undine import (
 from undine.converters import is_many
 from undine.converters.refs import LazyLambda, TypeRef
 from undine.exceptions import ModelFieldNotARelationOfModelError
-from undine.pagination import OffsetPagination
-from undine.query import LazyGenericForeignKey, LazyRelation
+from undine.query.pagination import OffsetPagination
+from undine.query.query_type import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection
 from undine.typing import DjangoExpression
 

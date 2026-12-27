@@ -19,7 +19,7 @@ from undine.directives import CacheRulesDirective, ComplexityDirective, Directiv
 from undine.exceptions import InterfaceFieldTypeMismatchError
 from undine.gql.type_registry import get_or_create_graphql_interface_type
 from undine.parsers.parse_docstring import parse_class_attribute_docstrings
-from undine.query import QueryType
+from undine.query.query_type import QueryType
 from undine.settings import undine_settings
 
 if TYPE_CHECKING:
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
     from undine.filtering import FilterSet
     from undine.ordering import OrderSet
-    from undine.query import Field
+    from undine.query.query_type import Field
     from undine.typing import DjangoRequestProtocol, InterfaceFieldParams, InterfaceTypeParams, VisibilityFunc
 
 __all__ = [
@@ -318,7 +318,7 @@ class InterfaceField:
 
     def as_undine_field(self) -> Field:
         """Convert this `InterfaceField` to a `Field` to be added to a `QueryType`."""
-        from undine.query import Field  # noqa: PLC0415
+        from undine.query.query_type import Field  # noqa: PLC0415
 
         return Field(
             self,

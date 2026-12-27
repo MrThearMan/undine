@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from django.db.models import Model
 
     from undine.entrypoint import Entrypoint
-    from undine.query import QueryType
+    from undine.query.query_type import QueryType
     from undine.subscriptions.signals import QueryTypeSignalSubscription
     from undine.typing import GQLInfo
 

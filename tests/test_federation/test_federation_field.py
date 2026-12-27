@@ -27,7 +27,7 @@ from undine.federation import (
     ShareableDirective,
     create_federation_schema,
 )
-from undine.pagination import OffsetPagination
+from undine.query.pagination import OffsetPagination
 from undine.relay import Connection
 
 # Ref conversion

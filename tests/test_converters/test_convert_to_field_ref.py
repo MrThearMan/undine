@@ -18,8 +18,8 @@ from undine.converters import convert_to_field_ref
 from undine.converters.refs import LazyLambda, TypeRef
 from undine.exceptions import InterfaceFieldDoesNotExistError, InterfaceFieldTypeMismatchError
 from undine.optimizer import OptimizationData
-from undine.pagination import OffsetPagination
-from undine.query import LazyGenericForeignKey, LazyRelation
+from undine.query.pagination import OffsetPagination
+from undine.query.query_type import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection, Node
 from undine.typing import DjangoExpression
 

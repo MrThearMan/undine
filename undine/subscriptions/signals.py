@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from django.db.models import Model
     from django.dispatch import Signal
 
-    from undine.query import QueryType
+    from undine.query.query_type import QueryType
     from undine.typing import ModelDeleteEvent, ModelSaveEvent, PostDeleteParams, PostSaveParams
 
 __all__ = [

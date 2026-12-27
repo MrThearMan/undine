@@ -94,8 +94,8 @@ from undine.exceptions import (
 )
 from undine.filtering import LookupRef
 from undine.gql.type_registry import GRAPHQL_REGISTRY
-from undine.pagination import OffsetPagination
-from undine.query import LazyGenericForeignKey, LazyRelation
+from undine.query.pagination import OffsetPagination
+from undine.query.query_type import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection
 from undine.resolvers.query.simple import TypedDictFieldResolver
 from undine.scalars import (

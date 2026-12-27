@@ -30,13 +30,13 @@ from undine.federation.version import (
     validate_directive_min_version,
 )
 from undine.gql.type_registry import DIRECTIVE_REGISTRY
-from undine.interface import InterfaceTypeMeta
-from undine.query import QueryTypeMeta
+from undine.query.interface_type import InterfaceTypeMeta
+from undine.query.query_type import QueryTypeMeta
 from undine.settings import undine_settings
 
 if TYPE_CHECKING:
     from undine.federation.federation_type import FederationType
-    from undine.query import QueryType
+    from undine.query.query_type import QueryType
 
 
 __all__ = [

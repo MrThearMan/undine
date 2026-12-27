@@ -10,7 +10,7 @@ from tests.factories import PersonFactory, TaskFactory, TaskStepFactory
 from tests.helpers import exact, mock_gql_info, parametrize_helper
 from undine import Entrypoint, Field, QueryType, RootType, create_schema
 from undine.exceptions import GraphQLPaginationArgumentValidationError
-from undine.pagination import OffsetPagination, OffsetPaginationHandler
+from undine.query.pagination import OffsetPagination, OffsetPaginationHandler
 from undine.typing import ToManyField
 
 

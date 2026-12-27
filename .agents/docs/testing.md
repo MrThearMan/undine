@@ -32,7 +32,7 @@ Follow [code style](./code-style.md).
 The test layout mirrors `undine/`:
 
 - Put the tests for `undine/<package>/<module>.py` in `tests/test_<package>/test_<module>.py`.
-- A module can have a test directory instead of a test file, for example `tests/test_query/` for `undine/query.py`.
+- A module can have a test directory instead of a test file, for example `tests/test_filtering/` for `undine/filtering.py`.
 - Put a test in the file of the module whose code it calls. Do not make a file that tests many modules.
 - Tests of behavior across many modules go in a feature directory:
   `test_end_to_end/`, `test_optimizer/`, `test_federation/compatibility/`, `test_mypy/` or `test_architecture/`.

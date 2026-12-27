@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
     from undine.entrypoint import Entrypoint
     from undine.optimizer.optimizer import QueryOptimizer
-    from undine.query import Field, QueryType
+    from undine.query.query_type import Field, QueryType
     from undine.relay import Connection, CursorPaginationHandler
     from undine.typing import GQLInfo
 

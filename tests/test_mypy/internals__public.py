@@ -14,7 +14,7 @@ from example_project.app.models import Task
 from undine import DataLoader, Field, GQLInfo, QueryType, RootType
 from undine.hooks import LifecycleHook
 from undine.persisted_documents.models import PersistedDocument
-from undine.query import QueryType as DefiningModuleQueryType
+from undine.query.query_type import QueryType as DefiningModuleQueryType
 
 
 async def load(keys: list[int]) -> list[str]:  # noqa: RUF029

@@ -6,10 +6,10 @@ from graphql import GraphQLBoolean, GraphQLField, GraphQLNonNull, GraphQLObjectT
 
 from undine.core.reflection import is_subclass
 from undine.gql.type_registry import get_or_create_graphql_object_type
-from undine.interface import InterfaceType
-from undine.query import QueryType
+from undine.query.interface_type import InterfaceType
+from undine.query.query_type import QueryType
+from undine.query.union_type import UnionType
 from undine.settings import undine_settings
-from undine.union import UnionType
 
 from .pagination import CursorPaginationHandler
 

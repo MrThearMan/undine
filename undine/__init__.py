@@ -1,17 +1,17 @@
 from __future__ import annotations
 
-from .calculation import Calculation, CalculationArgument
 from .dataloaders import DataLoader
 from .directives import Directive, DirectiveArgument
 from .entrypoint import Entrypoint, RootType
 from .filtering import Filter, FilterSet
-from .interface import InterfaceField, InterfaceType
 from .mutation.mutation_type import Input, MutationType
 from .ordering import Order, OrderSet
-from .query import Field, QueryType
+from .query.calculation import Calculation, CalculationArgument
+from .query.interface_type import InterfaceField, InterfaceType
+from .query.query_type import Field, QueryType
+from .query.union_type import UnionType
 from .schema.create import create_schema
 from .typing import GQLInfo
-from .union import UnionType
 
 __all__ = [
     "Calculation",

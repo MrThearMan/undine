@@ -26,8 +26,8 @@ from undine import (
 )
 from undine.exceptions import EmptyFilterResult
 from undine.gql.info import get_arguments
-from undine.interface import InterfaceField
 from undine.optimizer.optimizer import optimize_async, optimize_sync
+from undine.query.interface_type import InterfaceField
 from undine.relay import Connection
 from undine.typing import DjangoExpression
 

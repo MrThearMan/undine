@@ -114,10 +114,10 @@ if TYPE_CHECKING:
 
     from undine.directives import Directive
     from undine.filtering import FilterSet
-    from undine.interface import InterfaceType
     from undine.mutation.mutation_type import MutationType
     from undine.optimizer.optimizer import OptimizationData
     from undine.ordering import OrderSet
+    from undine.query.interface_type import InterfaceType
     from undine.relay import CursorPaginationHandler
     from undine.transport.websocket import WebSocketRequest
 

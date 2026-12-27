@@ -12,7 +12,7 @@ main:10: error: FilterSet model does not match QueryType model  [misc]
 
 from example_project.app.models import Person, Task
 from undine.filtering import FilterSet
-from undine.query import QueryType
+from undine.query.query_type import QueryType
 
 
 class PersonFilterSet(FilterSet[Person]): ...

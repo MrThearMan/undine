@@ -7,11 +7,11 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from undine.converters import convert_to_field_complexity
 from undine.db.meta import get_model_field
 from undine.federation import FederationType
-from undine.interface import InterfaceField, InterfaceType
-from undine.query import Field as UndineField
-from undine.query import LazyGenericForeignKey, LazyRelation, QueryType
+from undine.query.interface_type import InterfaceField, InterfaceType
+from undine.query.query_type import Field as UndineField
+from undine.query.query_type import LazyGenericForeignKey, LazyRelation, QueryType
+from undine.query.union_type import UnionType
 from undine.typing import ModelField, ToManyField, ToOneField
-from undine.union import UnionType
 
 
 @convert_to_field_complexity.register

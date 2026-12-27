@@ -27,7 +27,7 @@ from undine import (
     create_schema,
 )
 from undine.federation import ExternalDirective, FederationField, FederationType, KeyDirective, create_federation_schema
-from undine.pagination import OffsetPagination
+from undine.query.pagination import OffsetPagination
 from undine.relay import Connection, Node, to_global_id
 from undine.typing import DjangoExpression, DjangoRequestProtocol, GQLInfo
 
