@@ -1,6 +1,6 @@
 from collections.abc import AsyncGenerator, Generator
 
-from undine.hooks import LifecycleHook
+from undine.lifecycle.hooks import LifecycleHook
 
 
 class ExampleHook(LifecycleHook):

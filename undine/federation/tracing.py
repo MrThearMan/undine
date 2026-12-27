@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from graphql import ExecutionResult
 
-from undine.hooks import HookPriority, LifecycleHook
+from undine.lifecycle.hooks import HookPriority, LifecycleHook
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Generator
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from google.protobuf.timestamp_pb2 import Timestamp
     from graphql import GraphQLError, GraphQLFieldResolver
 
-    from undine.hooks import LifecycleHookContext
+    from undine.lifecycle.hooks import LifecycleHookContext
     from undine.typing import DjangoRequestProtocol, GQLInfo
 
 __all__ = [

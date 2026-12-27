@@ -1,4 +1,4 @@
-from undine.hooks import LifecycleHookContext
+from undine.lifecycle.hooks import LifecycleHookContext
 
 
 def should_read_from_cache(context: LifecycleHookContext) -> bool:

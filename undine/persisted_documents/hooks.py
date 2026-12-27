@@ -7,8 +7,8 @@ from graphql import GraphQLError, OperationType
 from undine.exceptions import GraphQLAPQHashInvalidError
 from undine.gql.document import get_operation_definition
 from undine.gql.errors import get_error_execution_result
-from undine.hooks import HookPriority, LifecycleHook
 from undine.http.params import GraphQLRequestParamsParser
+from undine.lifecycle.hooks import HookPriority, LifecycleHook
 from undine.persisted_documents.models import PersistedDocument, to_document_id
 from undine.settings import undine_settings
 

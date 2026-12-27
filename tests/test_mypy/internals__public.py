@@ -12,7 +12,7 @@ check_internals = true
 
 from example_project.app.models import Task
 from undine import DataLoader, Field, GQLInfo, QueryType, RootType
-from undine.hooks import LifecycleHook
+from undine.lifecycle.hooks import LifecycleHook
 from undine.persisted_documents.models import PersistedDocument
 from undine.query.query_type import QueryType as DefiningModuleQueryType
 

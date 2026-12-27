@@ -958,7 +958,7 @@ The key to which nested pagination total counts are annotated.
 
 Type: `int` | Default: `0`
 
-How many parsed documents the `undine.hooks.ParseCacheHook` keeps in the memory of the process.
+How many parsed documents the `undine.caching.hooks.ParseCacheHook` keeps in the memory of the process.
 Set to `0` (default) to disable the cache.
 See [document caching](caching.md#document-caching) for more information.
 
@@ -1053,7 +1053,7 @@ using that `OrderSet` is used in a list `Entrypoint` or many-related `Field`.
 Type: `str` | Default: `"undine_request_cache_active"`
 
 The key on `schema.extensions` set to `True` when the schema has an `Entrypoint` that can be
-cached. Used internally to install the `undine.hooks.RequestCacheHook` only for the schemas
+cached. Used internally to install the `undine.caching.hooks.RequestCacheHook` only for the schemas
 that need it.
 
 ///
@@ -1070,7 +1070,7 @@ The cache alias to use for caching requests using the `@cache` directive.
 /// details | `REQUEST_CACHE_EXTRA_CONTEXT`
     attrs: {id: request_cache_extra_context}
 
-Type: `Callable[[LifecycleHookContext], dict[str, Any]]` | Default: `"undine.hooks.default_extra_context"`
+Type: `Callable[[LifecycleHookContext], dict[str, Any]]` | Default: `"undine.caching.hooks.default_extra_context"`
 
 Function to use for extra context to add to the cache key.
 Value should be given as the dotted path to the function.
@@ -1080,7 +1080,7 @@ Value should be given as the dotted path to the function.
 /// details | `REQUEST_CACHE_READ_PREDICATE`
     attrs: {id: request_cache_read_predicate}
 
-Type: `Callable[[LifecycleHookContext], bool]` | Default: `"undine.hooks.should_read_from_cache"`
+Type: `Callable[[LifecycleHookContext], bool]` | Default: `"undine.caching.hooks.should_read_from_cache"`
 
 Function to use for checking if the result should be read from cache.
 Value should be given as the dotted path to the function.
@@ -1090,7 +1090,7 @@ Value should be given as the dotted path to the function.
 /// details | `REQUEST_CACHE_WRITE_PREDICATE`
     attrs: {id: request_cache_write_predicate}
 
-Type: `Callable[[LifecycleHookContext], bool]` | Default: `"undine.hooks.should_write_to_cache"`
+Type: `Callable[[LifecycleHookContext], bool]` | Default: `"undine.caching.hooks.should_write_to_cache"`
 
 Function to use for checking if the result should be written to cache.
 Value should be given as the dotted path to the function.
@@ -1351,7 +1351,7 @@ with multiple requests and browser tabs.
 
 Type: `int` | Default: `0`
 
-How many validated documents the `undine.hooks.ValidationCacheHook` keeps in the memory
+How many validated documents the `undine.caching.hooks.ValidationCacheHook` keeps in the memory
 of the process. Set to `0` (default) to disable the cache.
 See [document caching](caching.md#document-caching) for more information.
 

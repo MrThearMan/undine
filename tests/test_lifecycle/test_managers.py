@@ -8,22 +8,16 @@ from django.test import override_settings
 from example_project.app.models import Task
 from tests.helpers import make_hook_context, make_operation_context
 from undine import Entrypoint, Field, MutationType, QueryType, RootType, create_schema
-from undine.hook_managers import (
+from undine.caching.hooks import ParseCacheHook, RequestCacheHook, ValidationCacheHook, VisibilityCacheHook
+from undine.lifecycle.atomic_mutation import AtomicMutationHook
+from undine.lifecycle.hooks import HookPriority, LifecycleHook
+from undine.lifecycle.managers import (
     BUILTIN_LIFECYCLE_HOOKS,
     ExecutionLifecycleHookManager,
     OperationLifecycleHookManager,
     ParseLifecycleHookManager,
     ValidationLifecycleHookManager,
     register_lifecycle_hook,
-)
-from undine.hooks import (
-    AtomicMutationHook,
-    HookPriority,
-    LifecycleHook,
-    ParseCacheHook,
-    RequestCacheHook,
-    ValidationCacheHook,
-    VisibilityCacheHook,
 )
 from undine.persisted_documents.hooks import AutomaticPersistedQueriesHook
 from undine.typing import DjangoRequestProtocol

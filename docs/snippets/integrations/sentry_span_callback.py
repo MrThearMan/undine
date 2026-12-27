@@ -1,5 +1,5 @@
-from undine.hooks import LifecycleHookContext
 from undine.integrations.sentry import RecordedSpan
+from undine.lifecycle.hooks import LifecycleHookContext
 
 
 def tag_with_error_count(span: RecordedSpan, context: LifecycleHookContext) -> None:

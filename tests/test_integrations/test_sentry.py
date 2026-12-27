@@ -23,8 +23,6 @@ from tests.test_integrations.helpers import (
     run_telemetry_subscription,
 )
 from undine.execution import _get_middleware_manager  # noqa: PLC2701
-from undine.hook_managers import create_lifecycle_hook_context
-from undine.hooks import LifecycleHookContext
 from undine.http.params import GraphQLHttpParams
 from undine.integrations import sentry as sentry_module
 from undine.integrations.sentry import (
@@ -35,6 +33,8 @@ from undine.integrations.sentry import (
     no_traced_variables,
     report_all_errors,
 )
+from undine.lifecycle.hooks import LifecycleHookContext
+from undine.lifecycle.managers import create_lifecycle_hook_context
 
 if TYPE_CHECKING:
     from sentry_sdk.traces import Span

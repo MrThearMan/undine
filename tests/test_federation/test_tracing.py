@@ -29,8 +29,8 @@ from undine.federation.tracing import (
     FederatedTracingHook,
 )
 from undine.gql.errors import never_mask_error
-from undine.hooks import LifecycleHook
 from undine.http.params import GraphQLHttpParams
+from undine.lifecycle.hooks import LifecycleHook
 
 
 def _headers(mapping: dict[str, str]) -> HttpHeaders:

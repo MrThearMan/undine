@@ -82,6 +82,12 @@ undine.UnionType[keyword].extensions: dict[str, Any] [optional]
 undine.UnionType[keyword].filterset: type[FilterSet] [optional]
 undine.UnionType[keyword].orderset: type[OrderSet] [optional]
 undine.UnionType[keyword].schema_name: str [optional]
+undine.caching.hooks.default_extra_context -> dict[str, Any]
+undine.caching.hooks.default_extra_context [0] positional-or-keyword context: LifecycleHookContext
+undine.caching.hooks.should_read_from_cache -> bool
+undine.caching.hooks.should_read_from_cache [0] positional-or-keyword context: LifecycleHookContext
+undine.caching.hooks.should_write_to_cache -> bool
+undine.caching.hooks.should_write_to_cache [0] positional-or-keyword context: LifecycleHookContext
 undine.converters.convert_graphql_type_to_python_type [FunctionDispatcher]
 undine.converters.convert_lookup_to_graphql_type [FunctionDispatcher]
 undine.converters.convert_model_field_to_python_type [FunctionDispatcher]
@@ -303,23 +309,6 @@ undine.gql.type_registry.get_or_create_graphql_union [1] keyword-only types: lis
 undine.gql.type_registry.get_or_create_graphql_union [2] keyword-only resolve_type: Callable[[Any, GQLInfo, GraphQLAbstractType], str | None] | None = None
 undine.gql.type_registry.get_or_create_graphql_union [3] keyword-only description: str | None = None
 undine.gql.type_registry.get_or_create_graphql_union [4] keyword-only extensions: dict[str, Any] | None = None
-undine.hooks.HookPriority [enum]
-undine.hooks.HookPriority.TRACING = 100
-undine.hooks.HookPriority.PARSE_CACHE = 200
-undine.hooks.HookPriority.VALIDATION_CACHE = 300
-undine.hooks.HookPriority.RESPONSE_CACHE = 400
-undine.hooks.HookPriority.VISIBILITY_CACHE = 500
-undine.hooks.HookPriority.ATOMIC_MUTATION = 600
-undine.hooks.HookPriority.PERSISTED_QUERIES = 700
-undine.hooks.HookPriority.DEFAULT = 1000
-undine.hooks.LifecycleHook [class]
-undine.hooks.LifecycleHookContext [class]
-undine.hooks.default_extra_context -> dict[str, Any]
-undine.hooks.default_extra_context [0] positional-or-keyword context: LifecycleHookContext
-undine.hooks.should_read_from_cache -> bool
-undine.hooks.should_read_from_cache [0] positional-or-keyword context: LifecycleHookContext
-undine.hooks.should_write_to_cache -> bool
-undine.hooks.should_write_to_cache [0] positional-or-keyword context: LifecycleHookContext
 undine.integrations.channels.ChannelLayerSubscriptionBroker [class]
 undine.integrations.channels.get_sse_enabled_app -> Any
 undine.integrations.channels.get_sse_enabled_app [0] positional-or-keyword django_application: ASGIHandler
@@ -371,6 +360,17 @@ undine.integrations.sentry.report_server_errors -> bool
 undine.integrations.sentry.report_server_errors [0] positional-or-keyword error: GraphQLError
 undine.integrations.sentry.skip_introspection_queries -> bool
 undine.integrations.sentry.skip_introspection_queries [0] positional-or-keyword context: LifecycleHookContext
+undine.lifecycle.hooks.HookPriority [enum]
+undine.lifecycle.hooks.HookPriority.TRACING = 100
+undine.lifecycle.hooks.HookPriority.PARSE_CACHE = 200
+undine.lifecycle.hooks.HookPriority.VALIDATION_CACHE = 300
+undine.lifecycle.hooks.HookPriority.RESPONSE_CACHE = 400
+undine.lifecycle.hooks.HookPriority.VISIBILITY_CACHE = 500
+undine.lifecycle.hooks.HookPriority.ATOMIC_MUTATION = 600
+undine.lifecycle.hooks.HookPriority.PERSISTED_QUERIES = 700
+undine.lifecycle.hooks.HookPriority.DEFAULT = 1000
+undine.lifecycle.hooks.LifecycleHook [class]
+undine.lifecycle.hooks.LifecycleHookContext [class]
 undine.optimizer.OptimizationData [class]
 undine.optimizer.optimize_async -> list[T] | T | None
 undine.optimizer.optimize_async [0] positional-or-keyword queryset: QuerySet[T]
@@ -1541,48 +1541,48 @@ undine.federation.TagDirective.__is_visible__ [0] positional-or-keyword cls
 undine.federation.TagDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
 undine.federation.TagDirective.__schema_name__ = 'tag'
 undine.federation.TagDirective.name [DirectiveArgument] String! = Undefined
-undine.hooks.LifecycleHook.__init__ -> None
-undine.hooks.LifecycleHook.__init__ [0] positional-or-keyword self
-undine.hooks.LifecycleHook.__init__ [1] positional-or-keyword context: LifecycleHookContext
-undine.hooks.LifecycleHook.context: ? [instance attribute]
-undine.hooks.LifecycleHook.is_enabled [classmethod] -> bool
-undine.hooks.LifecycleHook.is_enabled [0] positional-or-keyword cls
-undine.hooks.LifecycleHook.on_execution -> Generator[None, None, None]
-undine.hooks.LifecycleHook.on_execution [0] positional-or-keyword self
-undine.hooks.LifecycleHook.on_execution_async -> AsyncGenerator[None, None]
-undine.hooks.LifecycleHook.on_execution_async [0] positional-or-keyword self
-undine.hooks.LifecycleHook.on_operation -> Generator[None, None, None]
-undine.hooks.LifecycleHook.on_operation [0] positional-or-keyword self
-undine.hooks.LifecycleHook.on_operation_async -> AsyncGenerator[None, None]
-undine.hooks.LifecycleHook.on_operation_async [0] positional-or-keyword self
-undine.hooks.LifecycleHook.on_parse -> Generator[None, None, None]
-undine.hooks.LifecycleHook.on_parse [0] positional-or-keyword self
-undine.hooks.LifecycleHook.on_parse_async -> AsyncGenerator[None, None]
-undine.hooks.LifecycleHook.on_parse_async [0] positional-or-keyword self
-undine.hooks.LifecycleHook.on_validation -> Generator[None, None, None]
-undine.hooks.LifecycleHook.on_validation [0] positional-or-keyword self
-undine.hooks.LifecycleHook.on_validation_async -> AsyncGenerator[None, None]
-undine.hooks.LifecycleHook.on_validation_async [0] positional-or-keyword self
-undine.hooks.LifecycleHook.priority = <HookPriority.DEFAULT: 1000>
-undine.hooks.LifecycleHook.resolve -> Any
-undine.hooks.LifecycleHook.resolve [0] positional-or-keyword self
-undine.hooks.LifecycleHook.resolve [1] positional-or-keyword resolver: GraphQLFieldResolver
-undine.hooks.LifecycleHook.resolve [2] positional-or-keyword root: Any
-undine.hooks.LifecycleHook.resolve [3] positional-or-keyword info: GQLInfo
-undine.hooks.LifecycleHook.resolve [4] var-keyword kwargs: Any
-undine.hooks.LifecycleHookContext.document: DocumentNode | None [attribute]
-undine.hooks.LifecycleHookContext.extensions: dict[str, Any] [attribute]
-undine.hooks.LifecycleHookContext.operation_name: str | None [attribute]
-undine.hooks.LifecycleHookContext.request: DjangoRequestProtocol [attribute]
-undine.hooks.LifecycleHookContext.result: AwaitableOrValue[GraphQLResult | GraphQLStream] | None [attribute]
-undine.hooks.LifecycleHookContext.source: str [attribute]
-undine.hooks.LifecycleHookContext.validation_errors = None
-undine.hooks.LifecycleHookContext.variables: dict[str, Any] [attribute]
 undine.integrations.sentry.RecordedSpan.sentry_span [property] -> StreamedSpan
 undine.integrations.sentry.RecordedSpan.set_data -> None
 undine.integrations.sentry.RecordedSpan.set_data [0] positional-or-keyword self
 undine.integrations.sentry.RecordedSpan.set_data [1] positional-or-keyword key: str
 undine.integrations.sentry.RecordedSpan.set_data [2] positional-or-keyword value: Any
+undine.lifecycle.hooks.LifecycleHook.__init__ -> None
+undine.lifecycle.hooks.LifecycleHook.__init__ [0] positional-or-keyword self
+undine.lifecycle.hooks.LifecycleHook.__init__ [1] positional-or-keyword context: LifecycleHookContext
+undine.lifecycle.hooks.LifecycleHook.context: ? [instance attribute]
+undine.lifecycle.hooks.LifecycleHook.is_enabled [classmethod] -> bool
+undine.lifecycle.hooks.LifecycleHook.is_enabled [0] positional-or-keyword cls
+undine.lifecycle.hooks.LifecycleHook.on_execution -> Generator[None, None, None]
+undine.lifecycle.hooks.LifecycleHook.on_execution [0] positional-or-keyword self
+undine.lifecycle.hooks.LifecycleHook.on_execution_async -> AsyncGenerator[None, None]
+undine.lifecycle.hooks.LifecycleHook.on_execution_async [0] positional-or-keyword self
+undine.lifecycle.hooks.LifecycleHook.on_operation -> Generator[None, None, None]
+undine.lifecycle.hooks.LifecycleHook.on_operation [0] positional-or-keyword self
+undine.lifecycle.hooks.LifecycleHook.on_operation_async -> AsyncGenerator[None, None]
+undine.lifecycle.hooks.LifecycleHook.on_operation_async [0] positional-or-keyword self
+undine.lifecycle.hooks.LifecycleHook.on_parse -> Generator[None, None, None]
+undine.lifecycle.hooks.LifecycleHook.on_parse [0] positional-or-keyword self
+undine.lifecycle.hooks.LifecycleHook.on_parse_async -> AsyncGenerator[None, None]
+undine.lifecycle.hooks.LifecycleHook.on_parse_async [0] positional-or-keyword self
+undine.lifecycle.hooks.LifecycleHook.on_validation -> Generator[None, None, None]
+undine.lifecycle.hooks.LifecycleHook.on_validation [0] positional-or-keyword self
+undine.lifecycle.hooks.LifecycleHook.on_validation_async -> AsyncGenerator[None, None]
+undine.lifecycle.hooks.LifecycleHook.on_validation_async [0] positional-or-keyword self
+undine.lifecycle.hooks.LifecycleHook.priority = <HookPriority.DEFAULT: 1000>
+undine.lifecycle.hooks.LifecycleHook.resolve -> Any
+undine.lifecycle.hooks.LifecycleHook.resolve [0] positional-or-keyword self
+undine.lifecycle.hooks.LifecycleHook.resolve [1] positional-or-keyword resolver: GraphQLFieldResolver
+undine.lifecycle.hooks.LifecycleHook.resolve [2] positional-or-keyword root: Any
+undine.lifecycle.hooks.LifecycleHook.resolve [3] positional-or-keyword info: GQLInfo
+undine.lifecycle.hooks.LifecycleHook.resolve [4] var-keyword kwargs: Any
+undine.lifecycle.hooks.LifecycleHookContext.document: DocumentNode | None [attribute]
+undine.lifecycle.hooks.LifecycleHookContext.extensions: dict[str, Any] [attribute]
+undine.lifecycle.hooks.LifecycleHookContext.operation_name: str | None [attribute]
+undine.lifecycle.hooks.LifecycleHookContext.request: DjangoRequestProtocol [attribute]
+undine.lifecycle.hooks.LifecycleHookContext.result: AwaitableOrValue[GraphQLResult | GraphQLStream] | None [attribute]
+undine.lifecycle.hooks.LifecycleHookContext.source: str [attribute]
+undine.lifecycle.hooks.LifecycleHookContext.validation_errors = None
+undine.lifecycle.hooks.LifecycleHookContext.variables: dict[str, Any] [attribute]
 undine.optimizer.OptimizationData.add_generic_prefetch_related -> OptimizationData
 undine.optimizer.OptimizationData.add_generic_prefetch_related [0] positional-or-keyword self
 undine.optimizer.OptimizationData.add_generic_prefetch_related [1] positional-or-keyword field_name: str

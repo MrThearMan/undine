@@ -25,8 +25,6 @@ from tests.test_integrations.helpers import (
 )
 from undine.execution import _get_middleware_manager  # noqa: PLC2701
 from undine.gql.errors import never_mask_error
-from undine.hook_managers import create_lifecycle_hook_context
-from undine.hooks import LifecycleHookContext
 from undine.http.params import GraphQLHttpParams
 from undine.integrations import opentelemetry as opentelemetry_module
 from undine.integrations.opentelemetry import (
@@ -35,6 +33,8 @@ from undine.integrations.opentelemetry import (
     never_skip_field_spans,
     no_traced_variables,
 )
+from undine.lifecycle.hooks import LifecycleHookContext
+from undine.lifecycle.managers import create_lifecycle_hook_context
 
 
 def test_opentelemetry__records_spans_for_the_operation_steps(undine_settings) -> None:

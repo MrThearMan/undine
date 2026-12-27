@@ -48,9 +48,9 @@ from urllib3.fields import RequestField
 from example_project.app.management.commands.public_api import SEVERITY_ORDER
 from example_project.app.models import Comment, Project, Report, Task
 from undine.exceptions import UndineError
-from undine.hook_managers import create_lifecycle_hook_context
-from undine.hooks import LifecycleHook, LifecycleHookContext
 from undine.http.params import GraphQLHttpParams
+from undine.lifecycle.hooks import LifecycleHook, LifecycleHookContext
+from undine.lifecycle.managers import create_lifecycle_hook_context
 from undine.optimizer.optimizer import OptimizationResults, QueryOptimizer
 from undine.relay.node import encode_base64
 from undine.settings import example_schema, undine_settings

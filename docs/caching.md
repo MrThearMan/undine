@@ -166,9 +166,9 @@ Parsing a document to an AST and validating that AST are pure functions of the d
 schema. Undine has two built-in [lifecycle hooks](lifecycle-hooks.md) that reuse those results
 between requests.
 
-- `undine.hooks.ParseCacheHook` caches the parsed AST. Enable it by setting
+- `undine.caching.hooks.ParseCacheHook` caches the parsed AST. Enable it by setting
   [`PARSE_CACHE_MAX_SIZE`](settings.md#parse_cache_max_size) above zero.
-- `undine.hooks.ValidationCacheHook` caches the validation outcome. Enable it by setting
+- `undine.caching.hooks.ValidationCacheHook` caches the validation outcome. Enable it by setting
   [`VALIDATION_CACHE_MAX_SIZE`](settings.md#validation_cache_max_size) above zero.
 
 Both keep their results in the memory of the process, so each worker fills its own cache. A shared cache would send the document over the network on

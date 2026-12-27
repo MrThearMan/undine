@@ -5,7 +5,7 @@ from typing import Any
 from graphql import GraphQLFieldResolver
 
 from undine import GQLInfo
-from undine.hooks import LifecycleHook, LifecycleHookContext
+from undine.lifecycle.hooks import LifecycleHook, LifecycleHookContext
 
 
 class TimingHook(LifecycleHook):

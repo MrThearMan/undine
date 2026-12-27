@@ -8,7 +8,7 @@ from graphql import ExecutionResult, GraphQLError
 
 from undine.gql.document import get_operation_definition
 from undine.gql.redaction import redact_document, redact_variables
-from undine.hooks import HookPriority, LifecycleHook
+from undine.lifecycle.hooks import HookPriority, LifecycleHook
 from undine.settings import undine_settings
 
 try:
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
     from graphql import GraphQLFieldResolver, OperationType
 
-    from undine.hooks import LifecycleHookContext
+    from undine.lifecycle.hooks import LifecycleHookContext
     from undine.typing import GQLInfo
 
 

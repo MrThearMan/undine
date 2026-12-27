@@ -123,7 +123,7 @@ behavior can still break clients, and `print_schema` does not show it.
 ## Code that cannot change the shape
 
 `undine/resolvers/`, `undine/optimizer/`, `undine/execution.py`, `undine/http/`, `undine/transport/`,
-`undine/hooks.py`, `undine/hook_managers.py`, `undine/caching/`, `undine/validation/`, `undine/dataloaders.py`,
+`undine/lifecycle/`, `undine/caching/`, `undine/validation/`, `undine/dataloaders.py`,
 `undine/subscription/brokers.py`, `undine/persisted_documents/`, the integrations except
 `modeltranslation`, the pagination handlers, and the `convert_to_*_resolver` converters.
 

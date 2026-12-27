@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from django.apps import AppConfig
 
+from undine.http.params import register_document_lookup
+from undine.lifecycle.managers import register_lifecycle_hook
+
 
 class UndinePersistedDocumentsConfig(AppConfig):
     """
@@ -15,8 +18,7 @@ class UndinePersistedDocumentsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
-        from undine.hook_managers import register_lifecycle_hook  # noqa: PLC0415
-        from undine.http.params import register_document_lookup  # noqa: PLC0415
+        # The hooks and the models need the app registry, which is ready only here.
         from undine.persisted_documents.hooks import AutomaticPersistedQueriesHook  # noqa: PLC0415
         from undine.persisted_documents.models import get_persisted_document, get_persisted_document_async  # noqa: PLC0415
 

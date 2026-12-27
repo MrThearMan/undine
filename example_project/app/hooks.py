@@ -4,7 +4,7 @@ import datetime as dt
 import logging
 from typing import TYPE_CHECKING, Any
 
-from undine.hooks import LifecycleHook
+from undine.lifecycle.hooks import LifecycleHook
 
 if TYPE_CHECKING:
     from collections.abc import Generator

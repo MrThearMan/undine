@@ -13,7 +13,7 @@ from undine.exceptions import SentrySDK2DeprecationWarning
 from undine.gql.document import get_operation_definition
 from undine.gql.errors import get_unmasked_error
 from undine.gql.redaction import redact_document, redact_variables
-from undine.hooks import HookPriority, LifecycleHook
+from undine.lifecycle.hooks import HookPriority, LifecycleHook
 from undine.settings import undine_settings
 
 try:
@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from sentry_sdk._types import Event, Hint
     from sentry_sdk.traces import Span as StreamedSpan
 
-    from undine.hooks import LifecycleHookContext
+    from undine.lifecycle.hooks import LifecycleHookContext
     from undine.typing import GQLInfo
 
 
