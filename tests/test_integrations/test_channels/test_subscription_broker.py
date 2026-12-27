@@ -13,7 +13,7 @@ from tests.helpers import TEST_WAIT_TIME, exact
 from undine import Entrypoint, QueryType, RootType, create_schema
 from undine.exceptions import ChannelLayerMissingError, GraphQLSubscriptionBacklogFullError
 from undine.integrations.channels import ChannelLayerSubscriptionBroker
-from undine.subscriptions import ModelSaveSubscription
+from undine.subscription import ModelSaveSubscription
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),

@@ -13,7 +13,7 @@ from undine.resolvers.subscription import (
     ModelDeleteSubscriptionResolver,
     ModelSaveSubscriptionResolver,
 )
-from undine.subscriptions.signals import ModelDeleteSubscription, ModelSaveSubscription
+from undine.subscription.signals import ModelDeleteSubscription, ModelSaveSubscription
 
 
 @convert_to_entrypoint_subscription.register

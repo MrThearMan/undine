@@ -13,7 +13,7 @@ from undine.directives import CacheRulesDirective, Directive, DirectiveArgument
 from undine.optimizer.optimizer import optimize_sync
 from undine.query.pagination import OffsetPagination
 from undine.relay import Connection, Node
-from undine.subscriptions import ModelDeleteSubscription, ModelSaveSubscription
+from undine.subscription import ModelDeleteSubscription, ModelSaveSubscription
 
 
 class VersionDirective(Directive, locations=[DirectiveLocation.SCHEMA], schema_name="version"):

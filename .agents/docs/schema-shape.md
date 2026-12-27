@@ -124,7 +124,7 @@ behavior can still break clients, and `print_schema` does not show it.
 
 `undine/resolvers/`, `undine/optimizer/`, `undine/execution.py`, `undine/http/`, `undine/transport/`,
 `undine/hooks.py`, `undine/hook_managers.py`, `undine/caching/`, `undine/validation/`, `undine/dataloaders.py`,
-`undine/subscriptions/brokers.py`, `undine/persisted_documents/`, the integrations except
+`undine/subscription/brokers.py`, `undine/persisted_documents/`, the integrations except
 `modeltranslation`, the pagination handlers, and the `convert_to_*_resolver` converters.
 
 ## Check a change

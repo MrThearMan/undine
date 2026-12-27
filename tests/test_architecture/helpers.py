@@ -41,7 +41,7 @@ LAYER_ASSIGNMENTS = {
     "query/": "Schema building blocks",
     "relay/": "Schema building blocks",
     "scalars/": "Schema building blocks",
-    "subscriptions/": "Schema building blocks",
+    "subscription/": "Schema building blocks",
     "dataloaders.py": "Resolution",
     "optimizer/": "Resolution",
     "resolvers/": "Resolution",
@@ -83,7 +83,7 @@ RE_EXPORTING_PACKAGES = [
     "optimizer/__init__.py",
     "relay/__init__.py",
     "scalars/__init__.py",
-    "subscriptions/__init__.py",
+    "subscription/__init__.py",
 ]
 
 # Imports that break a rule on purpose: (importing module, imported module).

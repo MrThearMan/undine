@@ -134,9 +134,9 @@ github_actions:
 "area: subscriptions":
   - changed-files:
       - any-glob-to-any-file:
-          - "undine/subscriptions/**"
+          - "undine/subscription/**"
           - "undine/resolvers/subscription.py"
-          - "tests/test_subscriptions/**"
+          - "tests/test_subscription/**"
           - "tests/test_resolvers/test_subscription.py"
           - "docs/subscriptions.md"
           - "docs/snippets/subscriptions/**"

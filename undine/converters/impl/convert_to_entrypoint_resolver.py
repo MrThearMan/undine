@@ -33,7 +33,7 @@ from undine.resolvers.query.relay import ConnectionResolver, NodeResolver
 from undine.resolvers.query.simple import EntrypointFunctionResolver
 from undine.resolvers.query.union_type import UnionTypeConnectionResolver, UnionTypeResolver
 from undine.resolvers.subscription import SubscriptionValueResolver
-from undine.subscriptions.signals import SignalSubscription
+from undine.subscription.signals import SignalSubscription
 from undine.typing import MutationKind
 
 

@@ -1,5 +1,5 @@
 from undine import Entrypoint, QueryType, RootType, create_schema
-from undine.subscriptions import ModelCreateSubscription
+from undine.subscription import ModelCreateSubscription
 
 from .models import Task
 

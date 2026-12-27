@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from undine.integrations.sentry import RecordedSpan as SentryRecordedSpan
     from undine.optimizer.optimizer import QueryOptimizer
     from undine.schema.sdl_printer import SDLPrinter
-    from undine.subscriptions.brokers import SubscriptionBroker
+    from undine.subscription.brokers import SubscriptionBroker
     from undine.typing import (
         DocstringParserProtocol,
         PersistedDocumentsPermissionsCallback,
@@ -223,7 +223,7 @@ class UndineDefaultSettings(NamedTuple):
 
     # Subscriptions
 
-    SUBSCRIPTION_BROKER_CLASS: type[SubscriptionBroker] = "undine.subscriptions.brokers.InMemorySubscriptionBroker"  # type: ignore[assignment]
+    SUBSCRIPTION_BROKER_CLASS: type[SubscriptionBroker] = "undine.subscription.brokers.InMemorySubscriptionBroker"  # type: ignore[assignment]
     """The broker that signal subscriptions publish their events to and receive them from."""
 
     # WebSocket

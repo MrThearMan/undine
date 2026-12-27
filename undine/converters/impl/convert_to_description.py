@@ -15,7 +15,7 @@ from undine.query.interface_type import InterfaceField
 from undine.query.pagination import OffsetPagination
 from undine.query.query_type import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection
-from undine.subscriptions.signals import SignalSubscription
+from undine.subscription.signals import SignalSubscription
 from undine.typing import CombinableExpression, ModelField
 
 
