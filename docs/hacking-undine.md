@@ -263,6 +263,9 @@ a `Q(name__exact="foo")` can be rewritten as `Q(field_name__name__exact="foo")`.
 This is used by the optimizer to rewrite expressions from related fields
 to the parent model, if the related Model can be fetched using `select_related`.
 
+An `OuterRef` is not rewritten, since it references the outer query,
+not the extended model. In a `Subquery`, only the `OuterRef`s are rewritten.
+
 In addition to the expression to extend, the function also accepts the following values:
 
 - `field_name: str`: Name of the field to extend the lookup to.
