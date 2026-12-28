@@ -18,6 +18,14 @@ jobs:
     uses: MrThearMan/CI/.github/workflows/test-nox.yml@v0.6.3
     with:
       python-version: '["3.12", "3.13", "3.14", "3.15"]'
+      # macOS is skipped because GitHub does not have enough hosted macOS arm64 runners.
+      # Most runs since December 2026 had macOS jobs cancelled with "The job was not acquired by Runner".
+      # GitHub plans to add capacity in January and February 2027:
+      # https://github.com/orgs/community/discussions/211885
+      # https://github.com/actions/runner-images/issues/15291
+      # TODO: Check after 2027-03-01. If capacity is back, add "macos-latest" here again
+      # and add the macOS checks back to the required status checks in the "Main" ruleset.
+      os: '["ubuntu-latest", "windows-latest"]'
       exclude: '[{"os": "windows-latest", "python-version": "3.15"}]'
       uv-cache-suffix: "test"
       uv-version: ">=0.13.7"
