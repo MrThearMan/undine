@@ -8,6 +8,6 @@
 ---
 
 [//]: # "Use '#123' to refer to issue number 123."
-Closes Issue: #
+Closes #
 
 ---
