@@ -3,27 +3,12 @@ name: undine-review
 description: Use before reviewing any code.
 ---
 
-The target for the review is determined in this order (first match wins):
-
-1. Anything the user said when invoking the skill
-2. Uncommitted changes (on the working tree or staging area)
-3. Committed changes on this branch up to its merge base
-
-If nothing matches, stop and ask the user what they want to review.
-
-Code should follow the conventions as described in these docs:
-
-- `.agents/docs/code-style.md`
-- `.agents/docs/testing.md`
-
-When the target touches `undine/`, `mypy_undine/`, `pytest_undine/`, `pyproject.toml`
-or `.agents/skills/undine-api-review/`, also run the `undine-api-review` skill on the same target,
-and include its findings.
-
-Flag any inconsistency with the conventions, even if there is a precedent
-for ignoring the convention in the codebase. The goal is to align the codebase
-with the conventions, not to take shortcuts or follow bad practices from the past.
-
-Number each finding (`#1`, `#2`, `#3`, ...). Do not use sub-headings like `1.1.` or `1.a.`.
-State one issue per finding. Link to file and line when the finding applies to a specific location.
-Order findings by importance, most important first. Do not add a summary at the end.
+1. Find the target as `.agents/docs/review-findings.md` says.
+2. List the changed files of the target. Pick every review in `reviews` of [`reviews.json`](reviews.json)
+   that has a glob that matches a changed file. Match as Node's `path.matchesGlob` does:
+   `**` matches any number of directories, but not a name that starts with a dot.
+   Pick `undine-review-issue-fidelity` only when the user names an issue.
+3. Tell the user which reviews you picked.
+4. Run each picked skill on the same target, one at a time.
+5. Put the findings of all reviews in one list, as "Output" in `review-findings.md` says.
+   Bugs come first, then the rest by severity. Drop a finding that another review already gave.
