@@ -383,14 +383,14 @@ class DirectiveList(UserList[Directive]):
         self.data = data
         return self
 
-    def __mul__(self, n: int) -> Self:
+    def __mul__(self, n: SupportsIndex) -> Self:
         data = self.data * n
         self.__check_directives(data)
         return self.__class__(data, location=self.location)
 
     __rmul__ = __mul__
 
-    def __imul__(self, n: int) -> Self:
+    def __imul__(self, n: SupportsIndex) -> Self:
         data = self.data * n
         self.__check_directives(data)
         self.data = data
@@ -406,7 +406,7 @@ class DirectiveList(UserList[Directive]):
         self.__check_directives(data)
         self.data = data
 
-    def insert(self, i: int, item: Directive) -> None:
+    def insert(self, i: SupportsIndex, item: Directive) -> None:
         data = self.data[:]
         data.insert(i, item)
         self.__check_directives(data)

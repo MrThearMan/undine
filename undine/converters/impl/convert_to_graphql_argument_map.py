@@ -313,7 +313,7 @@ def _(ref: InterfaceField, **kwargs: Any) -> GraphQLArgumentMap:
 def _(ref: type[Node], **kwargs: Any) -> GraphQLArgumentMap:
     return {
         ref.id.schema_name: GraphQLArgument(
-            ref.id.get_field_type(),  # type: ignore[arg-type,arg-type]
+            ref.id.get_field_type(),  # type: ignore[arg-type]
             description=ref.id.description,
             out_name=ref.id.name,
         ),
