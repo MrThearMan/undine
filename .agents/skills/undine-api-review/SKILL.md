@@ -3,16 +3,13 @@ name: undine-api-review
 description: Use when reviewing a change for breaks in Undine's public API.
 ---
 
+Find the target and report the findings as `.agents/docs/review-findings.md` says.
+
 Read `.agents/docs/public-api.md` first. It defines the levels, what counts as breaking,
 the signature rules, and the settings rules. The contract and the snapshots are in this directory.
+Also read `.agents/docs/library-settings.md` and `.agents/docs/rejected-features.md`.
 
-The target for the review is determined in this order (first match wins):
-
-1. Anything the user said when invoking the skill
-2. Uncommitted changes (on the working tree or staging area)
-3. Committed changes on this branch up to its merge base with `main`
-
-Every finding below is about the target. Work through all the steps, then report.
+Work through all the steps, then report.
 
 1. **Run the check** against the merge base: `uv run python manage.py public_api --check --base <merge-base>`.
    - Each contract error is a `must fix` finding.
@@ -29,8 +26,8 @@ Every finding below is about the target. Work through all the steps, then report
      A new one gets no finding.
 4. **Check the justification** of each `must fix` break. Find it in the linked issue or the pull request description
    (`gh pr view`). With no pull request, ask the user. A break without a justification stays `must fix`.
-   For a justified break, check that no non-breaking option exists: a new parameter with the old default,
-   a new name with the old one kept, or a setting.
+   For each break, give a non-breaking option in the finding: a new parameter with the old default,
+   a new name with the old one kept, or a setting. A justified break stays `must fix` when such an option exists.
 5. **Check the contract entries** that the change adds or moves.
    - A new public entry needs a reason to be public, from "What is public". A new semi-public entry needs a reason
      from "Semi-public". A new internal entry in the public scope needs a reason to be internal.
@@ -44,5 +41,5 @@ Every finding below is about the target. Work through all the steps, then report
      find the test that asserts the affected SDL. A shape change that no test shows is a `must fix` finding.
 7. **Review wire behavior** against the GraphQL over HTTP, GraphQL over WebSocket and GraphQL over SSE standards.
    The snapshots do not cover it.
-
-Report the findings in the format that the `undine-review` skill describes.
+8. **Check new settings and features.** A new setting must follow `library-settings.md`.
+   A feature that `rejected-features.md` rejects is a `must fix`, unless the change gives a new reason.
