@@ -1,0 +1,32 @@
+name: Federation versions
+
+# Opens an issue for each Apollo Federation version that the newest stable Apollo Router release
+# supports, but Undine does not.
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: federation-versions
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            undine/federation/version.py
+          sparse-checkout-cone-mode: false
+      - name: Open issues for newer federation versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/federation_versions.py --create
