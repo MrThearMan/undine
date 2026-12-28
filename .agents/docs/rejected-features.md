@@ -255,7 +255,9 @@ Format: **Feature** (where it was seen): reason. What covers the need, if anythi
 - **Request signature check** (hive-gateway HMAC): network rules or Django middleware.
 - **Forwarded JWT claims** (hive-gateway): Django authentication middleware.
 - **Federation 1**: old. Routers support Federation 2.
-- **Composite schemas spec** (hot-chocolate): still an RFC. Revisit when it is finished.
+- **`@extends` directive** (apollo-router): only Federation 1 subgraphs need it. The weekly federation version check skips it.
+- **Apollo Connectors** (apollo-router `@source`, `@connect`): the router calls a REST API itself, and no subgraph server runs. Undine is a subgraph server, so it has nothing to add.
+- **Composite schemas spec and Federation v3.0** (hot-chocolate, apollo-router `@lookup`, `@internal`, `@is`, `@require`): the spec is still an RFC, and Federation v3.0 is only in router prereleases. Revisit when the weekly federation version check opens an issue for it.
 
 ## Errors
 
