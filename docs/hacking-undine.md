@@ -264,15 +264,13 @@ This is used by the optimizer to rewrite expressions from related fields
 to the parent model, if the related Model can be fetched using `select_related`.
 
 An `OuterRef` outside a `Subquery` stays as it is, since it references the outer query.
-Inside a `Subquery`, the `OuterRef`s reference the extended model, so only they get the prefix,
-both in the subquery's filters and in its annotations.
+Inside a `Subquery`, the `OuterRef`s reference the extended model, so only they get the prefix.
+This applies to the `OuterRef`s in the subquery's own filters and annotations,
+but not to those in a `Subquery` nested inside it.
 
 ```pycon
 >>> extend_expression(Q(name=OuterRef("name")), field_name="project")
 <Q: (AND: ('project__name', OuterRef(name)))>
->>> subquery = extend_expression(Subquery(Task.objects.filter(name=OuterRef("name"))), field_name="project")
->>> subquery.query.where.children[0].rhs
-ResolvedOuterRef(project__name)
 ```
 
 In addition to the expression to extend, the function also accepts the following values:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from copy import deepcopy
+from copy import copy, deepcopy
 from typing import Any
 
 from django.db.models import Expression, F, OuterRef, Q, Subquery
@@ -68,31 +68,32 @@ def _(expression: Subquery, **kwargs: Any) -> Subquery:
     field_name: str = kwargs["field_name"]
     expression = deepcopy(expression)
 
-    # Copying the subquery does not copy the expressions in the query's annotations,
-    # so each expression is copied once here before its outer references are rewritten.
-    where_children = (deepcopy(child) for child in expression.query.where.children)
+    where_children = expression.query.where.children
     expression.query.where.children = [
-        _extend_outer_references(child, field_name=field_name) for child in where_children
+        _prefix_outer_references(child, field_name=field_name) for child in where_children
     ]
 
-    annotations = {alias: deepcopy(annotation) for alias, annotation in expression.query.annotations.items()}
+    annotations = expression.query.annotations
     expression.query.annotations = {
-        alias: _extend_outer_references(annotation, field_name=field_name) for alias, annotation in annotations.items()
+        alias: _prefix_outer_references(annotation, field_name=field_name) for alias, annotation in annotations.items()
     }
     return expression
 
 
-def _extend_outer_references(expression: Any, *, field_name: str) -> Any:
+def _prefix_outer_references(expression: Any, *, field_name: str) -> Any:
     # Outer references in a subquery point to the extended query, so only they get the prefix.
+    # Nodes are copied and never changed in place: the subquery copy shares them with the original,
+    # and Django reuses one annotation object in every place that references it.
     if expression is None:
         return None
 
+    expression = copy(expression)
     if isinstance(expression, OuterRef | ResolvedOuterRef):
         expression.name = f"{field_name}{LOOKUP_SEP}{expression.name}"
         return expression
 
     source_expressions = [
-        _extend_outer_references(source_expression, field_name=field_name)
+        _prefix_outer_references(source_expression, field_name=field_name)
         for source_expression in expression.get_source_expressions()
     ]
     expression.set_source_expressions(source_expressions)
