@@ -159,6 +159,10 @@ issues-ready:
 issues-sync *args:
     @python .github/scripts/ready_issues.py --sync {{args}}
 
+# Print Apollo Federation versions newer than Undine supports (use "--create" to open issues, "--dry-run" to only print)
+federation-versions *args:
+    @python .github/scripts/federation_versions.py {{args}}
+
 # Start the release pipeline on GitHub for a new version (e.g. "just release 1.2.3")
 release version:
     @gh workflow run release.yml --ref main --field version="{{version}}"
