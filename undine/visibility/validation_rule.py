@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from graphql import GraphQLError, ValidationRule
+from graphql import GraphQLEnumType, GraphQLError, GraphQLInputObjectType, ValidationRule
 from graphql.language import ast
 
 from undine.gql.types import get_underlying_type
@@ -22,16 +22,7 @@ from undine.visibility.checks import is_visible
 if TYPE_CHECKING:
     from collections.abc import Generator
 
-    from graphql import (
-        ArgumentNode,
-        FieldNode,
-        GraphQLCompositeType,
-        GraphQLDirective,
-        GraphQLEnumType,
-        GraphQLInputObjectType,
-        GraphQLInputType,
-        VisitorAction,
-    )
+    from graphql import ArgumentNode, FieldNode, GraphQLCompositeType, GraphQLDirective, GraphQLInputType, VisitorAction
     from graphql.language.visitor import VisitorActionEnum
 
     from undine.typing import DjangoRequestProtocol
@@ -70,6 +61,8 @@ class VisibilityRule(ValidationRule):
 
         for arg in graphql_field.args.values():
             arg_type = get_underlying_type(arg.type)
+            if not isinstance(arg_type, GraphQLInputObjectType):
+                continue
 
             # MutationType entrypoints are hidden if the input type is hidden
             if get_undine_mutation_type(arg_type) is not None and not is_visible(arg_type, self.request):
@@ -78,7 +71,7 @@ class VisibilityRule(ValidationRule):
 
         return None
 
-    def enter_argument(self, node: ast.ArgumentNode, *args: Any) -> VisitorAction:  # noqa: PLR0911
+    def enter_argument(self, node: ast.ArgumentNode, *args: Any) -> VisitorAction:
         # Get last ancestor, which is the field node containing the argument.
         field_node: FieldNode = args[-1][-1]
 
@@ -92,43 +85,30 @@ class VisibilityRule(ValidationRule):
             if node_value is None:
                 return None
 
-        graphql_input_type = get_underlying_type(graphql_input_type)
+        named_input_type = get_underlying_type(graphql_input_type)
 
-        undine_filterset = get_undine_filterset(graphql_input_type)
-        if undine_filterset is not None:
-            object_value_node: ast.ObjectValueNode = node_value  # type: ignore[assignment]
-            return self.handle_filterset(field_node, node, object_value_node, graphql_input_type)
+        if isinstance(named_input_type, GraphQLInputObjectType):
+            undine_filterset = get_undine_filterset(named_input_type)
+            if undine_filterset is not None:
+                object_value_node: ast.ObjectValueNode = node_value  # type: ignore[assignment]
+                return self.handle_filterset(field_node, node, object_value_node, named_input_type)
 
-        undine_orderset = get_undine_orderset(graphql_input_type)
-        if undine_orderset is not None:
-            orderset_node_value: ast.EnumValueNode | ast.ListValueNode = node_value  # type: ignore[assignment]
-            return self.handle_orderset(field_node, node, orderset_node_value, graphql_input_type)
+            undine_mutation_type = get_undine_mutation_type(named_input_type)
+            if undine_mutation_type is not None:
+                mutation_node_value: ast.ObjectValueNode | ast.ListValueNode = node_value  # type: ignore[assignment]
+                return self.handle_mutation_type(field_node, node, mutation_node_value, named_input_type)
 
-        undine_mutation_type = get_undine_mutation_type(graphql_input_type)
-        if undine_mutation_type is not None:
-            mutation_node_value: ast.ObjectValueNode | ast.ListValueNode = node_value  # type: ignore[assignment]
-            return self.handle_mutation_type(field_node, node, mutation_node_value, graphql_input_type)
+        if isinstance(named_input_type, GraphQLEnumType):
+            undine_orderset = get_undine_orderset(named_input_type)
+            if undine_orderset is not None:
+                orderset_node_value: ast.EnumValueNode | ast.ListValueNode = node_value  # type: ignore[assignment]
+                return self.handle_orderset(field_node, node, orderset_node_value, named_input_type)
 
         graphql_directive = self.context.get_directive()
         if graphql_directive is not None:
             return self.handle_directive_argument(graphql_directive, node)
 
-        graphql_argument = self.context.get_argument()
-        if graphql_argument is None:  # pragma: no cover
-            return None
-
-        if get_undine_calculation_argument(graphql_argument) is not None:
-            parent_type = self.context.get_parent_type()
-            if not parent_type:  # pragma: no cover
-                return None
-
-            if not is_visible(graphql_argument, self.request):
-                self.report_field_argument_error(parent_type, field_node, node)
-                return self.BREAK
-
-            return None
-
-        return None
+        return self.handle_calculation_argument(field_node, node)
 
     def enter_named_type(self, node: ast.NamedTypeNode, *args: Any) -> VisitorAction:
         graphql_type = self.context.get_type()
@@ -138,7 +118,7 @@ class VisibilityRule(ValidationRule):
 
         underlying = get_underlying_type(graphql_type)
         if not is_visible(underlying, self.request):
-            self.report_type_error(underlying, node)
+            self.report_type_error(node)
             return self.BREAK
 
         return None
@@ -267,13 +247,27 @@ class VisibilityRule(ValidationRule):
 
         return None
 
+    def handle_calculation_argument(self, node: FieldNode, argument_node: ArgumentNode) -> VisitorAction:
+        graphql_argument = self.context.get_argument()
+        if graphql_argument is None:  # pragma: no cover
+            return None
+
+        if get_undine_calculation_argument(graphql_argument) is None:
+            return None
+
+        parent_type = self.context.get_parent_type()
+        if not parent_type:  # pragma: no cover
+            return None
+
+        if not is_visible(graphql_argument, self.request):
+            self.report_field_argument_error(parent_type, node, argument_node)
+            return self.BREAK
+
+        return None
+
     # Report errors
 
-    def report_type_error(
-        self,
-        parent_type: GraphQLCompositeType,
-        node: ast.NamedTypeNode,
-    ) -> None:
+    def report_type_error(self, node: ast.NamedTypeNode) -> None:
         # This type is invisible so treat it as if it doesn't exist.
         # Do not include suggestions, since they might include types that are not visible.
         msg = f"Unknown type '{node.name.value}'."

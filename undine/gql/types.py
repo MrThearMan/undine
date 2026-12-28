@@ -1,25 +1,28 @@
 from __future__ import annotations
 
 from collections.abc import Hashable
-from typing import TYPE_CHECKING, Any, TypeGuard
+from typing import TYPE_CHECKING, Any, TypeGuard, overload
 
 from graphql import (
     FieldNode,
-    GraphQLEnumType,
-    GraphQLInputObjectType,
-    GraphQLInterfaceType,
     GraphQLNonNull,
-    GraphQLObjectType,
-    GraphQLScalarType,
-    GraphQLUnionType,
     Undefined,
+    get_named_type,
     get_nullable_type,
     is_composite_type,
     is_list_type,
 )
 
 if TYPE_CHECKING:
-    from graphql import GraphQLInputType, GraphQLList, GraphQLOutputType, GraphQLWrappingType, SelectionNode
+    from graphql import (
+        GraphQLInputType,
+        GraphQLNamedInputType,
+        GraphQLNamedOutputType,
+        GraphQLNamedType,
+        GraphQLOutputType,
+        GraphQLType,
+        SelectionNode,
+    )
 
 
 __all__ = [
@@ -29,27 +32,17 @@ __all__ = [
 ]
 
 
-def get_underlying_type[
-    T: GraphQLObjectType
-    | GraphQLInterfaceType
-    | GraphQLUnionType
-    | GraphQLEnumType
-    | GraphQLScalarType
-    | GraphQLInputObjectType
-](
-    gql_type: (
-        T
-        | GraphQLList[T]
-        | GraphQLList[GraphQLNonNull[T]]
-        | GraphQLNonNull[T]
-        | GraphQLNonNull[GraphQLList[T]]
-        | GraphQLNonNull[GraphQLList[GraphQLNonNull[T]]]
-        | GraphQLWrappingType[T]
-    ),
-) -> T:
-    while hasattr(gql_type, "of_type"):
-        gql_type = gql_type.of_type
-    return gql_type
+# Scalars and enums are both input and output types, so the overloads always overlap.
+@overload
+def get_underlying_type(gql_type: GraphQLInputType) -> GraphQLNamedInputType: ...  # type: ignore[overload-overlap]
+
+
+@overload
+def get_underlying_type(gql_type: GraphQLOutputType) -> GraphQLNamedOutputType: ...
+
+
+def get_underlying_type(gql_type: GraphQLType) -> GraphQLNamedType:
+    return get_named_type(gql_type)
 
 
 def is_list_of_composite_type(field_type: GraphQLOutputType) -> bool:
