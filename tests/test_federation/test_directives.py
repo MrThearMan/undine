@@ -15,6 +15,7 @@ from undine.federation import (
     AuthenticatedDirective,
     CacheTagDirective,
     ComposeDirectiveDirective,
+    ContactDirective,
     ContextDirective,
     CostDirective,
     FromContextDirective,
@@ -853,6 +854,59 @@ def test_cache_tag_directive__exact_min_version_passes(undine_settings) -> None:
     assert CacheTagDirective in USED_FEDERATION_DIRECTIVES
 
 
+# ContactDirective
+
+
+def test_contact_directive__in_sdl() -> None:
+    class TaskType(QueryType[Task]):
+        name = Field()
+
+    class Query(RootType):
+        task = Entrypoint(TaskType)
+
+    schema = create_federation_schema(
+        query=Query,
+        schema_definition_directives=[
+            ContactDirective(name="Tasks Team", url="https://example.com/tasks", description="Ask in #tasks."),
+        ],
+    )
+
+    sdl = schema.extensions["undine_federation_sdl"]
+    assert '@contact(description: "Ask in #tasks.", name: "Tasks Team", url: "https://example.com/tasks")' in sdl
+    assert '"@contact"' in sdl
+    assert "directive @contact" not in sdl
+
+
+def test_contact_directive__only_name() -> None:
+    class TaskType(QueryType[Task]):
+        name = Field()
+
+    class Query(RootType):
+        task = Entrypoint(TaskType)
+
+    schema = create_federation_schema(
+        query=Query,
+        schema_definition_directives=[ContactDirective(name="Tasks Team")],
+    )
+
+    sdl = schema.extensions["undine_federation_sdl"]
+    assert '@contact(name: "Tasks Team")' in sdl
+
+
+def test_contact_directive__not_repeatable() -> None:
+    class TaskType(QueryType[Task]):
+        name = Field()
+
+    class Query(RootType):
+        task = Entrypoint(TaskType)
+
+    with pytest.raises(DirectiveRepeatedError):
+        create_federation_schema(
+            query=Query,
+            schema_definition_directives=[ContactDirective(name="a"), ContactDirective(name="b")],
+        )
+
+
 # link__Import object form
 
 
@@ -1063,6 +1117,19 @@ def _apply_cache_tag() -> None:
         name = Field() @ CacheTagDirective(format="task")
 
 
+def _apply_contact() -> None:
+    class TaskType(QueryType[Task]):
+        name = Field()
+
+    class Query(RootType):
+        task = Entrypoint(TaskType)
+
+    create_federation_schema(
+        query=Query,
+        schema_definition_directives=[ContactDirective(name="Tasks Team")],
+    )
+
+
 _GATES: dict[str, _GateParams] = {
     "key (2.0)": _GateParams(KeyDirective, _apply_key, None),
     "shareable (2.0)": _GateParams(ShareableDirective, _apply_shareable, None),
@@ -1082,6 +1149,7 @@ _GATES: dict[str, _GateParams] = {
     "cost (2.9)": _GateParams(CostDirective, _apply_cost, "2.9"),
     "listSize (2.9)": _GateParams(ListSizeDirective, _apply_list_size, "2.9"),
     "cacheTag (2.12)": _GateParams(CacheTagDirective, _apply_cache_tag, "2.12"),
+    "contact (2.16)": _GateParams(ContactDirective, _apply_contact, "2.16"),
 }
 
 _PREVIOUS_VERSION: dict[str, str] = {
@@ -1092,6 +1160,7 @@ _PREVIOUS_VERSION: dict[str, str] = {
     "2.8": "2.7",
     "2.9": "2.8",
     "2.12": "2.11",
+    "2.16": "2.15",
 }
 
 

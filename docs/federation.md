@@ -418,6 +418,24 @@ type TaskType @cacheTag(format: "task") @key(fields: "id") {
 }
 ```
 
+### `ContactDirective`
+
+The [`@contact`][contact directive]{:target="_blank"} directive names the team that owns this subgraph,
+and tells how to reach them. Apply it at the schema level via `schema_definition_directives`.
+It is metadata for the subgraph only, and the router does not add it to the supergraph schema.
+
+> Requires `FEDERATION_VERSION` `"2.16"` or higher.
+
+[contact directive]: https://github.com/apollographql/router/pull/11042
+
+```python hl_lines="2 18-22"
+-8<- "federation/contact_directive.py"
+```
+
+```graphql
+extend schema @contact(description: "Send urgent issues to #oncall.", name: "Tasks Team", url: "https://example.slack.com/archives/tasks-team")
+```
+
 ## Entities
 
 An **entity** is an object type marked with [`@key`](#keydirective) that can be fetched with one or more
