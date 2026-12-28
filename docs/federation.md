@@ -41,7 +41,7 @@ based on the directives in use in your schema.
 [link directive]: https://www.apollographql.com/docs/graphos/schema-design/federated-schemas/reference/directives#the-link-directive
 
 ```graphql
-extend schema @link(url: "https://specs.apollo.dev/federation/v2.11", import: ["@key"])
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.16", import: ["@key"])
 ```
 
 The `@link` directive also accepts two optional arguments: `as` renames the linked spec's namespace prefix,

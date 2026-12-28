@@ -309,7 +309,7 @@ class UndineDefaultSettings(NamedTuple):
 
     # Federation
 
-    FEDERATION_VERSION: str = "2.15"
+    FEDERATION_VERSION: str = "2.16"
     """The Apollo Federation 2 spec version used by `create_federation_schema`."""
 
     FEDERATION_SDL_EXTENSIONS_KEY: str = "undine_federation_sdl"
