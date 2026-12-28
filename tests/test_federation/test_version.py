@@ -27,20 +27,20 @@ def test_is_supported_federation_version() -> None:
     for version in SUPPORTED_FEDERATION_VERSIONS:
         assert is_supported_federation_version(version)
     assert not is_supported_federation_version("1.0")
-    assert not is_supported_federation_version("2.16")
+    assert not is_supported_federation_version("2.17")
     assert not is_supported_federation_version("3.0")
     assert not is_supported_federation_version("nope")
 
 
 def test_is_supported_in_federation_version(undine_settings) -> None:
-    undine_settings.FEDERATION_VERSION = "2.14"
-    assert is_supported_in_federation_version("2.14")
+    undine_settings.FEDERATION_VERSION = "2.15"
+    assert is_supported_in_federation_version("2.15")
     assert is_supported_in_federation_version("2.0")
-    assert not is_supported_in_federation_version("2.15")
+    assert not is_supported_in_federation_version("2.16")
 
 
 def test_create_federation_schema__valid_version(undine_settings) -> None:
-    undine_settings.FEDERATION_VERSION = "2.15"
+    undine_settings.FEDERATION_VERSION = "2.16"
 
     class TaskType(QueryType[Task]):
         name = Field()

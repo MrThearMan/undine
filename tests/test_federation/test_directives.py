@@ -483,7 +483,7 @@ def test_provides_directive__whitespace_only_raises() -> None:
 def test_link_directive__connected_registers_class() -> None:
     assert "link" not in DIRECTIVE_REGISTRY
 
-    directive = LinkDirective(url="https://specs.apollo.dev/federation/v2.15")
+    directive = LinkDirective(url="https://specs.apollo.dev/federation/v2.16")
     directive.__connected__(object())
 
     assert DIRECTIVE_REGISTRY["link"] is LinkDirective
