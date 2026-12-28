@@ -159,7 +159,7 @@ issues-ready:
 issues-sync *args:
     @python .github/scripts/ready_issues.py --sync {{args}}
 
-# Print Apollo Federation versions newer than Undine supports (use "--create" to open issues, "--dry-run" to only print)
+# Print Apollo Federation versions and directives that Undine does not support (use "--create" to open issues, "--dry-run" to only print)
 federation-versions *args:
     @python .github/scripts/federation_versions.py {{args}}
 
