@@ -1,0 +1,82 @@
+{
+  "reviews": [
+    {"skill": "undine-review-issue-fidelity", "paths": ["**", ".*", ".*/**"]},
+    {"skill": "undine-review-correctness", "paths": ["undine/**", "mypy_undine/**", "pytest_undine/**"]},
+    {"skill": "undine-review-code-style", "paths": ["**/*.py"]},
+    {"skill": "undine-review-architecture", "paths": ["undine/**"]},
+    {"skill": "undine-review-tests", "paths": ["undine/**", "mypy_undine/**", "pytest_undine/**", "tests/**"]},
+    {
+      "skill": "undine-review-async",
+      "paths": [
+        "undine/execution.py",
+        "undine/typing.py",
+        "undine/dataloaders.py",
+        "undine/caching/hooks.py",
+        "undine/core/reflection.py",
+        "undine/db/instances.py",
+        "undine/db/prefetch_hack.py",
+        "undine/federation/**",
+        "undine/gql/error_unions.py",
+        "undine/gql/info.py",
+        "undine/http/**",
+        "undine/integrations/**",
+        "undine/lifecycle/**",
+        "undine/optimizer/optimizer.py",
+        "undine/persisted_documents/hooks.py",
+        "undine/persisted_documents/models.py",
+        "undine/resolvers/**",
+        "undine/subscription/**",
+        "undine/transport/**",
+        "pytest_undine/client.py",
+        "pytest_undine/websocket.py"
+      ]
+    },
+    {
+      "skill": "undine-review-optimizer",
+      "paths": [
+        "undine/optimizer/**",
+        "undine/resolvers/**",
+        "undine/relay/**",
+        "undine/query/**",
+        "undine/filtering.py",
+        "undine/ordering.py",
+        "undine/dataloaders.py",
+        "undine/db/meta.py",
+        "undine/db/instances.py",
+        "undine/db/prefetch_hack.py"
+      ]
+    },
+    {
+      "skill": "undine-api-review",
+      "paths": [
+        "undine/**",
+        "mypy_undine/**",
+        "pytest_undine/**",
+        "pyproject.toml",
+        ".agents/skills/undine-api-review/**"
+      ]
+    },
+    {"skill": "undine-review-docs", "paths": ["undine/**", "docs/**"]},
+    {"skill": "undine-review-mypy-plugin", "paths": ["mypy_undine/**", "tests/test_mypy/**"]},
+    {
+      "skill": "undine-review-security",
+      "paths": [
+        "undine/settings.py",
+        "undine/exceptions.py",
+        "undine/http/**",
+        "undine/persisted_documents/**",
+        "undine/lifecycle/hooks.py",
+        "undine/scalars/validators.py",
+        "undine/validation/**",
+        "undine/visibility/**",
+        "undine/gql/errors.py",
+        "undine/gql/error_unions.py",
+        "undine/gql/redaction.py",
+        "undine/transport/**",
+        "undine/integrations/channels.py",
+        "undine/resolvers/query/limits.py",
+        "undine/converters/impl/convert_to_*_complexity.py"
+      ]
+    }
+  ]
+}
