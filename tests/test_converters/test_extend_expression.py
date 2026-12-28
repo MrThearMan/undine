@@ -45,6 +45,16 @@ class Params(NamedTuple):
             field_name="report",
             output_value=Q(Q(report__name__in=Now()) | Q(report__name__exact="foo")),
         ),
+        "Q outer ref": Params(
+            input_value=Q(name__exact=OuterRef("name")),
+            field_name="report",
+            output_value=Q(report__name__exact=OuterRef("name")),
+        ),
+        "outer ref": Params(
+            input_value=OuterRef("name"),
+            field_name="report",
+            output_value=OuterRef("name"),
+        ),
         "expression": Params(
             input_value=OrderBy(F("name")),
             field_name="report",
@@ -86,3 +96,25 @@ def test_converters__extend_expression__subquery() -> None:
     condition = sq.query.where.children[0]
     assert isinstance(condition.rhs, ResolvedOuterRef)
     assert condition.rhs.name == "report__task"
+
+
+def test_converters__extend_expression__subquery__annotation() -> None:
+    queryset = Task.objects.annotate(outer_name=OuterRef("name"), assignee_count=Count("assignees"))
+    input_value = Subquery(queryset.values("outer_name"))
+    field_name = "report"
+    sq = extend_expression(input_value, field_name=field_name)
+
+    outer_name = sq.query.annotations["outer_name"]
+    assert isinstance(outer_name, ResolvedOuterRef)
+    assert outer_name.name == "report__name"
+
+    assignee_count = sq.query.annotations["assignee_count"]
+    assert repr(assignee_count) == repr(queryset.query.annotations["assignee_count"])
+
+
+def test_converters__extend_expression__subquery__does_not_change_original() -> None:
+    input_value = Subquery(Task.objects.annotate(outer_name=OuterRef("name")).values("outer_name"))
+    extend_expression(input_value, field_name="report")
+
+    outer_name = input_value.query.annotations["outer_name"]
+    assert outer_name.name == "name"
