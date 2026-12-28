@@ -6,6 +6,7 @@ from typing import Any
 from django.db.models import Expression, F, OuterRef, Q, Subquery
 from django.db.models.constants import LOOKUP_SEP
 from django.db.models.expressions import ResolvedOuterRef
+from django.db.models.sql import Query
 
 from undine.converters import extend_expression
 
@@ -66,30 +67,28 @@ def _(expression: Expression, **kwargs: Any) -> Expression:
 @extend_expression.register
 def _(expression: Subquery, **kwargs: Any) -> Subquery:
     field_name: str = kwargs["field_name"]
-    expression = deepcopy(expression)
-
-    where_children = expression.query.where.children
-    expression.query.where.children = [
-        _prefix_outer_references(child, field_name=field_name) for child in where_children
-    ]
-
-    annotations = expression.query.annotations
-    expression.query.annotations = {
-        alias: _prefix_outer_references(annotation, field_name=field_name) for alias, annotation in annotations.items()
-    }
-    return expression
+    return _prefix_outer_references(expression, field_name=field_name)
 
 
 def _prefix_outer_references(expression: Any, *, field_name: str) -> Any:
-    # Outer references in a subquery point to the extended query, so only they get the prefix.
-    # Nodes are copied and never changed in place: the subquery copy shares them with the original,
+    # Django resolves the outer references that point to a query inside the subquery to columns.
+    # So a resolved outer reference that is left, at any depth, points to the extended query,
+    # and an unresolved one points past it.
+    # Nodes are copied and never changed in place: a copied query shares them with the original,
     # and Django reuses one annotation object in every place that references it.
     if expression is None:
         return None
 
     expression = copy(expression)
-    if isinstance(expression, OuterRef | ResolvedOuterRef):
+    if isinstance(expression, ResolvedOuterRef):
         expression.name = f"{field_name}{LOOKUP_SEP}{expression.name}"
+        return expression
+
+    if isinstance(expression, OuterRef):
+        return expression
+
+    if isinstance(expression, Subquery):
+        expression.query = _prefix_query_outer_references(expression.query, field_name=field_name)
         return expression
 
     source_expressions = [
@@ -98,3 +97,13 @@ def _prefix_outer_references(expression: Any, *, field_name: str) -> Any:
     ]
     expression.set_source_expressions(source_expressions)
     return expression
+
+
+def _prefix_query_outer_references(query: Query, *, field_name: str) -> Query:
+    query = query.clone()
+    query.where.children = [_prefix_outer_references(child, field_name=field_name) for child in query.where.children]
+    query.annotations = {
+        alias: _prefix_outer_references(annotation, field_name=field_name)
+        for alias, annotation in query.annotations.items()
+    }
+    return query

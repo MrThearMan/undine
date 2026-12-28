@@ -9,7 +9,7 @@ from django.db.models.functions import Now
 
 from example_project.app.models import Person, Task
 from tests.helpers import parametrize_helper
-from tests.test_converters.helpers import shared_outer_reference_queryset
+from tests.test_converters.helpers import nested_outer_reference_queryset, shared_outer_reference_queryset
 from undine.converters import extend_expression
 
 
@@ -124,7 +124,7 @@ def test_converters__extend_expression__subquery__annotation() -> None:
 
 
 def test_converters__extend_expression__subquery__shared_outer_reference() -> None:
-    # Django reuses the same annotation object in each place that references it.
+    # Each shared node must get the prefix only once.
     input_queryset = shared_outer_reference_queryset(outer_reference=OuterRef("name"))
     input_value = Subquery(input_queryset)
     result = extend_expression(input_value, field_name="project")
@@ -138,6 +138,33 @@ def test_converters__extend_expression__subquery__shared_outer_reference() -> No
     actual_sql = actual.query.sql_with_params()
     expected_sql = expected.query.sql_with_params()
     assert actual_sql == expected_sql
+
+
+def test_converters__extend_expression__subquery__nested_subquery() -> None:
+    input_queryset = nested_outer_reference_queryset(outer_reference=OuterRef(OuterRef("name")))
+    input_value = Subquery(input_queryset)
+    result = extend_expression(input_value, field_name="project")
+
+    expected_queryset = nested_outer_reference_queryset(outer_reference=OuterRef(OuterRef("project__name")))
+    expected_value = Subquery(expected_queryset)
+
+    actual = Task.objects.annotate(value=result)
+    expected = Task.objects.annotate(value=expected_value)
+
+    actual_sql = actual.query.sql_with_params()
+    expected_sql = expected.query.sql_with_params()
+    assert actual_sql == expected_sql
+
+
+def test_converters__extend_expression__subquery__reference_past_extended_query() -> None:
+    queryset = Person.objects.annotate(outer_name=OuterRef(OuterRef("name")))
+    values_queryset = queryset.values("outer_name")
+    input_value = Subquery(values_queryset)
+    result = extend_expression(input_value, field_name="project")
+
+    outer_name = result.query.annotations["outer_name"]
+    assert isinstance(outer_name, OuterRef)
+    assert outer_name.name == "name"
 
 
 def test_converters__extend_expression__subquery__does_not_change_original() -> None:
