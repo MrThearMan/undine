@@ -482,7 +482,7 @@ The key used to store a `FederationType` in the `extensions` of its `GraphQLObje
 Type: `str` | Default: `"2.15"`
 
 The Apollo Federation 2 spec version used by [`create_federation_schema`](federation.md#setup). Must be one
-of `"2.0"` through `"2.15"`.
+of `"2.0"` through `"2.16"`.
 
 ///
 

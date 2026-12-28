@@ -35,6 +35,7 @@ SUPPORTED_FEDERATION_VERSIONS: tuple[str, ...] = (
     "2.13",
     "2.14",
     "2.15",
+    "2.16",
 )
 
 
