@@ -150,6 +150,12 @@ undine.federation.ComposeDirectiveDirective[keyword].is_repeatable: bool [option
 undine.federation.ComposeDirectiveDirective[keyword].locations: list[DirectiveLocation | str] [optional]
 undine.federation.ComposeDirectiveDirective[keyword].register: bool [optional]
 undine.federation.ComposeDirectiveDirective[keyword].schema_name: str [optional]
+undine.federation.ContactDirective [class]
+undine.federation.ContactDirective[keyword].extensions: dict[str, Any] [optional]
+undine.federation.ContactDirective[keyword].is_repeatable: bool [optional]
+undine.federation.ContactDirective[keyword].locations: list[DirectiveLocation | str] [optional]
+undine.federation.ContactDirective[keyword].register: bool [optional]
+undine.federation.ContactDirective[keyword].schema_name: str [optional]
 undine.federation.ContextDirective [class]
 undine.federation.ContextDirective[keyword].extensions: dict[str, Any] [optional]
 undine.federation.ContextDirective[keyword].is_repeatable: bool [optional]
@@ -1291,6 +1297,22 @@ undine.federation.ComposeDirectiveDirective.__is_visible__ [0] positional-or-key
 undine.federation.ComposeDirectiveDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
 undine.federation.ComposeDirectiveDirective.__schema_name__ = 'composeDirective'
 undine.federation.ComposeDirectiveDirective.name [DirectiveArgument] String! = Undefined
+undine.federation.ContactDirective.__call__ -> T
+undine.federation.ContactDirective.__call__ [0] positional-only self
+undine.federation.ContactDirective.__call__ [1] positional-only other: T
+undine.federation.ContactDirective.__extensions__ [dict]
+undine.federation.ContactDirective.__init__ -> None
+undine.federation.ContactDirective.__init__ [0] positional-or-keyword self
+undine.federation.ContactDirective.__init__ [1] keyword-only name: str
+undine.federation.ContactDirective.__init__ [2] keyword-only url: str | None = None
+undine.federation.ContactDirective.__init__ [3] keyword-only description: str | None = None
+undine.federation.ContactDirective.__is_visible__ [classmethod] -> bool
+undine.federation.ContactDirective.__is_visible__ [0] positional-or-keyword cls
+undine.federation.ContactDirective.__is_visible__ [1] positional-or-keyword request: DjangoRequestProtocol
+undine.federation.ContactDirective.__schema_name__ = 'contact'
+undine.federation.ContactDirective.description [DirectiveArgument] String = Undefined
+undine.federation.ContactDirective.name [DirectiveArgument] String! = Undefined
+undine.federation.ContactDirective.url [DirectiveArgument] String = Undefined
 undine.federation.ContextDirective.__call__ -> T
 undine.federation.ContextDirective.__call__ [0] positional-only self
 undine.federation.ContextDirective.__call__ [1] positional-only other: T

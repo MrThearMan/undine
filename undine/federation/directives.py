@@ -43,6 +43,7 @@ __all__ = [
     "AuthenticatedDirective",
     "CacheTagDirective",
     "ComposeDirectiveDirective",
+    "ContactDirective",
     "ContextDirective",
     "CostDirective",
     "ExternalDirective",
@@ -584,6 +585,36 @@ class CacheTagDirective(
 
     def __init__(self, *, format: str) -> None:  # noqa: A002
         super().__init__(format=format)
+
+    def __connected__(self, other: Any) -> None:
+        _register_federation_directive_used(type(self))
+
+
+class ContactDirective(
+    Directive,
+    locations=[DirectiveLocation.SCHEMA],
+    schema_name="contact",
+    register=False,
+    extensions={  # type: ignore[arg-type]
+        undine_settings.FEDERATION_BUILTIN_EXTENSIONS_KEY: True,
+        undine_settings.FEDERATION_MIN_VERSION_EXTENSIONS_KEY: "2.16",
+    },
+):
+    name = DirectiveArgument(
+        GraphQLNonNull(GraphQLString),
+        description="Name of the team that owns this subgraph.",
+    )
+    url = DirectiveArgument(
+        GraphQLString,
+        description="URL where the owning team can be reached, such as a chat channel.",
+    )
+    description = DirectiveArgument(
+        GraphQLString,
+        description="Other relevant contact information. Can contain Markdown.",
+    )
+
+    def __init__(self, *, name: str, url: str | None = None, description: str | None = None) -> None:
+        super().__init__(name=name, url=url, description=description)
 
     def __connected__(self, other: Any) -> None:
         _register_federation_directive_used(type(self))

@@ -11,6 +11,7 @@ from undine.federation import (
     AuthenticatedDirective,
     CacheTagDirective,
     ComposeDirectiveDirective,
+    ContactDirective,
     ContextDirective,
     CostDirective,
     InterfaceObjectDirective,
@@ -268,6 +269,14 @@ def _v212_query() -> type:
     return TaskType
 
 
+def _v216_query() -> type:
+    @KeyDirective(fields="pk")
+    class TaskType(QueryType[Task]):
+        pk = Field()
+
+    return TaskType
+
+
 @pytest.mark.parametrize(
     **parametrize_helper({
         version: _VersionParams(
@@ -342,6 +351,12 @@ def test_sdl__link_url_per_supported_version(undine_settings, version) -> None:
             build_query=_v212_query,
             expected_directives={"@key", "@cacheTag"},
             schema_kwargs={},
+        ),
+        "2.16 contact": _BoundaryParams(
+            version="2.16",
+            build_query=_v216_query,
+            expected_directives={"@key", "@contact"},
+            schema_kwargs={"schema_definition_directives": [ContactDirective(name="Tasks Team")]},
         ),
     })
 )
