@@ -263,8 +263,17 @@ a `Q(name__exact="foo")` can be rewritten as `Q(field_name__name__exact="foo")`.
 This is used by the optimizer to rewrite expressions from related fields
 to the parent model, if the related Model can be fetched using `select_related`.
 
-An `OuterRef` is not rewritten, since it references the outer query,
-not the extended model. In a `Subquery`, only the `OuterRef`s are rewritten.
+An `OuterRef` outside a `Subquery` stays as it is, since it references the outer query.
+Inside a `Subquery`, the `OuterRef`s reference the extended model, so only they get the prefix,
+both in the subquery's filters and in its annotations.
+
+```pycon
+>>> extend_expression(Q(name=OuterRef("name")), field_name="project")
+<Q: (AND: ('project__name', OuterRef(name)))>
+>>> subquery = extend_expression(Subquery(Task.objects.filter(name=OuterRef("name"))), field_name="project")
+>>> subquery.query.where.children[0].rhs
+ResolvedOuterRef(project__name)
+```
 
 In addition to the expression to extend, the function also accepts the following values:
 
