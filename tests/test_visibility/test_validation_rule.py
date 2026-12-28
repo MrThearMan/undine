@@ -2,7 +2,15 @@ from __future__ import annotations
 
 import pytest
 from django.db.models import Value
-from graphql import DirectiveLocation, GraphQLNonNull, GraphQLString
+from graphql import (
+    DirectiveLocation,
+    GraphQLEnumType,
+    GraphQLEnumValue,
+    GraphQLInputField,
+    GraphQLInputObjectType,
+    GraphQLNonNull,
+    GraphQLString,
+)
 
 from example_project.app.models import Comment, Person, Project, Task, TaskObjective, TaskTypeChoices
 from tests.factories import TaskFactory
@@ -1900,6 +1908,94 @@ def test_validation_rules__visibility_rule__directive__argument(graphql, undine_
         query {
             tasks {
                 name @Version(value: "1.0.0")
+            }
+        }
+    """
+
+    response = graphql(query)
+
+    if is_visible:
+        assert response.has_errors is False, response.errors
+
+    else:
+        assert response.errors == [
+            {
+                "message": "Unknown argument 'value' on directive '@Version'.",
+                "extensions": {"status_code": 400},
+            }
+        ]
+
+
+@pytest.mark.parametrize("is_visible", [True, False])
+@pytest.mark.django_db
+def test_validation_rules__visibility_rule__directive__argument__enum(graphql, undine_settings, is_visible) -> None:
+    channel_enum = GraphQLEnumType("Channel", {"STABLE": GraphQLEnumValue("stable")})
+
+    class Release(Directive, locations=[DirectiveLocation.FIELD]):
+        channel = DirectiveArgument(GraphQLNonNull(channel_enum))
+
+        @channel.visible
+        def channel_visible(self, request: DjangoRequestProtocol) -> bool:
+            return is_visible
+
+    class TaskType(QueryType[Task], auto=False):
+        name = Field()
+
+    class Query(RootType):
+        tasks = Entrypoint(TaskType, many=True)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    query = """
+        query {
+            tasks {
+                name @Release(channel: STABLE)
+            }
+        }
+    """
+
+    response = graphql(query)
+
+    if is_visible:
+        assert response.has_errors is False, response.errors
+
+    else:
+        assert response.errors == [
+            {
+                "message": "Unknown argument 'channel' on directive '@Release'.",
+                "extensions": {"status_code": 400},
+            }
+        ]
+
+
+@pytest.mark.parametrize("is_visible", [True, False])
+@pytest.mark.django_db
+def test_validation_rules__visibility_rule__directive__argument__input_object(
+    graphql,
+    undine_settings,
+    is_visible,
+) -> None:
+    version_input = GraphQLInputObjectType("VersionInput", {"value": GraphQLInputField(GraphQLNonNull(GraphQLString))})
+
+    class Version(Directive, locations=[DirectiveLocation.FIELD]):
+        value = DirectiveArgument(GraphQLNonNull(version_input))
+
+        @value.visible
+        def value_visible(self, request: DjangoRequestProtocol) -> bool:
+            return is_visible
+
+    class TaskType(QueryType[Task], auto=False):
+        name = Field()
+
+    class Query(RootType):
+        tasks = Entrypoint(TaskType, many=True)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    query = """
+        query {
+            tasks {
+                name @Version(value: {value: "1.0.0"})
             }
         }
     """
