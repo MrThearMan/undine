@@ -91,30 +91,38 @@ def test_converters__extend_expression__aggregate(input_value, field_name, outpu
 def test_converters__extend_expression__subquery() -> None:
     input_value = Subquery(Task.objects.filter(pk=OuterRef("task")))
     field_name = "report"
-    sq = extend_expression(input_value, field_name=field_name)
+    result = extend_expression(input_value, field_name=field_name)
 
-    condition = sq.query.where.children[0]
+    condition = result.query.where.children[0]
     assert isinstance(condition.rhs, ResolvedOuterRef)
     assert condition.rhs.name == "report__task"
 
 
 def test_converters__extend_expression__subquery__annotation() -> None:
-    queryset = Task.objects.annotate(outer_name=OuterRef("name"), assignee_count=Count("assignees"))
-    input_value = Subquery(queryset.values("outer_name"))
-    field_name = "report"
-    sq = extend_expression(input_value, field_name=field_name)
+    # The aggregate has an empty filter slot, which the rewrite must keep as it is.
+    queryset = Person.objects.annotate(outer_name=OuterRef("name"), task_count=Count("tasks"))
+    values_queryset = queryset.values("outer_name")
+    input_value = Subquery(values_queryset)
+    result = extend_expression(input_value, field_name="project")
 
-    outer_name = sq.query.annotations["outer_name"]
-    assert isinstance(outer_name, ResolvedOuterRef)
-    assert outer_name.name == "report__name"
+    expected_queryset = Person.objects.annotate(outer_name=OuterRef("project__name"), task_count=Count("tasks"))
+    expected_values_queryset = expected_queryset.values("outer_name")
+    expected_value = Subquery(expected_values_queryset)
 
-    assignee_count = sq.query.annotations["assignee_count"]
-    assert repr(assignee_count) == repr(queryset.query.annotations["assignee_count"])
+    actual = Task.objects.annotate(value=result)
+    expected = Task.objects.annotate(value=expected_value)
+
+    actual_sql = actual.query.sql_with_params()
+    expected_sql = expected.query.sql_with_params()
+    assert actual_sql == expected_sql
 
 
 def test_converters__extend_expression__subquery__does_not_change_original() -> None:
-    input_value = Subquery(Task.objects.annotate(outer_name=OuterRef("name")).values("outer_name"))
+    queryset = Task.objects.annotate(outer_name=OuterRef("name"))
+    values_queryset = queryset.values("outer_name")
+    input_value = Subquery(values_queryset)
     extend_expression(input_value, field_name="report")
 
     outer_name = input_value.query.annotations["outer_name"]
+    assert isinstance(outer_name, ResolvedOuterRef)
     assert outer_name.name == "name"
