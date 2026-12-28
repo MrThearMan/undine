@@ -12,7 +12,7 @@
 
 [`tests/test_architecture/test_architecture.py`](../../tests/test_architecture/test_architecture.py) checks rules 1 to 6.
 A reviewer checks what the test cannot see: logic in the wrong layer, a helper in the wrong module,
-and coupling that [code style](code-style.md#appropriate-coupling) warns about.
+and coupling that [coupling](coupling.md) warns about.
 
 ## Layers
 
