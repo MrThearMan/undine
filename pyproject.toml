@@ -70,32 +70,32 @@ test = [
     "pytest-django==4.14.0",
     "pytest-asyncio==1.5.0",
     "pytest-mypy-plugins==4.1.0",
-    "coverage==7.18.0",
-    "hypothesis==6.177.1",
+    "coverage==7.18.1",
+    "hypothesis==6.179.0",
     "freezegun==1.5.5",
     "factory-boy==3.3.3",
-    "nox==2026.10.20",
+    "nox==2026.12.24",
     "urllib3==2.8.1",
     "django-modeltranslation==0.20.6",
-    "psycopg[binary,pool]==3.3.10",
+    "psycopg[binary,pool]==3.3.11",
     "granian[pname,uvloop,reload]==2.8.10",
     "opentelemetry-sdk==1.44.0",
     "opentelemetry-exporter-otlp-proto-http==1.44.0",
 ]
 docs = [
-    "zensical==0.1.7",
+    "zensical==0.1.8",
     "pymdown-extensions==14.0.1",
-    "pygments==2.21.0",
+    "pygments==2.21.1",
 ]
 lint = [
-    "prek==0.6.1",
+    "prek==0.6.2",
     "py-spy==0.4.4",
     "httpx==0.29.0",
     "ruff==0.17.8",
     "mypy==2.5.0",
     "django-stubs==5.2.9",
     "channels-stubs==0.1.9",
-    "types-protobuf==7.37.0.20261218",
+    "types-protobuf==7.37.0.20261223",
 ]
 
 [tool.uv]
