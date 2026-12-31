@@ -23,18 +23,23 @@ FUNCS = {
     "serialize": FuncParams(func=big_int_scalar.serialize),
 }
 
+
+class InvalidParams(NamedTuple):
+    value: Any
+
+
 INVALID = {
-    "word": Params(value="hello world", expected="'hello world'"),
-    "decimal": Params(value="1.5", expected="'1.5'"),
-    "whitespace": Params(value=" 1", expected="' 1'"),
-    "underscore": Params(value="1_000", expected="'1_000'"),
-    "empty": Params(value="", expected="''"),
-    "minus only": Params(value="-", expected="'-'"),
-    "non-ascii digit": Params(value="\u0661", expected="'\u0661'"),
-    "int above max": Params(value=2**63, expected="9223372036854775808"),
-    "int below min": Params(value=-(2**63) - 1, expected="-9223372036854775809"),
-    "str above max": Params(value="9223372036854775808", expected="'9223372036854775808'"),
-    "str below min": Params(value="-9223372036854775809", expected="'-9223372036854775809'"),
+    "word": InvalidParams(value="hello world"),
+    "decimal": InvalidParams(value="1.5"),
+    "whitespace": InvalidParams(value=" 1"),
+    "underscore": InvalidParams(value="1_000"),
+    "empty": InvalidParams(value=""),
+    "minus only": InvalidParams(value="-"),
+    "non-ascii digit": InvalidParams(value="\u0661"),
+    "int above max": InvalidParams(value=2**63),
+    "int below min": InvalidParams(value=-(2**63) - 1),
+    "str above max": InvalidParams(value="9223372036854775808"),
+    "str below min": InvalidParams(value="-9223372036854775809"),
 }
 
 
@@ -66,8 +71,8 @@ def test_scalar__big_int__parse(value, expected) -> None:
 
 
 @pytest.mark.parametrize(**parametrize_helper(INVALID))
-def test_scalar__big_int__parse__invalid(value, expected) -> None:
-    msg = f"'BigInt' cannot represent value {expected}: Value is not a valid 64-bit integer"
+def test_scalar__big_int__parse__invalid(value) -> None:
+    msg = f"'BigInt' cannot represent value {value!r}: Value is not a valid 64-bit integer"
     with pytest.raises(GraphQLScalarConversionError, match=exact(msg)):
         big_int_scalar.parse(value)
 
@@ -85,7 +90,7 @@ def test_scalar__big_int__serialize(value, expected) -> None:
 
 
 @pytest.mark.parametrize(**parametrize_helper(INVALID))
-def test_scalar__big_int__serialize__invalid(value, expected) -> None:
-    msg = f"'BigInt' cannot represent value {expected}: Value is not a valid 64-bit integer"
+def test_scalar__big_int__serialize__invalid(value) -> None:
+    msg = f"'BigInt' cannot represent value {value!r}: Value is not a valid 64-bit integer"
     with pytest.raises(GraphQLScalarConversionError, match=exact(msg)):
         big_int_scalar.serialize(value)
