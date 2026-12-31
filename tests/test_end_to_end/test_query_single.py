@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 import pytest
 from asgiref.sync import sync_to_async
@@ -14,7 +14,11 @@ from undine.exceptions import GraphQLPermissionError
 
 
 class PkParams(NamedTuple):
-    pk: Any
+    pk: int | str
+
+
+class LiteralParams(NamedTuple):
+    literal: str
 
 
 QUERY = """
@@ -82,11 +86,11 @@ def test_query_single__by_pk__64_bit(graphql, undine_settings, pk) -> None:
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     **parametrize_helper({
-        "int": PkParams(pk="9007199254740993"),
-        "str": PkParams(pk='"9007199254740993"'),
+        "unquoted": LiteralParams(literal="9007199254740993"),
+        "quoted": LiteralParams(literal='"9007199254740993"'),
     }),
 )
-def test_query_single__by_pk__64_bit__literal(graphql, undine_settings, pk) -> None:
+def test_query_single__by_pk__64_bit__literal(graphql, undine_settings, literal) -> None:
     class TaskType(QueryType[Task], auto=False):
         pk = Field()
         name = Field()
@@ -100,7 +104,7 @@ def test_query_single__by_pk__64_bit__literal(graphql, undine_settings, pk) -> N
 
     query = f"""
         query {{
-          task(pk: {pk}) {{
+          task(pk: {literal}) {{
             pk
             name
           }}
