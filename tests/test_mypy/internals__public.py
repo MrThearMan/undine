@@ -15,6 +15,9 @@ from undine import DataLoader, Field, GQLInfo, QueryType, RootType
 from undine.lifecycle.hooks import LifecycleHook
 from undine.persisted_documents.models import PersistedDocument
 from undine.query.query_type import QueryType as DefiningModuleQueryType
+from undine.scalars import GraphQLBigInt
+from undine.scalars.big_int import GraphQLBigInt as DefiningModuleGraphQLBigInt
+from undine.scalars.big_int import big_int_scalar
 
 
 async def load(keys: list[int]) -> list[str]:  # noqa: RUF029
@@ -49,3 +52,8 @@ class MyHook(LifecycleHook):
 documents = PersistedDocument.objects.all()
 document_meta = PersistedDocument._meta
 does_not_exist = PersistedDocument.DoesNotExist
+
+
+big_int_type = GraphQLBigInt
+defining_module_big_int_type = DefiningModuleGraphQLBigInt
+big_int_value = big_int_scalar.serialize(1)
