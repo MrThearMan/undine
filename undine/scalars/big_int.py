@@ -46,7 +46,7 @@ def _(value: str) -> str:
     return str(_to_big_int(value))
 
 
-# 'bool' is a subclass of 'int', so it would otherwise be accepted as an integer.
+# 'bool' is a subclass of 'int', but 'True' and 'False' are not integers in GraphQL.
 @big_int_scalar.serialize.register  # type: ignore[arg-type]
 @big_int_scalar.parse.register
 def _(value: bool) -> NoReturn:  # noqa: FBT001
@@ -58,15 +58,15 @@ _MAX_BIG_INT = 2**63 - 1
 
 
 def _to_big_int(value: int | str) -> int:
-    if not _is_big_int(value):
+    number = _parse_integer(value) if isinstance(value, str) else value
+    if number is None or not _MIN_BIG_INT <= number <= _MAX_BIG_INT:
         raise GraphQLScalarInvalidValueError(typename="64-bit integer")
+    return number
+
+
+def _parse_integer(value: str) -> int | None:
+    # 'int()' also accepts whitespace, underscores and non-ASCII digits, which are not valid here.
+    digits = value.removeprefix("-")
+    if not (digits.isascii() and digits.isdigit()):
+        return None
     return int(value)
-
-
-def _is_big_int(value: int | str) -> bool:
-    if isinstance(value, str):
-        # 'int()' also accepts whitespace, underscores and non-ASCII digits, which are not valid here.
-        digits = value.removeprefix("-")
-        if not (digits.isascii() and digits.isdigit()):
-            return False
-    return _MIN_BIG_INT <= int(value) <= _MAX_BIG_INT
