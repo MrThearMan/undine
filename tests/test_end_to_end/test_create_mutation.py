@@ -506,7 +506,7 @@ def test_create_mutation__related_int(graphql, undine_settings):
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "Test Task",
         },
     }
@@ -562,7 +562,7 @@ def test_create_mutation__related_model(graphql, undine_settings):
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "Test Task",
         },
     }
@@ -609,7 +609,7 @@ def test_create_mutation__related_hidden_input(graphql, undine_settings):
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 
@@ -653,7 +653,7 @@ def test_create_mutation__related_different_name(graphql, undine_settings):
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 
@@ -1064,7 +1064,7 @@ async def test_create_mutation__async(graphql_async, undine_settings):
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "Test Task",
             "type": "STORY",
         },
@@ -1120,7 +1120,7 @@ def test_create_mutation__relations__forward_one_to_one(graphql, undine_settings
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "request": {
                 "details": "Test Request",
             },
@@ -1172,7 +1172,7 @@ def test_create_mutation__relations__forward_one_to_one__pk(graphql, undine_sett
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "request": {
                 "details": "Test Request",
             },
@@ -1225,7 +1225,7 @@ def test_create_mutation__relations__many_to_one__pk(graphql, undine_settings):
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "project": {
                 "name": "Test Project",
             },
@@ -1278,7 +1278,7 @@ def test_create_mutation__relations__many_to_many__pk(graphql, undine_settings):
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "assignees": [
                 {
                     "name": "Test Person",
@@ -1341,7 +1341,7 @@ def test_create_mutation__relations__reverse_one_to_one(graphql, undine_settings
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "result": {
                 "details": "Test Result",
             },
@@ -1395,7 +1395,7 @@ def test_create_mutation__relations__reverse_one_to_one__pk(graphql, undine_sett
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "result": {
                 "details": "Test Result",
             },
@@ -1449,7 +1449,7 @@ def test_create_mutation__relations__reverse_one_to_many__pk(graphql, undine_set
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "steps": [
                 {
                     "name": "Test Step",
@@ -1513,7 +1513,7 @@ def test_create_mutation__relations__reverse_many_to_many(graphql, undine_settin
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "reports": [
                 {
                     "name": "Test Report",
@@ -1568,7 +1568,7 @@ def test_create_mutation__relations__reverse_many_to_many__pk(graphql, undine_se
 
     assert response.data == {
         "createTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "reports": [
                 {
                     "name": "Test Report",
@@ -1644,7 +1644,7 @@ def test_create_mutation__hooks__call_order(graphql, undine_settings):
 
     task = Task.objects.get(name="Test Task")
 
-    assert response.data == {"createTask": {"pk": task.pk}}
+    assert response.data == {"createTask": {"pk": str(task.pk)}}
 
     assert permission_called == 0
     assert input_permission_called == 1

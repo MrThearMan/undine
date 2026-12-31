@@ -48,6 +48,15 @@ Represents a base32-encoded string as defined in
 Represents a base64-encoded string as defined in
 [RFC 4648](https://datatracker.ietf.org/doc/html/rfc4648#section-8){:target="_blank"}.
 
+### `BigInt`
+
+Represents a 64-bit signed integer. Maps to the Python `int` type.
+Undine uses it for `BigIntegerField`, `PositiveBigIntegerField` and `BigAutoField`.
+For example, primary keys use it when `DEFAULT_AUTO_FIELD` is `BigAutoField`.
+
+The value is sent as a string, because JavaScript cannot keep the exact value
+of an integer larger than 2^53 - 1 in a JSON number. Input accepts both a string and an integer.
+
 ### `Date`
 
 Represents a date value as specified by ISO 8601.

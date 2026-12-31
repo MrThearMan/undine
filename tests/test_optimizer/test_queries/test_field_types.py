@@ -144,7 +144,7 @@ def test_optimizer__fields__to_one_field(graphql, undine_settings) -> None:
     response = graphql(query)
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"tasks": [{"project": project.pk}]}
+    assert response.data == {"tasks": [{"project": str(project.pk)}]}
 
 
 @pytest.mark.django_db
@@ -171,4 +171,4 @@ def test_optimizer__fields__to_many_field(graphql, undine_settings) -> None:
     response = graphql(query)
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"tasks": [{"assignees": [assignee.pk]}]}
+    assert response.data == {"tasks": [{"assignees": [str(assignee.pk)]}]}

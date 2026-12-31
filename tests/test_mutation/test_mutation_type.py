@@ -4,13 +4,14 @@ from inspect import cleandoc
 from typing import Any
 
 import pytest
-from graphql import DirectiveLocation, GraphQLInt, GraphQLNonNull, GraphQLString
+from graphql import DirectiveLocation, GraphQLNonNull, GraphQLString
 
 from example_project.app.models import Task
 from tests.helpers import exact, mock_gql_info
 from undine import Directive, DirectiveArgument, Input, MutationType, QueryType
 from undine.exceptions import DirectiveLocationError, MissingModelGenericError, MutationTypeKindCannotBeDeterminedError
 from undine.gql.type_registry import GRAPHQL_REGISTRY
+from undine.scalars import GraphQLBigInt
 from undine.typing import GQLInfo, MutationKind
 
 
@@ -219,7 +220,7 @@ def test_mutation_type__kind__delete__output_type() -> None:
     output_type = MyDeleteMutation.__output_type__()
     assert output_type.name == "MyDeleteMutationOutput"
     assert sorted(output_type.fields) == ["pk"]
-    assert output_type.fields["pk"].type == GraphQLNonNull(GraphQLInt)
+    assert output_type.fields["pk"].type == GraphQLNonNull(GraphQLBigInt)
     assert output_type.fields["pk"].description is None
     assert output_type.fields["pk"].deprecation_reason is None
 

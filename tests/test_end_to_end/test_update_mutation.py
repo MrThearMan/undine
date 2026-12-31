@@ -52,7 +52,7 @@ def test_update_mutation(graphql, undine_settings):
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "Test Task",
         },
     }
@@ -106,7 +106,7 @@ def test_update_mutation__partial(graphql, undine_settings):
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "Test Task",
         },
     }
@@ -171,7 +171,7 @@ def test_update_mutation__relations__many_to_one(graphql, undine_settings):
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "Test Task",
             "project": {
                 "name": "Test Project",
@@ -233,10 +233,10 @@ def test_update_mutation__relations__many_to_one__existing(graphql, undine_setti
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "Test Task",
             "project": {
-                "pk": project.pk,
+                "pk": str(project.pk),
                 "name": "Test Project",
             },
         },
@@ -533,7 +533,7 @@ def test_update_mutation__relations__many_to_many(graphql, undine_settings):
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "Test Task",
             "assignees": [
                 {
@@ -595,11 +595,11 @@ def test_update_mutation__relations__many_to_many__existing(graphql, undine_sett
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "Test Task",
             "assignees": [
                 {
-                    "pk": person.pk,
+                    "pk": str(person.pk),
                     "name": "Test Person",
                 },
             ],
@@ -808,7 +808,7 @@ def test_update_mutation__related_int(graphql, undine_settings):
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 
@@ -861,7 +861,7 @@ def test_update_mutation__related_model(graphql, undine_settings):
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 
@@ -907,7 +907,7 @@ def test_update_mutation__related_empty_list__not_nullable(graphql, undine_setti
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 
@@ -949,7 +949,7 @@ def test_update_mutation__hidden_input(graphql, undine_settings):
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "type": "BUG_FIX",
         },
     }
@@ -997,7 +997,7 @@ def test_update_mutation__input_only_input(graphql, undine_settings):
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 
@@ -1050,7 +1050,7 @@ def test_update_mutation__update_causes_query_type_to_not_return_instance(graphq
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "temp",
         },
     }
@@ -1273,7 +1273,7 @@ def test_update_mutation__hooks__call_order(graphql, undine_settings):
 
     assert response.data == {
         "updateTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
             "name": "Test Task",
         },
     }

@@ -47,8 +47,8 @@ def test_bulk_delete_mutation(graphql, undine_settings):
 
     assert response.data == {
         "deleteTasks": [
-            {"pk": task_1.pk},
-            {"pk": task_2.pk},
+            {"pk": str(task_1.pk)},
+            {"pk": str(task_2.pk)},
         ],
     }
 
@@ -187,7 +187,7 @@ def test_bulk_delete_mutation__hooks__call_order(graphql, undine_settings):
 
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"deleteTasks": [{"pk": task.pk}]}
+    assert response.data == {"deleteTasks": [{"pk": str(task.pk)}]}
 
     assert permission_called == 0
     assert validate_called == 1
@@ -373,8 +373,8 @@ async def test_bulk_delete_mutation__async(graphql_async, undine_settings):
 
     assert response.data == {
         "deleteTasks": [
-            {"pk": task_1.pk},
-            {"pk": task_2.pk},
+            {"pk": str(task_1.pk)},
+            {"pk": str(task_2.pk)},
         ],
     }
 

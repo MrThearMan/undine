@@ -133,14 +133,14 @@ def test_optimizer__manual_optimization__field(graphql, undine_settings) -> None
     assert response.data == {
         "tasks": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "status": {
                     "name": "task 1",
                     "type": "STORY",
                 },
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "status": {
                     "name": "task 2",
                     "type": "TASK",

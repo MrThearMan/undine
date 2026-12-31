@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from graphql import GraphQLInt, GraphQLNonNull, GraphQLString
+from graphql import GraphQLNonNull, GraphQLString
 
 from example_project.app.models import Project, Task
 from undine import Field, InterfaceField, InterfaceType, QueryType, UnionType
 from undine.converters import convert_to_field_complexity
 from undine.db.meta import get_model_field
 from undine.federation import FederationField, FederationType, KeyDirective
+from undine.scalars import GraphQLBigInt
 
 
 def test_convert_to_field_complexity__field() -> None:
@@ -69,7 +70,7 @@ def test_convert_to_field_complexity__interface_field() -> None:
 
 def test_convert_to_field_complexity__interface_field__related() -> None:
     class InProject(InterfaceType):
-        project = InterfaceField(GraphQLInt)
+        project = InterfaceField(GraphQLBigInt)
 
     @InProject
     class TaskType(QueryType[Task]):

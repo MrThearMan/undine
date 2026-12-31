@@ -130,7 +130,7 @@ def test_end_to_end__caching__entrypoint_cacheable(graphql, undine_settings) -> 
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -176,7 +176,7 @@ def test_end_to_end__caching__entrypoint_cacheable__anonymous(graphql, undine_se
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -219,7 +219,7 @@ def test_end_to_end__caching__entrypoint_cacheable__per_user(graphql, undine_set
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -271,7 +271,7 @@ def test_end_to_end__caching__entrypoint_cacheable__per_user__anonymous(graphql,
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -310,7 +310,7 @@ def test_end_to_end__caching__entrypoint_cacheable__cache_write_and_read(graphql
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -362,7 +362,7 @@ def test_end_to_end__caching__entrypoint_cacheable__extra_context(graphql, undin
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -404,7 +404,7 @@ def test_end_to_end__caching__entrypoint_cacheable__should_read_from_cache(graph
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -454,7 +454,7 @@ def test_end_to_end__caching__entrypoint_cacheable__should_write_to_cache(graphq
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -498,7 +498,7 @@ def test_end_to_end__caching__entrypoint_cacheable__dont_cache_errors(graphql, u
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -539,7 +539,7 @@ def test_end_to_end__caching__default_cache_time(graphql, undine_settings) -> No
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -579,7 +579,7 @@ def test_end_to_end__caching__default_cache_time__entrypoint_overrides(graphql, 
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -611,7 +611,7 @@ def test_end_to_end__caching__default_cache_time__opt_out_with_zero(graphql, und
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -666,7 +666,7 @@ def test_end_to_end__caching__entrypoint_not_cacheable__field_ignored(graphql, u
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -703,7 +703,7 @@ def test_end_to_end__caching__entrypoint_not_cacheable__type_ignored(graphql, un
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -884,7 +884,7 @@ def test_end_to_end__caching__field_cacheable(graphql, undine_settings) -> None:
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -921,7 +921,7 @@ def test_end_to_end__caching__field_not_cacheable(graphql, undine_settings) -> N
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -963,7 +963,7 @@ def test_end_to_end__caching__field_type_not_cacheable(graphql, undine_settings)
     task = TaskFactory.create(name="Test task", project=project)
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
             project {
@@ -1009,7 +1009,7 @@ def test_end_to_end__caching__interface_field_cacheable(graphql, undine_settings
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }

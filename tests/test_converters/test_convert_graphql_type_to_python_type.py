@@ -36,6 +36,7 @@ from undine.scalars import (
     GraphQLBase16,
     GraphQLBase32,
     GraphQLBase64,
+    GraphQLBigInt,
     GraphQLDate,
     GraphQLDateTime,
     GraphQLDecimal,
@@ -97,6 +98,10 @@ class Params(NamedTuple):
         "GraphQLBase64": Params(
             value=GraphQLBase64,
             expected=str | None,
+        ),
+        "GraphQLBigInt": Params(
+            value=GraphQLBigInt,
+            expected=int | None,
         ),
         "GraphQLDate": Params(
             value=GraphQLDate,

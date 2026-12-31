@@ -735,7 +735,7 @@ def test_custom_mutation__input_only_input(graphql, undine_settings):
 
     assert response.data == {
         "taskMutation": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 
@@ -797,7 +797,7 @@ async def test_custom_mutation__input_only_input__async(graphql_async, undine_se
 
     assert response.data == {
         "taskMutation": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 

@@ -403,32 +403,32 @@ def test_end_to_end__ordering__union_type__with_query_type_ordering(graphql, und
         "comments": [
             {
                 "__typename": "ProjectType",
-                "pk": project_3.pk,
+                "pk": str(project_3.pk),
                 "name": "bar",
             },
             {
                 "__typename": "TaskType",
-                "pk": task_3.pk,
+                "pk": str(task_3.pk),
                 "name": "bar",
             },
             {
                 "__typename": "ProjectType",
-                "pk": project_2.pk,
+                "pk": str(project_2.pk),
                 "name": "foo",
             },
             {
                 "__typename": "ProjectType",
-                "pk": project_1.pk,
+                "pk": str(project_1.pk),
                 "name": "foo",
             },
             {
                 "__typename": "TaskType",
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "foo",
             },
             {
                 "__typename": "TaskType",
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "foo",
             },
         ]
@@ -594,42 +594,42 @@ def test_end_to_end__ordering__union_type__connection__with_query_type_ordering(
             "node": {
                 "__typename": "ProjectType",
                 "name": "bar",
-                "pk": project_3.pk,
+                "pk": str(project_3.pk),
             },
         },
         {
             "node": {
                 "__typename": "TaskType",
                 "name": "bar",
-                "pk": task_3.pk,
+                "pk": str(task_3.pk),
             },
         },
         {
             "node": {
                 "__typename": "ProjectType",
                 "name": "foo",
-                "pk": project_2.pk,
+                "pk": str(project_2.pk),
             },
         },
         {
             "node": {
                 "__typename": "ProjectType",
                 "name": "foo",
-                "pk": project_1.pk,
+                "pk": str(project_1.pk),
             },
         },
         {
             "node": {
                 "__typename": "TaskType",
                 "name": "foo",
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
             },
         },
         {
             "node": {
                 "__typename": "TaskType",
                 "name": "foo",
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
             },
         },
     ]
@@ -763,12 +763,12 @@ def test_end_to_end__ordering__interface_type__with_query_type_ordering(graphql,
 
     assert response.data == {
         "named": [
-            {"__typename": "ProjectType", "pk": project_3.pk, "name": "bar"},
-            {"__typename": "TaskType", "pk": task_3.pk, "name": "bar"},
-            {"__typename": "ProjectType", "pk": project_2.pk, "name": "foo"},
-            {"__typename": "ProjectType", "pk": project_1.pk, "name": "foo"},
-            {"__typename": "TaskType", "pk": task_2.pk, "name": "foo"},
-            {"__typename": "TaskType", "pk": task_1.pk, "name": "foo"},
+            {"__typename": "ProjectType", "pk": str(project_3.pk), "name": "bar"},
+            {"__typename": "TaskType", "pk": str(task_3.pk), "name": "bar"},
+            {"__typename": "ProjectType", "pk": str(project_2.pk), "name": "foo"},
+            {"__typename": "ProjectType", "pk": str(project_1.pk), "name": "foo"},
+            {"__typename": "TaskType", "pk": str(task_2.pk), "name": "foo"},
+            {"__typename": "TaskType", "pk": str(task_1.pk), "name": "foo"},
         ],
     }
 
@@ -841,12 +841,12 @@ def test_end_to_end__ordering__interface_type__connection__with_query_type_order
     assert response.has_errors is False, response.errors
 
     assert response.edges == [
-        {"node": {"__typename": "ProjectType", "name": "bar", "pk": project_3.pk}},
-        {"node": {"__typename": "TaskType", "name": "bar", "pk": task_3.pk}},
-        {"node": {"__typename": "ProjectType", "name": "foo", "pk": project_2.pk}},
-        {"node": {"__typename": "ProjectType", "name": "foo", "pk": project_1.pk}},
-        {"node": {"__typename": "TaskType", "name": "foo", "pk": task_2.pk}},
-        {"node": {"__typename": "TaskType", "name": "foo", "pk": task_1.pk}},
+        {"node": {"__typename": "ProjectType", "name": "bar", "pk": str(project_3.pk)}},
+        {"node": {"__typename": "TaskType", "name": "bar", "pk": str(task_3.pk)}},
+        {"node": {"__typename": "ProjectType", "name": "foo", "pk": str(project_2.pk)}},
+        {"node": {"__typename": "ProjectType", "name": "foo", "pk": str(project_1.pk)}},
+        {"node": {"__typename": "TaskType", "name": "foo", "pk": str(task_2.pk)}},
+        {"node": {"__typename": "TaskType", "name": "foo", "pk": str(task_1.pk)}},
     ]
 
 

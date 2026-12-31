@@ -38,7 +38,7 @@ def test_query_related_fields__single_related_pk(graphql, undine_settings) -> No
     response = graphql(query)
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"tasks": [{"name": "Task 1", "project": project.pk}]}
+    assert response.data == {"tasks": [{"name": "Task 1", "project": str(project.pk)}]}
 
 
 @pytest.mark.django_db(transaction=True)
@@ -71,7 +71,7 @@ async def test_query_related_fields__single_related_pk__async(graphql_async, und
     response = await graphql_async(query)
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"tasks": [{"name": "Task 1", "project": project.pk}]}
+    assert response.data == {"tasks": [{"name": "Task 1", "project": str(project.pk)}]}
 
 
 @pytest.mark.django_db
@@ -230,7 +230,7 @@ def test_query_related_fields__single_related_pk__field_permissions(graphql, und
     response = graphql(query)
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"tasks": [{"name": "Task 1", "project": project.pk}]}
+    assert response.data == {"tasks": [{"name": "Task 1", "project": str(project.pk)}]}
     # The permissions hook sees the related instance, while the field resolves to its primary key.
     assert checked == [project]
 
@@ -275,7 +275,7 @@ async def test_query_related_fields__single_related_pk__field_permissions__sync_
     response = await graphql_async(query)
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"tasks": [{"name": "Task 1", "project": project.pk}]}
+    assert response.data == {"tasks": [{"name": "Task 1", "project": str(project.pk)}]}
     assert checked == [project]
 
 
@@ -347,7 +347,7 @@ def test_query_related_fields__many_related_pks(graphql, undine_settings) -> Non
     response = graphql(query)
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"tasks": [{"name": "Task 1", "assignees": [assignee_1.pk, assignee_2.pk]}]}
+    assert response.data == {"tasks": [{"name": "Task 1", "assignees": [str(assignee_1.pk), str(assignee_2.pk)]}]}
 
 
 @pytest.mark.django_db(transaction=True)
@@ -379,7 +379,7 @@ async def test_query_related_fields__many_related_pks__async(graphql_async, undi
     response = await graphql_async(query)
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"tasks": [{"name": "Task 1", "assignees": [assignee.pk]}]}
+    assert response.data == {"tasks": [{"name": "Task 1", "assignees": [str(assignee.pk)]}]}
 
 
 @pytest.mark.django_db
@@ -452,7 +452,7 @@ def test_query_related_fields__many_related_pks__field_permissions(graphql, undi
     response = graphql(query)
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"tasks": [{"name": "Task 1", "assignees": [assignee_1.pk, assignee_2.pk]}]}
+    assert response.data == {"tasks": [{"name": "Task 1", "assignees": [str(assignee_1.pk), str(assignee_2.pk)]}]}
     assert checked == [assignee_1, assignee_2]
 
 
@@ -494,7 +494,7 @@ async def test_query_related_fields__many_related_pks__field_permissions__sync_f
     response = await graphql_async(query)
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"tasks": [{"name": "Task 1", "assignees": [assignee.pk]}]}
+    assert response.data == {"tasks": [{"name": "Task 1", "assignees": [str(assignee.pk)]}]}
     assert checked == [assignee]
 
 

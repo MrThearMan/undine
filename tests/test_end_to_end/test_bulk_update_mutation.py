@@ -80,11 +80,11 @@ def test_bulk_update_mutation(graphql, undine_settings):
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "Test Task",
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "Real Task",
             },
         ],
@@ -162,14 +162,14 @@ def test_bulk_update_mutation__relations__to_one(graphql, undine_settings):
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "Test Task",
                 "project": {
                     "name": "Test Project",
                 },
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "Real Task",
                 "project": {
                     "name": "Real Project",
@@ -256,7 +256,7 @@ def test_bulk_update_mutation__relations__to_many(graphql, undine_settings):
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "Test Task",
                 "assignees": [
                     {
@@ -265,7 +265,7 @@ def test_bulk_update_mutation__relations__to_many(graphql, undine_settings):
                 ],
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "Real Task",
                 "assignees": [
                     {
@@ -808,12 +808,12 @@ def test_bulk_update_mutation__relations__forward_one_to_one(graphql, undine_set
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "Test Task",
                 "request": {"details": "Test Request"},
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "Real Task",
                 "request": {"details": "Real Request"},
             },
@@ -881,11 +881,11 @@ def test_bulk_update_mutation__relations__forward_one_to_one__pk(graphql, undine
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "request": {"details": "Test Request"},
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "request": {"details": "Real Request"},
             },
         ],
@@ -969,14 +969,14 @@ def test_bulk_update_mutation__relations__many_to_one(graphql, undine_settings):
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "project": {
                     "name": "Test Project",
                     "team": {"name": "Test Team"},
                 },
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "project": {
                     "name": "Real Project",
                     "team": {"name": "Test Team"},
@@ -1042,11 +1042,11 @@ def test_bulk_update_mutation__relations__many_to_one__pk(graphql, undine_settin
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "project": {"name": "Test Project"},
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "project": {"name": "Test Project"},
             },
         ],
@@ -1106,11 +1106,11 @@ def test_bulk_update_mutation__relations__many_to_many__pk(graphql, undine_setti
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "assignees": [{"name": "Test Person"}],
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "assignees": [{"name": "Test Person"}],
             },
         ],
@@ -1183,11 +1183,11 @@ def test_bulk_update_mutation__relations__reverse_one_to_one(graphql, undine_set
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "result": {"details": "Test Result"},
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "result": {"details": "Real Result"},
             },
         ],
@@ -1250,11 +1250,11 @@ def test_bulk_update_mutation__relations__reverse_one_to_one__pk(graphql, undine
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "result": {"details": "Test Result"},
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "result": {"details": "Real Result"},
             },
         ],
@@ -1320,11 +1320,11 @@ def test_bulk_update_mutation__relations__reverse_one_to_many(graphql, undine_se
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "steps": [{"name": "Test Step"}],
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "steps": [{"name": "Real Step"}],
             },
         ],
@@ -1389,11 +1389,11 @@ def test_bulk_update_mutation__relations__reverse_one_to_many__pk(graphql, undin
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "steps": [{"name": "Test Step"}],
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "steps": [{"name": "Real Step"}],
             },
         ],
@@ -1460,11 +1460,11 @@ def test_bulk_update_mutation__relations__reverse_many_to_many(graphql, undine_s
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "reports": [{"name": "Test Report"}],
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "reports": [{"name": "Real Report"}],
             },
         ],
@@ -1526,11 +1526,11 @@ def test_bulk_update_mutation__relations__reverse_many_to_many__pk(graphql, undi
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "reports": [{"name": "Test Report"}],
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "reports": [{"name": "Real Report"}],
             },
         ],
@@ -1606,7 +1606,7 @@ def test_bulk_update_mutation__generic_relation(graphql, undine_settings):
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "comments": [
                     {
                         "contents": "Test Comment",
@@ -1615,7 +1615,7 @@ def test_bulk_update_mutation__generic_relation(graphql, undine_settings):
                 ],
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "comments": [
                     {
                         "contents": "Real Comment",
@@ -1696,7 +1696,7 @@ def test_bulk_update_mutation__hooks__call_order(graphql, undine_settings):
 
     assert response.has_errors is False, response.errors
 
-    assert response.data == {"bulkUpdateTask": [{"pk": task.pk, "name": "Test Task"}]}
+    assert response.data == {"bulkUpdateTask": [{"pk": str(task.pk), "name": "Test Task"}]}
 
     assert permission_called == 0
     assert input_permission_called == 1
@@ -1836,12 +1836,12 @@ async def test_bulk_update_mutation__async(graphql_async, undine_settings):
     assert response.data == {
         "bulkUpdateTask": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "Test Task",
                 "type": "BUG_FIX",
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "Real Task",
                 "type": "STORY",
             },

@@ -13,6 +13,7 @@ from undine import Directive, DirectiveArgument, Filter, FilterSet
 from undine.exceptions import DirectiveLocationError
 from undine.filtering import FilterSetMeta
 from undine.resolvers.filter import FilterFunctionResolver, FilterModelFieldResolver
+from undine.scalars import GraphQLBigInt
 from undine.typing import DjangoExpression, DjangoRequestProtocol, GQLInfo, ManyMatch
 
 
@@ -131,10 +132,10 @@ def test_filter__subquery() -> None:
     assert expr == Q(project_id__exact=1)
 
     field_type = MyFilter.project_id.get_field_type()
-    assert field_type == GraphQLInt
+    assert field_type == GraphQLBigInt
 
     input_field = MyFilter.project_id.as_graphql_input_field()
-    assert input_field.type == GraphQLInt
+    assert input_field.type == GraphQLBigInt
 
 
 def test_filter__function__repr() -> None:

@@ -14,6 +14,7 @@ from typing import Any, get_origin, is_typeddict
 
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRel, GenericRelation
 from django.db.models import (
+    BigIntegerField,
     BinaryField,
     BooleanField,
     CharField,
@@ -121,6 +122,7 @@ from undine.resolvers.query.simple import NamedTupleFieldResolver, TypedDictFiel
 from undine.scalars import (
     GraphQLAny,
     GraphQLBase64,
+    GraphQLBigInt,
     GraphQLDate,
     GraphQLDateTime,
     GraphQLDecimal,
@@ -585,6 +587,11 @@ def _(_: BooleanField, **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
 @convert_to_graphql_type.register
 def _(_: IntegerField, **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
     return GraphQLInt
+
+
+@convert_to_graphql_type.register
+def _(_: BigIntegerField, **kwargs: Any) -> GraphQLInputType | GraphQLOutputType:
+    return GraphQLBigInt
 
 
 @convert_to_graphql_type.register

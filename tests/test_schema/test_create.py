@@ -144,4 +144,4 @@ def test_schema_validation__id_not_global_id(undine_settings) -> None:
 
     exception = exc_info.value.exceptions[0]
     assert isinstance(exception, GraphQLError)
-    assert exception.message == "Interface field Node.id expects type ID! but TaskType.id is type Int!."
+    assert exception.message == "Interface field Node.id expects type ID! but TaskType.id is type BigInt!."

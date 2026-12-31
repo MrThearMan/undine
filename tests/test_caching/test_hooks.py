@@ -78,7 +78,7 @@ async def test_request_cache_hook__async_write_and_read_from_cache(graphql_async
 
     task = await sync_to_async(TaskFactory.create)(name="Cached Task")
 
-    query = "query($pk: Int!) { task(pk: $pk) { name } }"
+    query = "query($pk: BigInt!) { task(pk: $pk) { name } }"
     variables = {"pk": task.pk}
 
     # First request: cache miss → writes to cache

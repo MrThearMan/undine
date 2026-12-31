@@ -51,7 +51,7 @@ async def test_signal_subscription__save(graphql, undine_settings) -> None:
 
         assert result["type"] == "next"
         assert result["payload"] == FormattedExecutionResult(
-            data={"savedTasks": {"pk": task.pk, "name": "Task"}},
+            data={"savedTasks": {"pk": str(task.pk), "name": "Task"}},
         )
 
         task.name = "Updated task"
@@ -60,7 +60,7 @@ async def test_signal_subscription__save(graphql, undine_settings) -> None:
         result = await websocket.receive(timeout=TEST_WAIT_TIME)
         assert result["type"] == "next"
         assert result["payload"] == FormattedExecutionResult(
-            data={"savedTasks": {"pk": task.pk, "name": "Updated task"}},
+            data={"savedTasks": {"pk": str(task.pk), "name": "Updated task"}},
         )
 
 
@@ -155,7 +155,7 @@ async def test_signal_subscription__create(graphql, undine_settings) -> None:
 
         assert result["type"] == "next"
         assert result["payload"] == FormattedExecutionResult(
-            data={"createdTasks": {"pk": task.pk, "name": "Task"}},
+            data={"createdTasks": {"pk": str(task.pk), "name": "Task"}},
         )
 
         task.name = "Updated task"
@@ -202,7 +202,7 @@ async def test_signal_subscription__update(graphql, undine_settings) -> None:
 
         assert result["type"] == "next"
         assert result["payload"] == FormattedExecutionResult(
-            data={"updatedTasks": {"pk": task.pk, "name": "Updated task"}},
+            data={"updatedTasks": {"pk": str(task.pk), "name": "Updated task"}},
         )
 
 
@@ -238,7 +238,7 @@ async def test_signal_subscription__delete(graphql, undine_settings) -> None:
 
         assert result["type"] == "next"
         assert result["payload"] == FormattedExecutionResult(
-            data={"deletedTasks": {"pk": pk, "name": "Task"}},
+            data={"deletedTasks": {"pk": str(pk), "name": "Task"}},
         )
 
 
@@ -344,7 +344,7 @@ async def test_signal_subscription__save__instance_not_found(graphql, undine_set
 
         assert result["type"] == "next"
         assert result["payload"] == FormattedExecutionResult(
-            data={"savedTasks": {"pk": task.pk, "name": "Task"}},
+            data={"savedTasks": {"pk": str(task.pk), "name": "Task"}},
         )
 
 

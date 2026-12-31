@@ -38,11 +38,11 @@ def test_optimizer__aliases__entrypoint(graphql, undine_settings) -> None:
     assert response.data == {
         "myTasks": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "foo",
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "bar",
             },
         ],
@@ -80,11 +80,11 @@ def test_optimizer__aliases__model_field(graphql, undine_settings) -> None:
     assert response.data == {
         "tasks": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "title": "foo",
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "title": "bar",
             },
         ],
@@ -123,12 +123,12 @@ def test_optimizer__aliases__model_field__multiple(graphql, undine_settings) -> 
     assert response.data == {
         "tasks": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "foo": "foo",
                 "bar": "foo",
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "foo": "bar",
                 "bar": "bar",
             },
@@ -179,18 +179,18 @@ def test_optimizer__aliases__related_field__to_one(graphql, undine_settings) -> 
     assert response.data == {
         "tasks": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "foo",
                 "in": {
-                    "pk": project_1.pk,
+                    "pk": str(project_1.pk),
                     "name": "foo",
                 },
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "bar",
                 "in": {
-                    "pk": project_2.pk,
+                    "pk": str(project_2.pk),
                     "name": "bar",
                 },
             },
@@ -243,20 +243,20 @@ def test_optimizer__aliases__related_field__to_one__multiple(graphql, undine_set
     assert response.data == {
         "tasks": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "foo",
                 "foo": {
-                    "pk": project_1.pk,
+                    "pk": str(project_1.pk),
                 },
                 "bar": {
                     "name": "foo",
                 },
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "bar",
                 "foo": {
-                    "pk": project_2.pk,
+                    "pk": str(project_2.pk),
                 },
                 "bar": {
                     "name": "bar",
@@ -312,19 +312,19 @@ def test_optimizer__aliases__related_field__to_many(graphql, undine_settings) ->
     assert response.data == {
         "tasks": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "foo",
                 "by": [
-                    {"pk": person_1.pk, "name": "foo"},
-                    {"pk": person_2.pk, "name": "bar"},
+                    {"pk": str(person_1.pk), "name": "foo"},
+                    {"pk": str(person_2.pk), "name": "bar"},
                 ],
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "bar",
                 "by": [
-                    {"pk": person_3.pk, "name": "baz"},
-                    {"pk": person_4.pk, "name": "bax"},
+                    {"pk": str(person_3.pk), "name": "baz"},
+                    {"pk": str(person_4.pk), "name": "bax"},
                 ],
             },
         ],
@@ -378,11 +378,11 @@ def test_optimizer__aliases__related_field__to_many__multiple(graphql, undine_se
     assert response.data == {
         "tasks": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "name": "foo",
                 "foo": [
-                    {"pk": person_1.pk},
-                    {"pk": person_2.pk},
+                    {"pk": str(person_1.pk)},
+                    {"pk": str(person_2.pk)},
                 ],
                 "bar": [
                     {"name": "foo"},
@@ -390,11 +390,11 @@ def test_optimizer__aliases__related_field__to_many__multiple(graphql, undine_se
                 ],
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "name": "bar",
                 "foo": [
-                    {"pk": person_3.pk},
-                    {"pk": person_4.pk},
+                    {"pk": str(person_3.pk)},
+                    {"pk": str(person_4.pk)},
                 ],
                 "bar": [
                     {"name": "baz"},
@@ -518,11 +518,11 @@ def test_optimizer__aliases__related_field__generic_foreign_key__multiple(graphq
     assert response.data == {
         "comments": [
             {
-                "foo": {"pk": 1},
+                "foo": {"pk": "1"},
                 "bar": {"name": "Task"},
             },
             {
-                "foo": {"pk": 1},
+                "foo": {"pk": "1"},
                 "bar": {"name": "Project"},
             },
         ]
@@ -566,11 +566,11 @@ def test_optimizer__aliases__calculated(graphql, undine_settings) -> None:
     assert response.data == {
         "tasks": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "calculation": 1,
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "calculation": 1,
             },
         ],
@@ -615,12 +615,12 @@ def test_optimizer__aliases__calculated__multiple(graphql, undine_settings) -> N
     assert response.data == {
         "tasks": [
             {
-                "pk": task_1.pk,
+                "pk": str(task_1.pk),
                 "foo": 1,
                 "bar": 2,
             },
             {
-                "pk": task_2.pk,
+                "pk": str(task_2.pk),
                 "foo": 1,
                 "bar": 2,
             },

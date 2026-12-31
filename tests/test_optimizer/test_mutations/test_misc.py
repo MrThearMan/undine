@@ -56,7 +56,7 @@ def test_optimizer__mutation__query_type_output(graphql, undine_settings) -> Non
 
     task = TaskFactory.create(name="test-task")
 
-    query = "mutation ($pk: Int!) { task(pk: $pk) { name } }"
+    query = "mutation ($pk: BigInt!) { task(pk: $pk) { name } }"
     response = graphql(query, variables={"pk": task.pk})
 
     assert response.has_errors is False, response.errors

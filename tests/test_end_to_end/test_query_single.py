@@ -10,7 +10,7 @@ from undine.core.text import dotpath
 from undine.exceptions import GraphQLPermissionError
 
 QUERY = """
-    query Task($pk: Int!) {
+    query Task($pk: BigInt!) {
       task(pk: $pk) {
         name
       }
@@ -35,6 +35,35 @@ def test_query_single__by_pk(graphql, undine_settings) -> None:
     assert response.has_errors is False, response.errors
 
     assert response.data == {"task": {"name": "Task 1"}}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("pk_input", [2**53 + 1, str(2**53 + 1)])
+def test_query_single__by_pk__64_bit(graphql, undine_settings, pk_input) -> None:
+    class TaskType(QueryType[Task], auto=False):
+        pk = Field()
+        name = Field()
+
+    class Query(RootType):
+        task = Entrypoint(TaskType)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    TaskFactory.create(pk=2**53 + 1, name="Task 1")
+
+    query = """
+        query Task($pk: BigInt!) {
+          task(pk: $pk) {
+            pk
+            name
+          }
+        }
+    """
+
+    response = graphql(query, variables={"pk": pk_input})
+    assert response.has_errors is False, response.errors
+
+    assert response.data == {"task": {"pk": "9007199254740993", "name": "Task 1"}}
 
 
 @pytest.mark.django_db(transaction=True)

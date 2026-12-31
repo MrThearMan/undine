@@ -161,7 +161,7 @@ def test_entities__resolves_single_representation(graphql, undine_settings) -> N
     response = graphql(query, variables=variables)
 
     assert response.has_errors is False, response.errors
-    assert response.data["_entities"] == [{"pk": task.pk, "name": task.name}]
+    assert response.data["_entities"] == [{"pk": str(task.pk), "name": task.name}]
 
 
 @pytest.mark.django_db
@@ -205,8 +205,8 @@ def test_entities__resolves_mixed_typenames(graphql, undine_settings) -> None:
 
     assert response.has_errors is False, response.errors
     assert response.data["_entities"] == [
-        {"__typename": "TaskType", "pk": task.pk, "name": task.name},
-        {"__typename": "ProjectType", "pk": project.pk, "name": project.name},
+        {"__typename": "TaskType", "pk": str(task.pk), "name": task.name},
+        {"__typename": "ProjectType", "pk": str(project.pk), "name": project.name},
     ]
 
 
@@ -425,7 +425,7 @@ def test_entities__custom_resolve_reference_takes_precedence(graphql, undine_set
     response = graphql(query, variables=variables)
 
     assert response.has_errors is False, response.errors
-    assert response.data["_entities"] == [{"pk": stub.pk, "name": stub.name}]
+    assert response.data["_entities"] == [{"pk": str(stub.pk), "name": stub.name}]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -459,7 +459,7 @@ async def test_entities__custom_resolve_reference_takes_precedence__async(graphq
     response = await graphql_async(query, variables=variables)
 
     assert response.has_errors is False, response.errors
-    assert response.data["_entities"] == [{"pk": stub.pk, "name": stub.name}]
+    assert response.data["_entities"] == [{"pk": str(stub.pk), "name": stub.name}]
 
 
 @pytest.mark.django_db
@@ -593,7 +593,7 @@ def test_entities__permissions_allows_returns_entity(graphql, undine_settings) -
     response = graphql(query, variables=variables)
 
     assert response.has_errors is False, response.errors
-    assert response.data["_entities"] == [{"pk": task.pk}]
+    assert response.data["_entities"] == [{"pk": str(task.pk)}]
     assert calls == [task.pk]
 
 
@@ -656,7 +656,7 @@ def test_entities__permissions_matches_top_level_query_behavior(graphql, undine_
 
     task = TaskFactory.create()
 
-    top_level_query = "query ($pk: Int!) { task(pk: $pk) { pk } }"
+    top_level_query = "query ($pk: BigInt!) { task(pk: $pk) { pk } }"
     top_level_variables = {"pk": task.pk}
 
     entities_query = """
@@ -794,7 +794,7 @@ async def test_entities__async_permissions_dispatch(graphql_async, undine_settin
     response = await graphql_async(query, variables=variables)
 
     assert response.has_errors is False, response.errors
-    assert response.data["_entities"] == [{"pk": task.pk}]
+    assert response.data["_entities"] == [{"pk": str(task.pk)}]
     assert calls == [task.pk]
 
 
@@ -1502,7 +1502,7 @@ def test_entities__resolves_query_type_and_federation_type_in_one_call(graphql, 
 
     assert response.has_errors is False, response.errors
     assert response.data["_entities"] == [
-        {"__typename": "TaskType", "pk": task.pk, "name": task.name},
+        {"__typename": "TaskType", "pk": str(task.pk), "name": task.name},
         {"__typename": "Book", "isbn": "978", "title": "A Book"},
     ]
 

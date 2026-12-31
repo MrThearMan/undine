@@ -103,5 +103,5 @@ async def test_channels__subscription_broker__signal_subscription(graphql, undin
 
         assert result["type"] == "next"
         assert result["payload"] == FormattedExecutionResult(
-            data={"savedTasks": {"pk": task.pk, "name": "Task"}},
+            data={"savedTasks": {"pk": str(task.pk), "name": "Task"}},
         )

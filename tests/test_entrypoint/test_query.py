@@ -8,7 +8,6 @@ from graphql import (
     GraphQLArgument,
     GraphQLEnumType,
     GraphQLInputObjectType,
-    GraphQLInt,
     GraphQLList,
     GraphQLNonNull,
     GraphQLObjectType,
@@ -22,6 +21,7 @@ from undine.exceptions import MissingEntrypointRefError
 from undine.optimizer.optimizer import optimize_sync
 from undine.resolvers.query.query_type import QueryTypeManyResolver, QueryTypeSingleResolver
 from undine.resolvers.query.simple import EntrypointFunctionResolver
+from undine.scalars import GraphQLBigInt
 
 
 def test_entrypoint__missing_reference() -> None:
@@ -69,7 +69,7 @@ def test_entrypoint__query_type__str() -> None:
     assert str(Query.task) == cleandoc(
         """
         task(
-          pk: Int!
+          pk: BigInt!
         ): TaskType! @complexity(value: 1)
         """
     )
@@ -112,7 +112,7 @@ def test_entrypoint__query_type__get_field_arguments() -> None:
 
     arguments = Query.task.get_field_arguments()
 
-    assert arguments == {"pk": GraphQLArgument(GraphQLNonNull(GraphQLInt), out_name="pk")}
+    assert arguments == {"pk": GraphQLArgument(GraphQLNonNull(GraphQLBigInt), out_name="pk")}
 
 
 def test_entrypoint__query_type__get_resolver() -> None:
@@ -138,7 +138,7 @@ def test_entrypoint__query_type__as_graphql_field() -> None:
     assert isinstance(graphql_field.type, GraphQLNonNull)
     assert isinstance(graphql_field.type.of_type, GraphQLObjectType)
 
-    assert graphql_field.args == {"pk": GraphQLArgument(GraphQLNonNull(GraphQLInt), out_name="pk")}
+    assert graphql_field.args == {"pk": GraphQLArgument(GraphQLNonNull(GraphQLBigInt), out_name="pk")}
     assert isinstance(graphql_field.resolve, QueryTypeSingleResolver)
     assert graphql_field.description == "Description."
     assert graphql_field.deprecation_reason is None
@@ -241,7 +241,7 @@ def test_entrypoint__query_type__directive() -> None:
         """
         type Query {
           task(
-            pk: Int!
+            pk: BigInt!
           ): TaskType! @complexity(value: 1) @value(value: "foo")
         }
         """

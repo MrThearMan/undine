@@ -21,6 +21,8 @@ from typing import (
 
 import pytest
 from django.db.models import (
+    AutoField,
+    BigAutoField,
     BigIntegerField,
     BinaryField,
     BooleanField,
@@ -41,6 +43,7 @@ from django.db.models import (
     IPAddressField,
     JSONField,
     Model,
+    PositiveBigIntegerField,
     Q,
     Subquery,
     Sum,
@@ -101,6 +104,7 @@ from undine.resolvers.query.simple import TypedDictFieldResolver
 from undine.scalars import (
     GraphQLAny,
     GraphQLBase64,
+    GraphQLBigInt,
     GraphQLDate,
     GraphQLDateTime,
     GraphQLDecimal,
@@ -593,6 +597,18 @@ def test_convert_to_graphql_type__typed_dict__annotated_output__incorrect_metada
         ),
         "BigIntegerField": Params(
             input_type=BigIntegerField(),
+            output_type=GraphQLBigInt,
+        ),
+        "PositiveBigIntegerField": Params(
+            input_type=PositiveBigIntegerField(),
+            output_type=GraphQLBigInt,
+        ),
+        "BigAutoField": Params(
+            input_type=BigAutoField(primary_key=True),
+            output_type=GraphQLBigInt,
+        ),
+        "AutoField": Params(
+            input_type=AutoField(primary_key=True),
             output_type=GraphQLInt,
         ),
         "FloatField": Params(
@@ -665,23 +681,23 @@ def test_convert_to_graphql_type__typed_dict__annotated_output__incorrect_metada
         ),
         "OneToOneField": Params(
             input_type=Task._meta.get_field("request"),
-            output_type=GraphQLInt,
+            output_type=GraphQLBigInt,
         ),
         "ForeignKey": Params(
             input_type=Task._meta.get_field("project"),
-            output_type=GraphQLInt,
+            output_type=GraphQLBigInt,
         ),
         "ManyToManyField": Params(
             input_type=Task._meta.get_field("assignees"),
-            output_type=GraphQLList(GraphQLNonNull(GraphQLInt)),
+            output_type=GraphQLList(GraphQLNonNull(GraphQLBigInt)),
         ),
         "ReverseOneToOne": Params(
             input_type=Task._meta.get_field("result"),
-            output_type=GraphQLInt,
+            output_type=GraphQLBigInt,
         ),
         "ReverseForeignKey": Params(
             input_type=Task._meta.get_field("steps"),
-            output_type=GraphQLList(GraphQLNonNull(GraphQLInt)),
+            output_type=GraphQLList(GraphQLNonNull(GraphQLBigInt)),
         ),
         "ReverseManyToManyField": Params(
             input_type=Task._meta.get_field("reports"),
@@ -706,7 +722,7 @@ def test_convert_to_graphql_type__model_fields(input_type, output_type) -> None:
 
 
 def test_convert_to_graphql_type__model() -> None:
-    assert convert_to_graphql_type(Task) == GraphQLInt
+    assert convert_to_graphql_type(Task) == GraphQLBigInt
 
 
 class Role(TextChoices):
@@ -938,23 +954,23 @@ def test_convert_to_graphql_type__char_field__name_collision_with_non_enum() -> 
         ),
         "ForwardOneToOneDescriptor": Params(
             input_type=Task.request,
-            output_type=GraphQLInt,
+            output_type=GraphQLBigInt,
         ),
         "ForwardManyToOneDescriptor": Params(
             input_type=Task.project,
-            output_type=GraphQLInt,
+            output_type=GraphQLBigInt,
         ),
         "ReverseManyToOneDescriptor": Params(
             input_type=Task.steps,
-            output_type=GraphQLList(GraphQLNonNull(GraphQLInt)),
+            output_type=GraphQLList(GraphQLNonNull(GraphQLBigInt)),
         ),
         "ReverseOneToOneDescriptor": Params(
             input_type=Task.result,
-            output_type=GraphQLInt,
+            output_type=GraphQLBigInt,
         ),
         "ForwardManyToManyDescriptor": Params(
             input_type=Task.assignees,
-            output_type=GraphQLList(GraphQLNonNull(GraphQLInt)),
+            output_type=GraphQLList(GraphQLNonNull(GraphQLBigInt)),
         ),
         "ReverseManyToManyDescriptor": Params(
             input_type=Task.reports,
@@ -980,7 +996,7 @@ def test_convert_to_graphql_type__expression() -> None:
 
 def test_convert_to_graphql_type__subquery() -> None:
     sq = Subquery(Task.objects.values("id"))
-    assert convert_to_graphql_type(sq) == GraphQLInt
+    assert convert_to_graphql_type(sq) == GraphQLBigInt
 
 
 def test_convert_to_graphql_type__lazy_query_type() -> None:

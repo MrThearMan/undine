@@ -39,6 +39,7 @@ from undine.exceptions import InterfaceTypeRequiresMultipleModelsError
 from undine.query.pagination import OffsetPagination
 from undine.query.query_type import LazyGenericForeignKey, LazyRelation
 from undine.relay import Connection
+from undine.scalars import GraphQLBigInt
 from undine.typing import DjangoExpression
 
 
@@ -243,7 +244,7 @@ def test_to_argument_map__query_type__entrypoint() -> None:
 
     assert sorted(results) == ["pk"]
     assert isinstance(results["pk"], GraphQLArgument)
-    assert results["pk"].type == GraphQLNonNull(GraphQLInt)
+    assert results["pk"].type == GraphQLNonNull(GraphQLBigInt)
 
 
 def test_to_argument_map__query_type__many() -> None:
@@ -372,7 +373,7 @@ def test_to_argument_map__mutation_type__delete_mutation() -> None:
     assert isinstance(result["input"].type, GraphQLNonNull)
     assert isinstance(result["input"].type.of_type, GraphQLInputObjectType)
 
-    assert result["input"].type.of_type.fields["pk"].type == GraphQLNonNull(GraphQLInt)
+    assert result["input"].type.of_type.fields["pk"].type == GraphQLNonNull(GraphQLBigInt)
 
 
 def test_to_argument_map__mutation_type__custom_mutation() -> None:
@@ -431,7 +432,7 @@ def test_to_argument_map__mutation_type__many__delete_mutation() -> None:
     assert isinstance(result["input"].type.of_type.of_type, GraphQLNonNull)
     assert isinstance(result["input"].type.of_type.of_type.of_type, GraphQLInputObjectType)
 
-    assert result["input"].type.of_type.of_type.of_type.fields["pk"].type == GraphQLNonNull(GraphQLInt)
+    assert result["input"].type.of_type.of_type.of_type.fields["pk"].type == GraphQLNonNull(GraphQLBigInt)
 
 
 def test_to_argument_map__mutation_type__many__custom_mutation() -> None:

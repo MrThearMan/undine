@@ -152,6 +152,8 @@ PUBLIC_OBJECTS: frozenset[str] = frozenset({
     "undine.scalars.base32.base32_scalar",
     "undine.scalars.base64.GraphQLBase64",
     "undine.scalars.base64.base64_scalar",
+    "undine.scalars.big_int.GraphQLBigInt",
+    "undine.scalars.big_int.big_int_scalar",
     "undine.scalars.date.GraphQLDate",
     "undine.scalars.date.date_scalar",
     "undine.scalars.datetime.GraphQLDateTime",
