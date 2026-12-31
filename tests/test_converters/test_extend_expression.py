@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import pytest
 from django.db.models import Avg, Count, F, Max, Min, OrderBy, OuterRef, Q, Subquery, Sum
@@ -9,14 +9,25 @@ from django.db.models.functions import Now
 
 from example_project.app.models import Person, Task
 from tests.helpers import parametrize_helper
-from tests.test_converters.helpers import nested_outer_reference_queryset, shared_outer_reference_queryset
+from tests.test_converters.helpers import (
+    nested_lookup_outer_reference_queryset,
+    nested_outer_reference_queryset,
+    shared_outer_reference_queryset,
+)
 from undine.converters import extend_expression
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 class Params(NamedTuple):
     input_value: Any
     field_name: str
     output_value: Any
+
+
+class NestedParams(NamedTuple):
+    build_queryset: Callable[..., Any]
 
 
 @pytest.mark.parametrize(
@@ -140,12 +151,18 @@ def test_converters__extend_expression__subquery__shared_outer_reference() -> No
     assert actual_sql == expected_sql
 
 
-def test_converters__extend_expression__subquery__nested_subquery() -> None:
-    input_queryset = nested_outer_reference_queryset(outer_reference=OuterRef(OuterRef("name")))
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        "exists": NestedParams(build_queryset=nested_outer_reference_queryset),
+        "lookup": NestedParams(build_queryset=nested_lookup_outer_reference_queryset),
+    }),
+)
+def test_converters__extend_expression__subquery__nested_subquery(build_queryset) -> None:
+    input_queryset = build_queryset(outer_reference=OuterRef(OuterRef("name")))
     input_value = Subquery(input_queryset)
     result = extend_expression(input_value, field_name="project")
 
-    expected_queryset = nested_outer_reference_queryset(outer_reference=OuterRef(OuterRef("project__name")))
+    expected_queryset = build_queryset(outer_reference=OuterRef(OuterRef("project__name")))
     expected_value = Subquery(expected_queryset)
 
     actual = Task.objects.annotate(value=result)

@@ -57,8 +57,8 @@ def _(expression: Expression, **kwargs: Any) -> Expression:
 
     # Django keeps a slot for optional expressions, such as an aggregate's filter.
     expressions = [
-        extend_expression(expr, field_name=field_name) if expr is not None else None
-        for expr in expression.get_source_expressions()
+        extend_expression(source_expression, field_name=field_name) if source_expression is not None else None
+        for source_expression in expression.get_source_expressions()
     ]
     expression.set_source_expressions(expressions)  # type: ignore[arg-type]
     return expression
@@ -76,15 +76,16 @@ def _prefix_outer_references(expression: Any, *, field_name: str) -> Any:
     # and an unresolved one points past it.
     # Nodes are copied and never changed in place: a copied query shares them with the original,
     # and Django reuses one annotation object in every place that references it.
-    if expression is None:
-        return None
+    if expression is None or isinstance(expression, OuterRef):
+        return expression
+
+    # A lookup such as "field__in=queryset" keeps the nested query without a Subquery around it.
+    if isinstance(expression, Query):
+        return _prefix_query_outer_references(expression, field_name=field_name)
 
     expression = copy(expression)
     if isinstance(expression, ResolvedOuterRef):
         expression.name = f"{field_name}{LOOKUP_SEP}{expression.name}"
-        return expression
-
-    if isinstance(expression, OuterRef):
         return expression
 
     if isinstance(expression, Subquery):

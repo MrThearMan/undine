@@ -26,3 +26,10 @@ def nested_outer_reference_queryset(*, outer_reference: OuterRef) -> QuerySet[Pe
     nested_value = Exists(nested_queryset)
     queryset = Person.objects.filter(nested_value)
     return queryset.values("pk")
+
+
+def nested_lookup_outer_reference_queryset(*, outer_reference: OuterRef) -> QuerySet[Person]:
+    nested_queryset = Task.objects.filter(name=outer_reference)
+    nested_values_queryset = nested_queryset.values("pk")
+    queryset = Person.objects.filter(tasks__in=nested_values_queryset)
+    return queryset.values("pk")
