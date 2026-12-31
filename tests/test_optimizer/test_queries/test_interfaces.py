@@ -65,11 +65,11 @@ def test_optimizer__interfaces(graphql, undine_settings) -> None:
     assert response.data == {
         "named": [
             {
-                "pk": project_1.pk,
+                "pk": str(project_1.pk),
                 "name": "Project 1",
             },
             {
-                "pk": project_2.pk,
+                "pk": str(project_2.pk),
                 "name": "Project 2",
             },
             {
@@ -247,10 +247,10 @@ def test_optimizer__interfaces__only_fragment_fields(graphql, undine_settings) -
     assert response.data == {
         "named": [
             {
-                "pk": project_1.pk,
+                "pk": str(project_1.pk),
             },
             {
-                "pk": project_2.pk,
+                "pk": str(project_2.pk),
             },
             {
                 "type": "TASK",
@@ -427,12 +427,12 @@ def test_optimizer__interfaces__multiple_interface_fields(graphql, undine_settin
         "named": [
             {
                 "id": project_1.pk,
-                "pk": project_1.pk,
+                "pk": str(project_1.pk),
                 "name": "Project 1",
             },
             {
                 "id": project_2.pk,
-                "pk": project_2.pk,
+                "pk": str(project_2.pk),
                 "name": "Project 2",
             },
             {
@@ -499,12 +499,12 @@ def test_optimizer__interfaces__typename(graphql, undine_settings) -> None:
             {
                 "__typename": "ProjectType",
                 "name": "Project 1",
-                "pk": project_1.pk,
+                "pk": str(project_1.pk),
             },
             {
                 "__typename": "ProjectType",
                 "name": "Project 2",
-                "pk": project_2.pk,
+                "pk": str(project_2.pk),
             },
             {
                 "__typename": "TaskType",
@@ -581,7 +581,7 @@ def test_optimizer__interfaces__filtering(graphql, undine_settings) -> None:
         "named": [
             {
                 "name": "Project 1",
-                "pk": project.pk,
+                "pk": str(project.pk),
             },
             {
                 "name": "Task 1",

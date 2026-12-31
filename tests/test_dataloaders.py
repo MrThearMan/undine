@@ -419,8 +419,8 @@ async def test_dataloader__prime_another_dataloader(graphql_async, undine_settin
     assert result.has_errors is False, result.errors
 
     assert result.data == {
-        "taskByName": {"pk": task_1.pk, "name": task_1.name},
-        "taskByPk": {"pk": task_1.pk, "name": task_1.name},
+        "taskByName": {"pk": str(task_1.pk), "name": task_1.name},
+        "taskByPk": {"pk": str(task_1.pk), "name": task_1.name},
     }
 
     # Only one of the loaders should have run, but not both.

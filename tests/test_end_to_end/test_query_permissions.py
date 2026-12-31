@@ -27,7 +27,7 @@ def test_end_to_end__query__entrypoint__permission_error(graphql, undine_setting
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -75,7 +75,7 @@ def test_end_to_end__query__single__permission_error(graphql, undine_settings) -
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -124,7 +124,7 @@ def test_end_to_end__query__single__permission_error__nested__single(graphql, un
     task = TaskFactory.create(name="Test task", request__details="Test request")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
             request {
@@ -184,7 +184,7 @@ def test_end_to_end__query__single__permission_error__nested__many(graphql, undi
     TaskStepFactory.create(name="Test person 2", task=task)
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
             steps {
@@ -233,7 +233,7 @@ def test_end_to_end__query__single__permission_error__field(graphql, undine_sett
     task = TaskFactory.create(name="Test task")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
           }
@@ -283,7 +283,7 @@ def test_end_to_end__query__single__permission_error__field__nested__single(grap
     task = TaskFactory.create(name="Test task", request__details="Test request")
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
             request {
@@ -344,7 +344,7 @@ def test_end_to_end__query__single__permission_error__field__nested__many(graphq
     TaskStepFactory.create(name="Test request 2", task=task)
 
     query = """
-        query($pk: Int!) {
+        query($pk: BigInt!) {
           task(pk: $pk) {
             name
             steps {

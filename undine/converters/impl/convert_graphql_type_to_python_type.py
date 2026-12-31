@@ -32,6 +32,7 @@ from undine.scalars import (
     GraphQLBase16,
     GraphQLBase32,
     GraphQLBase64,
+    GraphQLBigInt,
     GraphQLDate,
     GraphQLDateTime,
     GraphQLDecimal,
@@ -63,6 +64,11 @@ def _(_: GraphQLString, **kwargs: Any) -> TypeHint | None:  # type: ignore[valid
 
 @convert_graphql_type_to_python_type.register
 def _(_: GraphQLInt, **kwargs: Any) -> TypeHint | None:  # type: ignore[valid-type]
+    return int | None
+
+
+@convert_graphql_type_to_python_type.register
+def _(_: GraphQLBigInt, **kwargs: Any) -> TypeHint | None:  # type: ignore[valid-type]
     return int | None
 
 

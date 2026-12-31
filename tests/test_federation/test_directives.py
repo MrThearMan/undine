@@ -296,7 +296,7 @@ def test_external_directive__on_field_sdl() -> None:
     schema = create_federation_schema(query=Query)
 
     sdl = schema.extensions["undine_federation_sdl"]
-    assert "pk: Int! @external" in sdl
+    assert "pk: BigInt! @external" in sdl
     assert '"@external"' in sdl
 
 

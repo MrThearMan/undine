@@ -27,7 +27,7 @@ def test_request_cache_calculator__no_cache_time(undine_settings) -> None:
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    calc = make_calculator("query($pk: Int!) { task(pk: $pk) { name } }")
+    calc = make_calculator("query($pk: BigInt!) { task(pk: $pk) { name } }")
     result = calc.run()
     assert result.cache_time == 0
 
@@ -42,7 +42,7 @@ def test_request_cache_calculator__inline_fragment_no_type_condition(undine_sett
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    source = "query($pk: Int!) { task(pk: $pk) { ... { name } } }"
+    source = "query($pk: BigInt!) { task(pk: $pk) { ... { name } } }"
     calc = make_calculator(source)
     result = calc.run()
     assert result.cache_time == 10
@@ -58,7 +58,7 @@ def test_request_cache_calculator__inline_fragment_with_type_condition(undine_se
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    source = "query($pk: Int!) { task(pk: $pk) { ... on TaskType { name } } }"
+    source = "query($pk: BigInt!) { task(pk: $pk) { ... on TaskType { name } } }"
     calc = make_calculator(source)
     result = calc.run()
     assert result.cache_time == 10
@@ -74,7 +74,7 @@ def test_request_cache_calculator__fragment_spread(undine_settings) -> None:
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    source = "fragment TaskFields on TaskType { name } query($pk: Int!) { task(pk: $pk) { ...TaskFields } }"
+    source = "fragment TaskFields on TaskType { name } query($pk: BigInt!) { task(pk: $pk) { ...TaskFields } }"
     calc = make_calculator(source)
     result = calc.run()
     assert result.cache_time == 10
@@ -96,7 +96,7 @@ def test_request_cache_calculator__fragment_spread_already_visited(undine_settin
 
     source = (
         "fragment Common on TaskType { name } "
-        "query($t: Int! $p: Int!) { task(pk: $t) { ...Common } project(pk: $p) { ...Common } }"
+        "query($t: Int! $p: BigInt!) { task(pk: $t) { ...Common } project(pk: $p) { ...Common } }"
     )
     calc = make_calculator(source)
     result = calc.run()
@@ -114,7 +114,7 @@ def test_request_cache_calculator__fragment_spread_undefined(undine_settings) ->
     undine_settings.SCHEMA = create_schema(query=Query)
 
     # Pass empty fragments dict so "Missing" won't be found
-    source = "query($pk: Int!) { task(pk: $pk) { ...Missing } }"
+    source = "query($pk: BigInt!) { task(pk: $pk) { ...Missing } }"
     doc = parse(source)
     operation = get_operation_definition(doc, None)
     calc = RequestCacheCalculator(operation, {})
@@ -135,7 +135,7 @@ def test_request_cache_calculator__object_type_with_cache_time(undine_settings) 
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    source = "query($pk: Int!) { task(pk: $pk) { project { name } } }"
+    source = "query($pk: BigInt!) { task(pk: $pk) { project { name } } }"
     calc = make_calculator(source)
     result = calc.run()
     assert result.cache_time == 5
@@ -154,7 +154,7 @@ def test_request_cache_calculator__object_type_without_cache_time(undine_setting
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    source = "query($pk: Int!) { task(pk: $pk) { project { name } } }"
+    source = "query($pk: BigInt!) { task(pk: $pk) { project { name } } }"
     calc = make_calculator(source)
     result = calc.run()
     assert result.cache_time == 10
@@ -173,7 +173,7 @@ def test_request_cache_calculator__interface_field_with_cache_time(undine_settin
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    source = "query($pk: Int!) { named(pk: $pk) { name } }"
+    source = "query($pk: BigInt!) { named(pk: $pk) { name } }"
     calc = make_calculator(source)
     result = calc.run()
     assert result.cache_time == 5
@@ -192,7 +192,7 @@ def test_request_cache_calculator__interface_field_without_cache_time(undine_set
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    source = "query($pk: Int!) { named(pk: $pk) { name } }"
+    source = "query($pk: BigInt!) { named(pk: $pk) { name } }"
     calc = make_calculator(source)
     result = calc.run()
     assert result.cache_time == 10
@@ -208,7 +208,7 @@ def test_request_cache_calculator__typename(undine_settings) -> None:
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    source = "query($pk: Int!) { task(pk: $pk) { __typename } }"
+    source = "query($pk: BigInt!) { task(pk: $pk) { __typename } }"
     calc = make_calculator(source)
     result = calc.run()
     assert result.cache_time == 10
@@ -228,7 +228,7 @@ def test_request_cache_calculator__field_visibility_marks_cache_per_user(undine_
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    source = "query($pk: Int!) { task(pk: $pk) { name } }"
+    source = "query($pk: BigInt!) { task(pk: $pk) { name } }"
     calc = make_calculator(source)
     result = calc.run()
     assert result.cache_time == 5
@@ -252,7 +252,7 @@ def test_request_cache_calculator__interface_field_visibility_marks_cache_per_us
 
     undine_settings.SCHEMA = create_schema(query=Query)
 
-    source = "query($pk: Int!) { named(pk: $pk) { name } }"
+    source = "query($pk: BigInt!) { named(pk: $pk) { name } }"
     calc = make_calculator(source)
     result = calc.run()
     assert result.cache_time == 5

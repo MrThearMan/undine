@@ -45,7 +45,7 @@ def test_delete_mutation(graphql, undine_settings):
 
     assert response.data == {
         "deleteTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 
@@ -87,7 +87,7 @@ async def test_delete_mutation__async(graphql_async, undine_settings):
 
     assert response.data == {
         "deleteTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 
@@ -343,7 +343,7 @@ def test_delete_mutation__hooks__call_order(graphql, undine_settings):
 
     assert response.data == {
         "deleteTask": {
-            "pk": task.pk,
+            "pk": str(task.pk),
         },
     }
 

@@ -5,6 +5,7 @@ from .any import GraphQLAny
 from .base16 import GraphQLBase16
 from .base32 import GraphQLBase32
 from .base64 import GraphQLBase64
+from .big_int import GraphQLBigInt
 from .date import GraphQLDate
 from .datetime import GraphQLDateTime
 from .decimal import GraphQLDecimal
@@ -26,6 +27,7 @@ __all__ = [
     "GraphQLBase16",
     "GraphQLBase32",
     "GraphQLBase64",
+    "GraphQLBigInt",
     "GraphQLDate",
     "GraphQLDateTime",
     "GraphQLDecimal",

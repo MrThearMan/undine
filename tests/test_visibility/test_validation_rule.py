@@ -3298,7 +3298,7 @@ def test_validation_rules__visibility_rule__federation__entities__hidden_target(
     task = TaskFactory.create()
 
     query = """
-        query ($pk: Int!) {
+        query ($pk: BigInt!) {
             _entities(representations: [{__typename: "TaskType", pk: $pk}]) {
                 ... on TaskType {
                     name
