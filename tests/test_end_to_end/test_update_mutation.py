@@ -63,6 +63,60 @@ def test_update_mutation(graphql, undine_settings):
 
 
 @pytest.mark.django_db
+def test_update_mutation__64_bit_pks(graphql, undine_settings):
+    class TaskType(QueryType[Task]): ...
+
+    class ProjectType(QueryType[Project]): ...
+
+    class PersonType(QueryType[Person]): ...
+
+    class TaskUpdateMutation(MutationType[Task]): ...
+
+    class Query(RootType):
+        tasks = Entrypoint(TaskType)
+
+    class Mutation(RootType):
+        update_task = Entrypoint(TaskUpdateMutation)
+
+    undine_settings.SCHEMA = create_schema(query=Query, mutation=Mutation)
+
+    task = TaskFactory.create(pk=2**53 + 1)
+    project = ProjectFactory.create(pk=2**53 + 3)
+    person = PersonFactory.create(pk=2**53 + 5)
+
+    data = {
+        "pk": str(task.pk),
+        "project": project.pk,
+        "assignees": [str(person.pk)],
+    }
+    query = """
+        mutation($input: TaskUpdateMutation!) {
+            updateTask(input: $input) {
+                pk
+                project { pk }
+                assignees { pk }
+            }
+        }
+    """
+
+    response = graphql(query, variables={"input": data})
+
+    assert response.has_errors is False, response.errors
+
+    assert response.data == {
+        "updateTask": {
+            "pk": "9007199254740993",
+            "project": {"pk": "9007199254740995"},
+            "assignees": [{"pk": "9007199254740997"}],
+        },
+    }
+
+    task.refresh_from_db()
+    assert task.project == project
+    assert list(task.assignees.all()) == [person]
+
+
+@pytest.mark.django_db
 def test_update_mutation__partial(graphql, undine_settings):
     """Fields and relations that are not part of the input data are left untouched."""
 
