@@ -12,10 +12,6 @@ __all__ = [
 ]
 
 
-MIN_BIG_INT = -(2**63)
-MAX_BIG_INT = 2**63 - 1
-
-
 big_int_scalar: ScalarType[int, str] = ScalarType(
     name="BigInt",
     description=cleandoc(
@@ -32,40 +28,45 @@ GraphQLBigInt = big_int_scalar.as_graphql_scalar()
 
 @big_int_scalar.parse.register
 def _(value: int) -> int:
-    return _validate_range(value)
+    return _to_big_int(value)
 
 
 @big_int_scalar.parse.register
 def _(value: str) -> int:
-    return _validate_range(_parse_integer_string(value))
+    return _to_big_int(value)
 
 
 @big_int_scalar.serialize.register
 def _(value: int) -> str:
-    return str(_validate_range(value))
+    return str(_to_big_int(value))
 
 
 @big_int_scalar.serialize.register
 def _(value: str) -> str:
-    return str(_validate_range(_parse_integer_string(value)))
+    return str(_to_big_int(value))
 
 
-# 'bool' is a subclass of 'int', but 'True' and 'False' are not integers in GraphQL.
+# 'bool' is a subclass of 'int', so it would otherwise be accepted as an integer.
 @big_int_scalar.serialize.register  # type: ignore[arg-type]
 @big_int_scalar.parse.register
 def _(value: bool) -> NoReturn:  # noqa: FBT001
     raise GraphQLScalarTypeNotSupportedError(input_type=type(value))
 
 
-def _parse_integer_string(value: str) -> int:
-    # 'int()' also accepts whitespace, underscores and non-ASCII digits, which are not valid here.
-    digits = value.removeprefix("-")
-    if not (digits.isascii() and digits.isdigit()):
+_MIN_BIG_INT = -(2**63)
+_MAX_BIG_INT = 2**63 - 1
+
+
+def _to_big_int(value: int | str) -> int:
+    if not _is_big_int(value):
         raise GraphQLScalarInvalidValueError(typename="64-bit integer")
     return int(value)
 
 
-def _validate_range(value: int) -> int:
-    if not MIN_BIG_INT <= value <= MAX_BIG_INT:
-        raise GraphQLScalarInvalidValueError(typename="64-bit integer")
-    return value
+def _is_big_int(value: int | str) -> bool:
+    if isinstance(value, str):
+        # 'int()' also accepts whitespace, underscores and non-ASCII digits, which are not valid here.
+        digits = value.removeprefix("-")
+        if not (digits.isascii() and digits.isdigit()):
+            return False
+    return _MIN_BIG_INT <= int(value) <= _MAX_BIG_INT
