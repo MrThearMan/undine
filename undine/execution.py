@@ -811,6 +811,7 @@ class UndineExecutor(IncrementalExecutor):
         path: Path,
         grouped_field_set: GroupedFieldSet,
         new_defer_usages: Sequence[DeferUsage],
+        field_details_list: FieldDetailsList,
         delivery_group_map: DeliveryGroupMap | None,
     ) -> AwaitableOrValue[dict[str, Any]]:
         if new_defer_usages:
@@ -822,6 +823,7 @@ class UndineExecutor(IncrementalExecutor):
             path,
             grouped_field_set,
             new_defer_usages,
+            field_details_list,
             delivery_group_map,
         )
 

@@ -32,7 +32,7 @@ classifiers = [
 requires-python = ">=3.12"
 dependencies = [
     "django>=5.2.3",
-    "graphql-core>=3.3.1",
+    "graphql-core>=3.3.3",
     "django-settings-holder>=0.3.0",
     "sqlparse>=0.6.0",
 ]
