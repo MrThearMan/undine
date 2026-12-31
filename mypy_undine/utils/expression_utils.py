@@ -223,6 +223,7 @@ GRAPHQL_SCALARS: dict[str, str] = {
     "undine.scalars.base16.GraphQLBase16": "str",
     "undine.scalars.base32.GraphQLBase32": "str",
     "undine.scalars.base64.GraphQLBase64": "str",
+    "undine.scalars.big_int.GraphQLBigInt": "int",
     "undine.scalars.date.GraphQLDate": "datetime.date",
     "undine.scalars.datetime.GraphQLDateTime": "datetime.datetime",
     "undine.scalars.decimal.GraphQLDecimal": "decimal.Decimal",
