@@ -1,13 +1,21 @@
 from __future__ import annotations
 
+from typing import Any, NamedTuple
+
 import pytest
 from asgiref.sync import sync_to_async
 
 from example_project.app.models import Task
 from tests.factories import TaskFactory
+from tests.helpers import parametrize_helper
 from undine import Entrypoint, Field, GQLInfo, QueryType, RootType, create_schema
 from undine.core.text import dotpath
 from undine.exceptions import GraphQLPermissionError
+
+
+class PkParams(NamedTuple):
+    pk: Any
+
 
 QUERY = """
     query Task($pk: BigInt!) {
@@ -38,8 +46,13 @@ def test_query_single__by_pk(graphql, undine_settings) -> None:
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("pk_input", [2**53 + 1, str(2**53 + 1)])
-def test_query_single__by_pk__64_bit(graphql, undine_settings, pk_input) -> None:
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        "int": PkParams(pk=2**53 + 1),
+        "str": PkParams(pk=str(2**53 + 1)),
+    }),
+)
+def test_query_single__by_pk__64_bit(graphql, undine_settings, pk) -> None:
     class TaskType(QueryType[Task], auto=False):
         pk = Field()
         name = Field()
@@ -60,7 +73,41 @@ def test_query_single__by_pk__64_bit(graphql, undine_settings, pk_input) -> None
         }
     """
 
-    response = graphql(query, variables={"pk": pk_input})
+    response = graphql(query, variables={"pk": pk})
+    assert response.has_errors is False, response.errors
+
+    assert response.data == {"task": {"pk": "9007199254740993", "name": "Task 1"}}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        "int": PkParams(pk="9007199254740993"),
+        "str": PkParams(pk='"9007199254740993"'),
+    }),
+)
+def test_query_single__by_pk__64_bit__literal(graphql, undine_settings, pk) -> None:
+    class TaskType(QueryType[Task], auto=False):
+        pk = Field()
+        name = Field()
+
+    class Query(RootType):
+        task = Entrypoint(TaskType)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    TaskFactory.create(pk=2**53 + 1, name="Task 1")
+
+    query = f"""
+        query {{
+          task(pk: {pk}) {{
+            pk
+            name
+          }}
+        }}
+    """
+
+    response = graphql(query)
     assert response.has_errors is False, response.errors
 
     assert response.data == {"task": {"pk": "9007199254740993", "name": "Task 1"}}
