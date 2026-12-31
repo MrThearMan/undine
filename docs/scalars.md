@@ -54,8 +54,37 @@ Represents a 64-bit signed integer. Maps to the Python `int` type.
 Undine uses it for `BigIntegerField`, `PositiveBigIntegerField` and `BigAutoField`.
 For example, primary keys use it when `DEFAULT_AUTO_FIELD` is `BigAutoField`.
 
+```python
+-8<- "scalars/big_int.py"
+```
+
+```graphql
+type TaskType {
+  name: String!
+  pk: BigInt!
+}
+
+type Query {
+  task(
+    pk: BigInt!
+  ): TaskType!
+}
+```
+
 The value is sent as a string, because JavaScript cannot keep the exact value
-of an integer larger than 2^53 - 1 in a JSON number. Input accepts both a string and an integer.
+of an integer larger than 2^53 - 1 in a JSON number.
+Input accepts both a string and an integer.
+
+```json
+{
+  "data": {
+    "task": {
+      "name": "Task",
+      "pk": "9007199254740993"
+    }
+  }
+}
+```
 
 ### `Date`
 
