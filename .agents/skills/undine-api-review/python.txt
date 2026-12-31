@@ -1248,7 +1248,8 @@ undine.execution.UndineExecutor.execute_collected_subfields [2] positional-or-ke
 undine.execution.UndineExecutor.execute_collected_subfields [3] positional-or-keyword path: Path
 undine.execution.UndineExecutor.execute_collected_subfields [4] positional-or-keyword grouped_field_set: GroupedFieldSet
 undine.execution.UndineExecutor.execute_collected_subfields [5] positional-or-keyword new_defer_usages: Sequence[DeferUsage]
-undine.execution.UndineExecutor.execute_collected_subfields [6] positional-or-keyword delivery_group_map: DeliveryGroupMap | None
+undine.execution.UndineExecutor.execute_collected_subfields [6] positional-or-keyword field_details_list: FieldDetailsList
+undine.execution.UndineExecutor.execute_collected_subfields [7] positional-or-keyword delivery_group_map: DeliveryGroupMap | None
 undine.execution.UndineExecutor.handle_field_error -> None
 undine.execution.UndineExecutor.handle_field_error [0] positional-or-keyword self
 undine.execution.UndineExecutor.handle_field_error [1] positional-or-keyword raw_error: Exception

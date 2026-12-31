@@ -746,11 +746,11 @@ uvloop = [
 
 [[package]]
 name = "graphql-core"
-version = "3.3.2"
+version = "3.3.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/0d/11/511b9487dd338a9cd98a8040a1f20feaa99b2f2e4921c049cb9cbbff2870/graphql_core-3.3.2.tar.gz", hash = "sha256:15d6eee7d4364fbc202833bc6bd0d504004d8ae7c0aaf620fa884d8e437622f2", size = 794346, upload-time = "2026-11-06T21:41:54.017Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a5/f2/5b2fbac967cfee6463b45cbd43d46c1363d99b2a16caad35bcea7d240e6d/graphql_core-3.3.3.tar.gz", hash = "sha256:f35094b21e7e905baeaa3be3b510c48d635413588c3a44d73154c66433ec0b8c", size = 909046, upload-time = "2026-12-29T14:54:59.072Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9b/c0/dec5c3a96d9e47c7aaaa6a062e065e6c738d67d11a9cda15705592f45409/graphql_core-3.3.2-py3-none-any.whl", hash = "sha256:d83f49ee18d2db89fb575dab6ffefa8aa1bf5f60dff8a6781db6f63420041348", size = 366135, upload-time = "2026-11-06T21:41:52.327Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/3c/3bdaaa30a2b35ab7c6209965d1d5ccf24df65045131287b9d0567080d0c5/graphql_core-3.3.3-py3-none-any.whl", hash = "sha256:767a890a979db62c32c75663893a027a6be166c47fb8f74abbe8b9a5b798f69f", size = 402479, upload-time = "2026-12-29T14:54:57.622Z" },
 ]
 
 [[package]]
@@ -2304,7 +2304,7 @@ requires-dist = [
     { name = "django", specifier = ">=5.2.3" },
     { name = "django-debug-toolbar", marker = "extra == 'debug'", specifier = ">=7.1.1" },
     { name = "django-settings-holder", specifier = ">=0.3.0" },
-    { name = "graphql-core", specifier = ">=3.3.1" },
+    { name = "graphql-core", specifier = ">=3.3.3" },
     { name = "opentelemetry-api", marker = "extra == 'opentelemetry'", specifier = ">=1.38.0" },
     { name = "pillow", marker = "extra == 'image'", specifier = ">=12.3.0" },
     { name = "protobuf", marker = "extra == 'federation-tracing'", specifier = ">=7.36.0" },
