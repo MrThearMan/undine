@@ -9,9 +9,17 @@ from django.core.exceptions import ValidationError
 from graphql import GraphQLError
 
 from tests.helpers import mock_gql_info, parametrize_helper
-from undine.exceptions import GraphQLAsyncNotSupportedError, GraphQLErrorGroup, GraphQLUnexpectedError
+from undine.exceptions import (
+    GraphQLAsyncNotSupportedError,
+    GraphQLErrorGroup,
+    GraphQLMissingQueryError,
+    GraphQLPersistedDocumentNotFoundError,
+    GraphQLUnexpectedError,
+)
 from undine.gql.errors import (
+    RequestErrorResult,
     get_error_execution_result,
+    get_request_error_result,
     get_unmasked_error,
     get_validation_error_messages,
     graphql_error_path,
@@ -292,6 +300,65 @@ def test_get_error_execution_result__single() -> None:
     result = get_error_execution_result(error)
     assert result.data is None
     assert len(result.errors) == 1
+
+
+def test_request_error_result__formatted() -> None:
+    error = GraphQLError("error", extensions={"status_code": 400})
+    result = RequestErrorResult(errors=[error], status=HTTPStatus.BAD_REQUEST)
+
+    assert result.formatted == {"errors": [{"message": "error", "extensions": {"status_code": 400}}]}
+    assert result.status == HTTPStatus.BAD_REQUEST
+    assert result.headers == {}
+
+
+def test_get_request_error_result__explicit_status() -> None:
+    error = GraphQLMissingQueryError()
+    result = get_request_error_result(error, status=HTTPStatus.METHOD_NOT_ALLOWED, headers={"Allow": "POST"})
+
+    assert result.status == HTTPStatus.METHOD_NOT_ALLOWED
+    assert result.headers == {"Allow": "POST"}
+    assert result.formatted == {
+        "errors": [
+            {
+                "message": "Request data must contain a `query` string describing the graphql document.",
+                "extensions": {"status_code": 405, "error_code": "MISSING_GRAPHQL_QUERY_PARAMETER"},
+            },
+        ],
+    }
+
+
+def test_get_request_error_result__status_from_error() -> None:
+    error = GraphQLPersistedDocumentNotFoundError(document_id="foo")
+    result = get_request_error_result(error)
+
+    assert result.status == HTTPStatus.NOT_FOUND
+
+
+def test_get_request_error_result__status_from_first_error_with_status() -> None:
+    errors = [GraphQLError("a"), GraphQLMissingQueryError(), GraphQLPersistedDocumentNotFoundError(document_id="foo")]
+    result = get_request_error_result(errors)
+
+    assert result.status == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert [error.extensions["status_code"] for error in result.errors] == [422, 422, 422]
+
+
+def test_get_request_error_result__no_status() -> None:
+    errors = [GraphQLError("a", extensions={"status_code": "foo"}), GraphQLError("b")]
+    result = get_request_error_result(errors)
+
+    assert result.status == HTTPStatus.BAD_REQUEST
+
+
+def test_get_request_error_result__error_group() -> None:
+    group = GraphQLErrorGroup(errors=[GraphQLError("a"), GraphQLError("b")])
+    result = get_request_error_result(group, status=HTTPStatus.UNPROCESSABLE_ENTITY)
+
+    assert result.formatted == {
+        "errors": [
+            {"message": "a", "extensions": {"status_code": 422}},
+            {"message": "b", "extensions": {"status_code": 422}},
+        ],
+    }
 
 
 def test_graphql_errors_hook__with_traceback(undine_settings) -> None:

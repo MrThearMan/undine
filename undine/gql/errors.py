@@ -33,14 +33,14 @@ UNMASKED_ERROR_ATTRIBUTE: str = "undine_unmasked_error"
 
 
 def get_error_execution_result(error: GraphQLError | GraphQLErrorGroup | list[GraphQLError]) -> ExecutionResult:
+    """For errors after execution has started. Use `get_request_error_result` for errors before it."""
     errors = graphql_errors_hook(_to_error_list(error))
     return ExecutionResult(data=None, errors=errors)
 
 
 class RequestErrorResult(ExecutionResult):
     """
-    Result of a GraphQL request error, an error that stops the request before execution starts.
-    It has no 'data' entry, and it has the HTTP status code and headers for the response.
+    A request error happens before execution starts, so its result has no 'data' entry.
 
     See: https://spec.graphql.org/October2021/#sec-Data
     See: https://http-spec.graphql.org/September2026/#sec-Status-Codes
@@ -66,17 +66,13 @@ def get_request_error_result(
     status: int | None = None,
     headers: dict[str, str] | None = None,
 ) -> RequestErrorResult:
-    """
-    Get the result for a GraphQL request error.
-
-    :param error: The error or errors that stopped the request.
-    :param status: The HTTP status code for the response. If not given, use the status code
-                   of the first error that has one, or 400 if no error has one.
-    :param headers: Additional HTTP headers for the response.
-    """
     error_list = _to_error_list(error)
     if status is None:
         status = _get_request_error_status(error_list)
+
+    # The errors show the same status code as the response, so that clients see only one.
+    for error_item in error_list:
+        error_item.extensions["status_code"] = status  # type: ignore[index]
 
     errors = graphql_errors_hook(error_list)
     return RequestErrorResult(errors=errors, status=status, headers=headers)
@@ -240,6 +236,7 @@ def _to_error_list(error: GraphQLError | GraphQLErrorGroup | list[GraphQLError])
 
 
 def _get_request_error_status(errors: list[GraphQLError]) -> int:
+    # 'GraphQLStatusError' keeps a status given to its constructor only in its extensions.
     for error in errors:
         status = (error.extensions or {}).get("status_code")
         if isinstance(status, int):

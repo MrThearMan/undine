@@ -73,7 +73,7 @@ def test_validation_rules__visibility_rule__entrypoint(graphql, undine_settings,
         assert response.errors == [
             {
                 "message": "Cannot query field 'example' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -111,7 +111,7 @@ def test_validation_rules__visibility_rule__query_type(graphql, undine_settings,
         assert response.errors == [
             {
                 "message": "Cannot query field 'tasks' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -150,7 +150,7 @@ def test_validation_rules__visibility_rule__query_type__field(graphql, undine_se
         assert response.errors == [
             {
                 "message": "Cannot query field 'name' on type 'TaskType'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -191,7 +191,7 @@ def test_validation_rules__visibility_rule__query_type__field__multiple(graphql,
     assert response.errors == [
         {
             "message": "Cannot query field 'name' on type 'TaskType'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -235,7 +235,7 @@ def test_validation_rules__visibility_rule__query_type__field__related(graphql, 
         assert response.errors == [
             {
                 "message": "Cannot query field 'project' on type 'TaskType'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -283,7 +283,7 @@ def test_validation_rules__visibility_rule__query_type__field__connection(graphq
         assert response.errors == [
             {
                 "message": "Cannot query field 'assignees' on type 'TaskType'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -339,7 +339,7 @@ def test_validation_rules__visibility_rule__query_type__field__connection__union
         assert response.errors == [
             {
                 "message": "Cannot query field 'commentable' on type 'TaskType'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -392,7 +392,7 @@ def test_validation_rules__visibility_rule__query_type__field__connection__inter
         assert response.errors == [
             {
                 "message": "Cannot query field 'named' on type 'ProjectType'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -434,7 +434,7 @@ def test_validation_rules__visibility_rule__query_type__connection(graphql, undi
         assert response.errors == [
             {
                 "message": "Cannot query field 'tasks' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -478,7 +478,7 @@ def test_validation_rules__visibility_rule__calculation_argument(graphql, undine
         assert response.errors == [
             {
                 "message": "Unknown argument 'value' on field 'TaskType.custom'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -523,7 +523,7 @@ def test_validation_rules__visibility_rule__mutation_type(graphql, undine_settin
         assert response.errors == [
             {
                 "message": "Cannot query field 'createTask' on type 'Mutation'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             },
         ]
 
@@ -568,7 +568,7 @@ def test_validation_rules__visibility_rule__mutation_type__input(graphql, undine
         assert response.errors == [
             {
                 "message": "Field 'name' is not defined by type 'TaskCreateMutation'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -628,7 +628,7 @@ def test_validation_rules__visibility_rule__mutation_type__input__nested(graphql
         assert response.errors == [
             {
                 "message": "Field 'objective' is not defined by type 'TaskCreateMutation'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -718,7 +718,7 @@ def test_validation_rules__visibility_rule__mutation_type__related(graphql, undi
         assert response.errors == [
             {
                 "message": "Field 'project' is not defined by type 'TaskCreateMutation'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -763,7 +763,7 @@ def test_validation_rules__visibility_rule__mutation_type__query_type(graphql, u
         assert response.errors == [
             {
                 "message": "Cannot query field 'createTask' on type 'Mutation'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -805,7 +805,7 @@ def test_validation_rules__visibility_rule__filterset(graphql, undine_settings, 
         assert response.errors == [
             {
                 "message": "Unknown argument 'filter' on field 'Query.tasks'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -847,7 +847,7 @@ def test_validation_rules__visibility_rule__filterset__offset_pagination(graphql
         assert response.errors == [
             {
                 "message": "Unknown argument 'filter' on field 'Query.tasks'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -890,7 +890,7 @@ def test_validation_rules__visibility_rule__filterset__filter(graphql, undine_se
         assert response.errors == [
             {
                 "message": "Field 'name' is not defined by type 'TaskFilterSet'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -934,7 +934,7 @@ def test_validation_rules__visibility_rule__filterset__filter__multiple(graphql,
     assert response.errors == [
         {
             "message": "Field 'name' is not defined by type 'TaskFilterSet'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -977,7 +977,7 @@ def test_validation_rules__visibility_rule__filterset__filter__variable(graphql,
         assert response.errors == [
             {
                 "message": "Field 'name' is not defined by type 'TaskFilterSet'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1019,7 +1019,7 @@ def test_validation_rules__visibility_rule__orderset(graphql, undine_settings, i
         assert response.errors == [
             {
                 "message": "Unknown argument 'orderBy' on field 'Query.tasks'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1061,7 +1061,7 @@ def test_validation_rules__visibility_rule__orderset__offset_pagination(graphql,
         assert response.errors == [
             {
                 "message": "Unknown argument 'orderBy' on field 'Query.tasks'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1104,7 +1104,7 @@ def test_validation_rules__visibility_rule__orderset__order(graphql, undine_sett
         assert response.errors == [
             {
                 "message": "Value 'nameAsc' does not exist in 'TaskOrderSet' enum.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1148,11 +1148,11 @@ def test_validation_rules__visibility_rule__orderset__order__multiple(graphql, u
     assert response.errors == [
         {
             "message": "Value 'doneDesc' does not exist in 'TaskOrderSet' enum.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         },
         {
             "message": "Value 'nameAsc' does not exist in 'TaskOrderSet' enum.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         },
     ]
 
@@ -1201,7 +1201,7 @@ def test_validation_rules__visibility_rule__orderset__order__variable(
         assert response.errors == [
             {
                 "message": "Value 'nameAsc' does not exist in 'TaskOrderSet' enum.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1249,7 +1249,7 @@ def test_validation_rules__visibility_rule__orderset__order__variable__partial(
         assert response.errors == [
             {
                 "message": "Value 'nameAsc' does not exist in 'TaskOrderSet' enum.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1295,7 +1295,7 @@ def test_validation_rules__visibility_rule__interface(graphql, undine_settings, 
         assert response.errors == [
             {
                 "message": "Cannot query field 'named' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1346,7 +1346,7 @@ def test_validation_rules__visibility_rule__interface__field(graphql, undine_set
         assert response.errors == [
             {
                 "message": "Cannot query field 'name' on type 'Named'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1401,7 +1401,7 @@ def test_validation_rules__visibility_rule__interface__field__shadowed_by_query_
     assert response.errors == [
         {
             "message": "Cannot query field 'name' on type 'Named'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -1451,7 +1451,7 @@ def test_validation_rules__visibility_rule__interface__connection(graphql, undin
         assert response.errors == [
             {
                 "message": "Cannot query field 'named' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1499,7 +1499,7 @@ def test_validation_rules__visibility_rule__interface__inline_fragment(graphql, 
         assert response.errors == [
             {
                 "message": "Cannot query field 'tasks' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1548,7 +1548,7 @@ def test_validation_rules__visibility_rule__interface__fragment_definition(
         assert response.errors == [
             {
                 "message": "Unknown type 'Named'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1595,7 +1595,7 @@ def test_validation_rules__visibility_rule__interface__implementation_hidden(
         assert response.errors == [
             {
                 "message": "Unknown type 'TaskType'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1643,7 +1643,7 @@ def test_validation_rules__visibility_rule__union(graphql, undine_settings, is_v
         assert response.errors == [
             {
                 "message": "Cannot query field 'commentable' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1695,7 +1695,7 @@ def test_validation_rules__visibility_rule__union__connection(graphql, undine_se
         assert response.errors == [
             {
                 "message": "Cannot query field 'commentable' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1742,7 +1742,7 @@ def test_validation_rules__visibility_rule__union__fragment_definition(graphql, 
     else:
         assert {
             "message": "Unknown type 'Commentable'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         } in response.errors
 
 
@@ -1789,7 +1789,7 @@ def test_validation_rules__visibility_rule__union__member_hidden(graphql, undine
         assert response.errors == [
             {
                 "message": "Unknown type 'TaskType'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1840,7 +1840,7 @@ def test_validation_rules__visibility_rule__union__member_hidden__fragment_defin
     else:
         assert {
             "message": "Unknown type 'TaskType'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         } in response.errors
 
 
@@ -1880,7 +1880,7 @@ def test_validation_rules__visibility_rule__directive(graphql, undine_settings, 
         assert response.errors == [
             {
                 "message": "Unknown directive '@Version'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1921,7 +1921,7 @@ def test_validation_rules__visibility_rule__directive__argument(graphql, undine_
         assert response.errors == [
             {
                 "message": "Unknown argument 'value' on directive '@Version'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -1963,7 +1963,7 @@ def test_validation_rules__visibility_rule__directive__argument__enum(graphql, u
         assert response.errors == [
             {
                 "message": "Unknown argument 'channel' on directive '@Release'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -2009,7 +2009,7 @@ def test_validation_rules__visibility_rule__directive__argument__input_object(
         assert response.errors == [
             {
                 "message": "Unknown argument 'value' on directive '@Version'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -2194,7 +2194,7 @@ def test_validation_rules__visibility_rule__mutation_type__argument__hidden(grap
     assert response.errors == [
         {
             "message": "Cannot query field 'createTask' on type 'Mutation'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -2758,7 +2758,7 @@ def test_validation_rules__visibility_rule__federation_type(graphql, undine_sett
         assert response.errors == [
             {
                 "message": "Unknown type 'Book'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -2800,7 +2800,7 @@ def test_validation_rules__visibility_rule__federation_field(graphql, undine_set
         assert response.errors == [
             {
                 "message": "Cannot query field 'title' on type 'Book'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -2852,7 +2852,7 @@ def test_validation_rules__visibility_rule__federation_field__federation_type_re
         assert response.errors == [
             {
                 "message": "Cannot query field 'author' on type 'Book'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -2903,7 +2903,7 @@ def test_validation_rules__visibility_rule__federation_field__query_type_ref(
         assert response.errors == [
             {
                 "message": "Cannot query field 'project' on type 'Book'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -2947,7 +2947,7 @@ def test_validation_rules__visibility_rule__query_type__cascade_all_fields_hidde
         assert response.errors == [
             {
                 "message": "Cannot query field 'tasks' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -2995,7 +2995,7 @@ def test_validation_rules__visibility_rule__filterset__cascade_all_filters_hidde
         assert response.errors == [
             {
                 "message": "Unknown argument 'filter' on field 'Query.tasks'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -3043,7 +3043,7 @@ def test_validation_rules__visibility_rule__orderset__cascade_all_orders_hidden(
         assert response.errors == [
             {
                 "message": "Unknown argument 'orderBy' on field 'Query.tasks'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -3093,7 +3093,7 @@ def test_validation_rules__visibility_rule__mutation_type__cascade_all_inputs_hi
         assert response.errors == [
             {
                 "message": "Cannot query field 'createTask' on type 'Mutation'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -3142,7 +3142,7 @@ def test_validation_rules__visibility_rule__interface__cascade_all_fields_hidden
         assert response.errors == [
             {
                 "message": "Cannot query field 'named' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -3192,7 +3192,7 @@ def test_validation_rules__visibility_rule__union__cascade_all_members_hidden(
         assert response.errors == [
             {
                 "message": "Cannot query field 'combined' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -3220,7 +3220,7 @@ def test_validation_rules__visibility_rule__query_root__all_entrypoints_hidden(g
     assert response.errors == [
         {
             "message": "Cannot query field 'tasks' on type 'Query'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -3228,7 +3228,7 @@ def test_validation_rules__visibility_rule__query_root__all_entrypoints_hidden(g
     assert response.errors == [
         {
             "message": "Cannot query field 'projects' on type 'Query'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -3271,7 +3271,7 @@ def test_validation_rules__visibility_rule__node_interface__hidden_target(graphq
         assert response.errors == [
             {
                 "message": "Unknown type 'TaskType'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -3314,7 +3314,7 @@ def test_validation_rules__visibility_rule__federation__entities__hidden_target(
         assert response.errors == [
             {
                 "message": "Unknown type 'TaskType'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             }
         ]
 
@@ -3358,6 +3358,6 @@ def test_validation_rules__visibility_rule__field_visible_true__hidden_target(gr
     assert response.errors == [
         {
             "message": "Cannot query field 'project' on type 'TaskType'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]

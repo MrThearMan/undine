@@ -27,7 +27,7 @@ def test_validation_rules__max_complexity_rule__entrypoint__function(graphql, un
     assert response.errors == [
         {
             "message": "Query complexity of 1 exceeds the maximum allowed complexity of 0.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -66,7 +66,7 @@ def test_validation_rules__max_complexity_rule__entrypoint__mutation(graphql, un
     assert response.errors == [
         {
             "message": "Query complexity of 1 exceeds the maximum allowed complexity of 0.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -105,7 +105,7 @@ def test_validation_rules__max_complexity_rule__entrypoint__mutation__query_type
     assert response.errors == [
         {
             "message": "Query complexity of 2 exceeds the maximum allowed complexity of 0.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -133,7 +133,7 @@ def test_validation_rules__max_complexity_rule__query_type__field(graphql, undin
     assert response.errors == [
         {
             "message": "Query complexity of 2 exceeds the maximum allowed complexity of 0.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -161,7 +161,7 @@ def test_validation_rules__max_complexity_rule__query_type__field__entrypoint(gr
     assert response.errors == [
         {
             "message": "Query complexity of 2 exceeds the maximum allowed complexity of 1.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         },
     ]
 
@@ -193,7 +193,7 @@ def test_validation_rules__max_complexity_rule__query_type__field__connection(gr
     assert response.errors == [
         {
             "message": "Query complexity of 2 exceeds the maximum allowed complexity of 0.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -381,7 +381,7 @@ def test_validation_rules__max_complexity_rule__fragment_spread__different_selec
     assert response.errors == [
         {
             "message": "Query complexity of 3 exceeds the maximum allowed complexity of 1.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -478,7 +478,7 @@ def test_validation_rules__max_complexity_rule__inline_fragment(graphql, undine_
     assert response.errors == [
         {
             "message": "Query complexity of 2 exceeds the maximum allowed complexity of 0.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -508,7 +508,7 @@ def test_validation_rules__max_complexity_rule__inline_fragment__no_type_conditi
     assert response.errors == [
         {
             "message": "Query complexity of 2 exceeds the maximum allowed complexity of 0.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 

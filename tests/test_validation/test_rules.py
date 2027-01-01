@@ -70,7 +70,7 @@ def test_validation_rules__one_of_input_object__multiple_keys(graphql, undine_se
     assert response.errors == [
         {
             "message": msg,
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -127,7 +127,7 @@ def test_validation_rules__one_of_input_object__null_key(graphql, undine_setting
     assert response.errors == [
         {
             "message": msg,
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -196,7 +196,7 @@ def test_validation_rules__one_of_input_object__multiple_keys__document(graphql,
     assert response.errors == [
         {
             "message": msg,
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -253,7 +253,7 @@ def test_validation_rules__one_of_input_object__null_key__document(graphql, undi
     assert response.errors == [
         {
             "message": msg,
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -310,6 +310,6 @@ def test_validation_rules__one_of_input_object__null_key__document_variable(grap
     assert response.errors == [
         {
             "message": msg,
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]

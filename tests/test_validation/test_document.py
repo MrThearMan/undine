@@ -34,7 +34,7 @@ def test_did_you_mean__auto_disabled_when_schema_uses_visibility(graphql, undine
     assert response.errors == [
         {
             "message": "Cannot query field 'taks' on type 'Query'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         },
     ]
 

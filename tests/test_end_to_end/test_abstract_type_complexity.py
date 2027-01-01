@@ -115,7 +115,7 @@ def assert_complexity(graphql, undine_settings, *, query: str, query_count: int,
             "message": (
                 f"Query complexity of {complexity} exceeds the maximum allowed complexity of {complexity - 1}."
             ),
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -179,7 +179,7 @@ def test_union_type__complexity__undefined_fragment(graphql, undine_settings) ->
     assert response.errors == [
         {
             "message": "Unknown fragment 'UndefinedFields'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 

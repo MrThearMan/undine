@@ -23,7 +23,7 @@ def test_validation_rules__max_list_nesting_depth(graphql, undine_settings) -> N
     assert response.errors == [
         {
             "message": "List nesting depth of 2 exceeds the maximum allowed list nesting depth of 1.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -70,7 +70,7 @@ def test_validation_rules__max_list_nesting_depth__deeply_nested(graphql, undine
     assert response.errors == [
         {
             "message": "List nesting depth of 4 exceeds the maximum allowed list nesting depth of 3.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -218,7 +218,7 @@ def test_validation_rules__max_list_nesting_depth__connection(graphql, undine_se
     assert response.errors == [
         {
             "message": "List nesting depth of 2 exceeds the maximum allowed list nesting depth of 1.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -244,7 +244,7 @@ def test_validation_rules__max_list_nesting_depth__fragment_spread(graphql, undi
     assert response.errors == [
         {
             "message": "List nesting depth of 2 exceeds the maximum allowed list nesting depth of 1.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -312,7 +312,7 @@ def test_validation_rules__max_list_nesting_depth__inline_fragment(graphql, undi
     assert response.errors == [
         {
             "message": "List nesting depth of 2 exceeds the maximum allowed list nesting depth of 1.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -340,6 +340,6 @@ def test_validation_rules__max_list_nesting_depth__inline_fragment__no_type_cond
     assert response.errors == [
         {
             "message": "List nesting depth of 2 exceeds the maximum allowed list nesting depth of 1.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
