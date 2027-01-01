@@ -70,6 +70,7 @@ def get_request_error_result(
     if status is None:
         status = _get_request_error_status(error_list)
 
+    # The errors show the same status code as the response, so that clients see only one.
     _set_status_code_extension(error_list, status=status)
     errors = graphql_errors_hook(error_list)
     return RequestErrorResult(errors=errors, status=status, headers=headers)
@@ -243,7 +244,6 @@ def _get_request_error_status(errors: list[GraphQLError]) -> int:
 
 
 def _set_status_code_extension(errors: list[GraphQLError], *, status: int) -> None:
-    """Set the status code of the response to the errors, so that clients see only one status code."""
     for error in errors:
         # A new dict, since an error can share its extensions with another error.
         error.extensions = {**(error.extensions or {}), "status_code": status}
