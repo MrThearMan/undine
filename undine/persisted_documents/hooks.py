@@ -6,7 +6,7 @@ from graphql import GraphQLError, OperationType
 
 from undine.exceptions import GraphQLAPQHashInvalidError
 from undine.gql.document import get_operation_definition
-from undine.gql.errors import get_error_execution_result
+from undine.gql.errors import get_request_error_result
 from undine.http.params import GraphQLRequestParamsParser
 from undine.lifecycle.hooks import HookPriority, LifecycleHook
 from undine.persisted_documents.models import PersistedDocument, to_document_id
@@ -38,13 +38,13 @@ class AutomaticPersistedQueriesHook(LifecycleHook):
         try:
             apq_id = GraphQLRequestParamsParser.get_apq_document_id(self.context.extensions)
         except GraphQLError as error:
-            self.context.result = get_error_execution_result(error)
+            self.context.result = get_request_error_result(error)
             yield
             return
 
         document_id = to_document_id(self.context.source)
         if document_id != apq_id:
-            self.context.result = get_error_execution_result(GraphQLAPQHashInvalidError())
+            self.context.result = get_request_error_result(GraphQLAPQHashInvalidError())
             yield
             return
 
@@ -68,13 +68,13 @@ class AutomaticPersistedQueriesHook(LifecycleHook):
         try:
             apq_id = GraphQLRequestParamsParser.get_apq_document_id(self.context.extensions)
         except GraphQLError as error:
-            self.context.result = get_error_execution_result(error)
+            self.context.result = get_request_error_result(error)
             yield
             return
 
         document_id = to_document_id(self.context.source)
         if document_id != apq_id:
-            self.context.result = get_error_execution_result(GraphQLAPQHashInvalidError())
+            self.context.result = get_request_error_result(GraphQLAPQHashInvalidError())
             yield
             return
 

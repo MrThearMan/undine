@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 from undine.exceptions import GraphQLRequestDecodingError
@@ -69,7 +70,7 @@ def load_json_dict(string: str, *, decode_error_msg: str, type_error_msg: str) -
         raise GraphQLRequestDecodingError(decode_error_msg) from error
 
     if not isinstance(data, dict):
-        raise GraphQLRequestDecodingError(type_error_msg)
+        raise GraphQLRequestDecodingError(type_error_msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
     return data
 
 

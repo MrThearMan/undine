@@ -240,6 +240,43 @@ async def test_end_to_end__defer__errors_in_initial_responses(graphql_async, und
     }
 
 
+async def test_end_to_end__defer__request_error(graphql_async, undine_settings) -> None:
+    undine_settings.ASYNC = True
+    undine_settings.GRAPHQL_PATH = "graphql/async/"
+
+    class TaskType(QueryType[Task], auto=False):
+        name = Field()
+
+    class Query(RootType):
+        tasks = Entrypoint(TaskType, many=True)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    query = """
+        query {
+          tasks {
+            ... @defer {
+              unknown
+            }
+          }
+        }
+    """
+
+    responses = [response.json async for response in graphql_async.incremental_delivery(query)]
+
+    assert responses == [
+        {
+            "errors": [
+                {
+                    "message": "Cannot query field 'unknown' on type 'TaskType'.",
+                    "extensions": {"status_code": 400},
+                },
+            ],
+            "hasNext": False,
+        },
+    ]
+
+
 async def test_end_to_end__defer__errors_in_initial_responses__nullable_field(graphql_async, undine_settings) -> None:
     undine_settings.ASYNC = True
     undine_settings.GRAPHQL_PATH = "graphql/async/"

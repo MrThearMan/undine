@@ -7,7 +7,7 @@ from graphql import GraphQLError
 
 from undine.exceptions import GraphQLErrorGroup
 from undine.execution import execute_graphql_http_async, execute_graphql_http_sync
-from undine.gql.errors import get_error_execution_result
+from undine.gql.errors import get_request_error_result
 from undine.http.content_negotiation import require_graphql_request_async, require_graphql_request_sync
 from undine.http.params import GraphQLRequestParamsParser
 from undine.http.request import get_http_version
@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterable
 
     from django.http.response import ResponseHeaders
+    from graphql import ExecutionResult
 
     from undine.typing import DjangoRequestProtocol, DjangoResponseProtocol
 
@@ -36,10 +37,11 @@ __all__ = [
 @require_graphql_request_sync
 def graphql_view_sync(request: DjangoRequestProtocol) -> DjangoResponseProtocol:
     """A sync view for GraphQL requests."""
+    result: ExecutionResult
     try:
         params = GraphQLRequestParamsParser.run(request)
     except (GraphQLError, GraphQLErrorGroup) as error:
-        result = get_error_execution_result(error)
+        result = get_request_error_result(error)
     else:
         result = execute_graphql_http_sync(params, request)
 
@@ -62,10 +64,11 @@ async def graphql_view_async(request: DjangoRequestProtocol) -> DjangoResponsePr
     if request.response_content_type.match("multipart/mixed; boundary=graphql"):
         return await _handle_incremental(request)
 
+    result: ExecutionResult
     try:
         params = await GraphQLRequestParamsParser.run_async(request)
     except (GraphQLError, GraphQLErrorGroup) as error:
-        result = get_error_execution_result(error)
+        result = get_request_error_result(error)
     else:
         result = await execute_graphql_http_async(params, request)  # type: ignore[assignment]
 
@@ -84,7 +87,7 @@ async def _handle_event_stream(request: DjangoRequestProtocol) -> DjangoResponse
     try:
         params = await GraphQLRequestParamsParser.run_async(request)
     except (GraphQLError, GraphQLErrorGroup) as error:
-        result = get_error_execution_result(error)
+        result = get_request_error_result(error)
         event_stream = result_to_sse_dc(result)
     else:
         event_stream = execute_graphql_sse_dc(params=params, request=request)
@@ -101,7 +104,7 @@ async def _handle_multipart_mixed(request: DjangoRequestProtocol) -> DjangoRespo
     try:
         params = await GraphQLRequestParamsParser.run_async(request)
     except (GraphQLError, GraphQLErrorGroup) as error:
-        result = get_error_execution_result(error)
+        result = get_request_error_result(error)
         event_stream = result_to_multipart_mixed_response(result)
     else:
         event_stream = execute_graphql_multipart_mixed(params, request)
@@ -124,7 +127,7 @@ async def _handle_incremental(request: DjangoRequestProtocol) -> DjangoResponseP
     try:
         params = await GraphQLRequestParamsParser.run_async(request)
     except (GraphQLError, GraphQLErrorGroup) as error:
-        result = get_error_execution_result(error)
+        result = get_request_error_result(error)
         event_stream = result_to_incremental_response(result)
     else:
         event_stream = execute_graphql_incremental(params, request)

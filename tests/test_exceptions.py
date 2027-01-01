@@ -999,13 +999,13 @@ class GQLErrorParams(NamedTuple):
             cls=GraphQLMissingDocumentError,
             args={},
             message="Could not find GraphQL document or persisted document based on request data.",
-            extensions={"error_code": "MISSING_GRAPHQL_DOCUMENT_PARAMETER", "status_code": 400},
+            extensions={"error_code": "MISSING_GRAPHQL_DOCUMENT_PARAMETER", "status_code": 422},
         ),
         GraphQLMissingDocumentIDError.__name__: GQLErrorParams(
             cls=GraphQLMissingDocumentIDError,
             args={},
             message="Could not find persisted document based on request data.",
-            extensions={"error_code": "MISSING_GRAPHQL_DOCUMENT_PARAMETER", "status_code": 400},
+            extensions={"error_code": "MISSING_GRAPHQL_DOCUMENT_PARAMETER", "status_code": 422},
         ),
         GraphQLMissingFileMapError.__name__: GQLErrorParams(
             cls=GraphQLMissingFileMapError,
@@ -1038,7 +1038,7 @@ class GQLErrorParams(NamedTuple):
             cls=GraphQLMissingQueryError,
             args={},
             message="Request data must contain a `query` string describing the graphql document.",
-            extensions={"error_code": "MISSING_GRAPHQL_QUERY_PARAMETER", "status_code": 400},
+            extensions={"error_code": "MISSING_GRAPHQL_QUERY_PARAMETER", "status_code": 422},
         ),
         GraphQLModelConstraintViolationError.__name__: GQLErrorParams(
             cls=GraphQLModelConstraintViolationError,

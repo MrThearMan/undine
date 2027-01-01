@@ -73,7 +73,6 @@ async def test_execution_timeout__executor_build_error(graphql_async, undine_set
     response = await graphql_async("query ($value: Int!) { example(value: $value) }", variables={"value": "foo"})
 
     assert response.json == {
-        "data": None,
         "errors": [
             {
                 "message": "Variable '$value' has invalid value: Int cannot represent non-integer value: 'foo'",

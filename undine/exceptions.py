@@ -1105,7 +1105,7 @@ class GraphQLMissingDocumentError(GraphQLStatusError):
     """Error raised if a graphql document could not be found from the request."""
 
     msg = "Could not find GraphQL document or persisted document based on request data."
-    status = HTTPStatus.BAD_REQUEST
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
     code = UndineErrorCodes.MISSING_GRAPHQL_DOCUMENT_PARAMETER
 
 
@@ -1113,7 +1113,7 @@ class GraphQLMissingDocumentIDError(GraphQLStatusError):
     """Error raised if persisted document id is missing from the request."""
 
     msg = "Could not find persisted document based on request data."
-    status = HTTPStatus.BAD_REQUEST
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
     code = UndineErrorCodes.MISSING_GRAPHQL_DOCUMENT_PARAMETER
 
 
@@ -1156,7 +1156,7 @@ class GraphQLMissingQueryError(GraphQLStatusError):
     """Error raised when query string is missing from the request."""
 
     msg = "Request data must contain a `query` string describing the graphql document."
-    status = HTTPStatus.BAD_REQUEST
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
     code = UndineErrorCodes.MISSING_GRAPHQL_QUERY_PARAMETER
 
 

@@ -15,6 +15,7 @@ from graphql import (
     GraphQLSchema,
     GraphQLString,
     InitialIncrementalExecutionResult,
+    OperationType,
     SubsequentIncrementalExecutionResult,
     parse,
 )
@@ -613,7 +614,7 @@ def test_validate_http__subscription_not_allowed(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=MockRequest(method="POST"))
     context.document = parse("subscription { testing }")
 
-    _validate_http(context)
+    _validate_http(context, OperationType.SUBSCRIPTION)
 
     assert context.result is not None
     assert context.result.errors is not None
@@ -638,7 +639,7 @@ def test_validate_multipart_mixed__query_not_allowed(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("query { testing }")
 
-    _validate_multipart_mixed(context)
+    _validate_multipart_mixed(context, OperationType.QUERY)
 
     assert context.result is not None
     assert context.result.errors is not None
@@ -663,7 +664,7 @@ def test_validate_multipart_mixed__mutation_non_post(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
-    _validate_multipart_mixed(context)
+    _validate_multipart_mixed(context, OperationType.MUTATION)
 
     assert context.result is not None
     assert context.result.errors is not None
@@ -687,7 +688,7 @@ def test_validate_incremental__disabled(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("query { testing }")
 
-    _validate_incremental(context)
+    _validate_incremental(context, OperationType.QUERY)
 
     assert context.result is not None
     assert context.result.errors is not None
@@ -708,7 +709,7 @@ def test_validate_incremental__mutation_non_post(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
-    _validate_incremental(context)
+    _validate_incremental(context, OperationType.MUTATION)
 
     assert context.result is not None
     assert context.result.errors is not None
@@ -729,7 +730,7 @@ def test_validate_incremental__subscription(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("subscription { testing }")
 
-    _validate_incremental(context)
+    _validate_incremental(context, OperationType.SUBSCRIPTION)
 
     assert context.result is not None
     assert context.result.errors is not None
@@ -750,7 +751,7 @@ def test_validate_sse__mutation_non_post(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
-    _validate_sse(context)
+    _validate_sse(context, OperationType.MUTATION)
 
     assert context.result is not None
     assert context.result.errors is not None
@@ -1521,7 +1522,7 @@ def test_validate_multipart_mixed__mutation_not_allowed(undine_settings) -> None
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
-    _validate_multipart_mixed(context)
+    _validate_multipart_mixed(context, OperationType.MUTATION)
 
     assert context.result is not None
     assert context.result.errors is not None
@@ -1546,7 +1547,7 @@ def test_validate_multipart_mixed__mutation_allowed_post(undine_settings) -> Non
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
-    _validate_multipart_mixed(context)
+    _validate_multipart_mixed(context, OperationType.MUTATION)
 
     # No error - mutation is allowed with POST
     assert context.result is None
@@ -1566,7 +1567,7 @@ def test_validate_sse__mutation_not_allowed(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
-    _validate_sse(context)
+    _validate_sse(context, OperationType.MUTATION)
 
     assert context.result is not None
     assert context.result.errors is not None
@@ -1587,7 +1588,7 @@ def test_validate_sse__mutation_allowed_post(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
-    _validate_sse(context)
+    _validate_sse(context, OperationType.MUTATION)
 
     # No error for allowed POST mutation
     assert context.result is None
@@ -1607,7 +1608,7 @@ def test_validate_websockets__mutation_not_allowed(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
-    _validate_websockets(context)
+    _validate_websockets(context, OperationType.MUTATION)
 
     assert context.result is not None
     assert context.result.errors is not None
@@ -1629,7 +1630,7 @@ def test_validate_websockets__query_allowed_mutation_allowed(undine_settings) ->
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
-    _validate_websockets(context)
+    _validate_websockets(context, OperationType.MUTATION)
 
     assert context.result is None
 
@@ -1862,7 +1863,7 @@ def test_validate_multipart_mixed__query_allowed_fall_through(undine_settings) -
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("query { testing }")
 
-    _validate_multipart_mixed(context)
+    _validate_multipart_mixed(context, OperationType.QUERY)
 
     assert context.result is None
 
@@ -1881,7 +1882,7 @@ def test_validate_incremental__query_post_fall_through(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("query { testing }")
 
-    _validate_incremental(context)
+    _validate_incremental(context, OperationType.QUERY)
 
     assert context.result is None
 
@@ -1900,7 +1901,7 @@ def test_validate_sse__query_allowed_fall_through(undine_settings) -> None:
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("query { testing }")
 
-    _validate_sse(context)
+    _validate_sse(context, OperationType.QUERY)
 
     assert context.result is None
 

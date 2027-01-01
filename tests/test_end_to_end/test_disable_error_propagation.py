@@ -120,7 +120,6 @@ def test_disable_error_propagation__not_enabled(graphql, undine_settings) -> Non
     response = graphql("query @experimental_disableErrorPropagation { example }")
 
     assert response.json == {
-        "data": None,
         "errors": [
             {
                 "message": "Unknown directive '@experimental_disableErrorPropagation'.",
