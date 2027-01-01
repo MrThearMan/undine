@@ -27,6 +27,7 @@ async def load(keys: list[int]) -> list[str]:  # noqa: RUF029
 loader = DataLoader(load_fn=load)
 loader.load(1)
 loader.clear(1)
+loader.primes(loader, key_fn=int)
 
 
 class TaskType(QueryType[Task]):

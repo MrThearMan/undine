@@ -47,6 +47,7 @@ from urllib3.fields import RequestField
 
 from example_project.app.management.commands.public_api import SEVERITY_ORDER
 from example_project.app.models import Comment, Project, Report, Task
+from undine.dataloaders import dataloader_operation
 from undine.exceptions import UndineError
 from undine.http.params import GraphQLHttpParams
 from undine.lifecycle.hooks import LifecycleHook, LifecycleHookContext
@@ -67,6 +68,7 @@ if TYPE_CHECKING:
     from pytest_django import DjangoDbBlocker
 
     from example_project.app.management.commands.public_api import Classification
+    from undine.dataloaders import DataLoader, DataLoaderState
     from undine.typing import RequestMethod
 
 __all__ = [
@@ -485,6 +487,19 @@ def mock_gql_info(  # noqa: PLR0913
         abort_signal=abort_signal,
         async_helpers=None,
     )
+
+
+@contextmanager
+def dataloader_test_operation() -> Generator[GQLContext, None, None]:
+    """Use DataLoaders as if in a GraphQL operation with a new context."""
+    context = GQLContext(request=MockRequest())
+    with dataloader_operation(context):
+        yield context
+
+
+def dataloader_state[TKey, TResult](loader: DataLoader[TKey, TResult]) -> DataLoaderState[TKey, TResult]:
+    """Get the state of the given DataLoader in the current GraphQL operation."""
+    return loader._get_state()  # noqa: SLF001
 
 
 @contextmanager

@@ -36,8 +36,9 @@ Avoid: Optimization results (when meaning the in-flight accumulator)
 
 ## Data loader
 
-A request-scoped batch loader for resolving related objects asynchronously without N+1
-queries.
+A batch loader for resolving related objects asynchronously without N+1 queries.
+The data loader object is module-level configuration. Its reused loads and batches are
+operation-scoped (event-scoped for subscriptions).
 
 Avoid: DataLoader (in prose), batch loader
 

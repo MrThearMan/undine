@@ -512,6 +512,7 @@ undine.typing.UndineErrorCodes.CANNOT_USE_WEBSOCKETS_FOR_MUTATIONS = 'CANNOT_USE
 undine.typing.UndineErrorCodes.CANNOT_USE_WEBSOCKETS_FOR_QUERIES = 'CANNOT_USE_WEBSOCKETS_FOR_QUERIES'
 undine.typing.UndineErrorCodes.CONTENT_TYPE_MISSING = 'CONTENT_TYPE_MISSING'
 undine.typing.UndineErrorCodes.DATA_LOADER_DID_NOT_RETURN_SORTED_SEQUENCE = 'DATA_LOADER_DID_NOT_RETURN_SORTED_SEQUENCE'
+undine.typing.UndineErrorCodes.DATA_LOADER_OUTSIDE_OPERATION = 'DATA_LOADER_OUTSIDE_OPERATION'
 undine.typing.UndineErrorCodes.DATA_LOADER_PRIMING_ERROR = 'DATA_LOADER_PRIMING_ERROR'
 undine.typing.UndineErrorCodes.DATA_LOADER_WRONG_NUMBER_OF_VALUES_RETURNED = 'DATA_LOADER_WRONG_NUMBER_OF_VALUES_RETURNED'
 undine.typing.UndineErrorCodes.DUPLICATE_PRIMARY_KEYS = 'DUPLICATE_PRIMARY_KEYS'
@@ -871,6 +872,10 @@ undine.DataLoader.prime_many [0] positional-or-keyword self
 undine.DataLoader.prime_many [1] positional-or-keyword keys: SortedSequence[TKey]
 undine.DataLoader.prime_many [2] positional-or-keyword values: SortedSequenceWithErrors[TResult]
 undine.DataLoader.prime_many [3] keyword-only can_prime_pending_loads: bool = False
+undine.DataLoader.primes -> Self
+undine.DataLoader.primes [0] positional-or-keyword self
+undine.DataLoader.primes [1] positional-or-keyword other_loader: DataLoader[TOtherKey, TResult]
+undine.DataLoader.primes [2] keyword-only key_fn: Callable[[TResult], TOtherKey]
 undine.Directive.__call__ -> T
 undine.Directive.__call__ [0] positional-only self
 undine.Directive.__call__ [1] positional-only other: T

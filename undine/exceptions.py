@@ -971,6 +971,14 @@ class GraphQLDataLoaderDidNotReturnSortedSequenceError(GraphQLStatusError):
     code = UndineErrorCodes.DATA_LOADER_DID_NOT_RETURN_SORTED_SEQUENCE
 
 
+class GraphQLDataLoaderOutsideOperationError(GraphQLStatusError):
+    """Error raised when a data loader is used outside a GraphQL operation."""
+
+    msg = "DataLoader can only be used during a GraphQL operation executed by Undine."
+    status = HTTPStatus.INTERNAL_SERVER_ERROR
+    code = UndineErrorCodes.DATA_LOADER_OUTSIDE_OPERATION
+
+
 class GraphQLDataLoaderPrimingError(GraphQLStatusError):
     """Error raised when trying to prime keys and values of different lengths."""
 

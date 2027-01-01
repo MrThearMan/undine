@@ -27,6 +27,7 @@ from graphql.execution.executor import to_nodes
 from graphql.execution.incremental.incremental_executor import IncrementalExecutor
 
 from undine.core.reflection import cancel_awaitable
+from undine.dataloaders import dataloader_operation
 from undine.exceptions import (
     GraphQLAsyncNotSupportedError,
     GraphQLCannotUseHTTPForMutationsNonPostRequestError,
@@ -214,7 +215,8 @@ def _execute_sync(context: LifecycleHookContext) -> ExecutionResult:
         context.result = get_error_execution_result(error)
         return context.result
 
-    result = _execute(executor)
+    with dataloader_operation(executor.context_value):
+        result = _execute(executor)
 
     if executor.is_awaitable(result):
         with _ignore_never_awaited_coroutines():
@@ -367,14 +369,19 @@ async def _execute_async_with_timeout(
         context.result = get_error_execution_result(error)
         return context.result
 
-    result = _execute(executor)
+    with dataloader_operation(executor.context_value):
+        result = _execute(executor)
 
-    if result is None:  # pragma: no cover
-        context.result = get_error_execution_result(GraphQLNoExecutionResultError())
-        return context.result
+        if result is None:  # pragma: no cover
+            context.result = get_error_execution_result(GraphQLNoExecutionResultError())
+            return context.result
 
-    if executor.is_awaitable(result):
-        result = await result  # type: ignore[misc]
+        if executor.is_awaitable(result):
+            result = await result  # type: ignore[misc]
+
+    if isinstance(result, ExperimentalIncrementalExecutionResults):
+        subsequent_results = _with_dataloader_operation(result.subsequent_results, executor.context_value)
+        result = result._replace(subsequent_results=subsequent_results)
 
     context.result = result
     return context.result  # type: ignore[return-value]
@@ -543,12 +550,34 @@ async def _execute_event(payload: Any, executor: UndineExecutor) -> ExecutionRes
         return get_error_execution_result(payload)
 
     event_executor: UndineExecutor = executor.build_per_event_executor(payload)  # type: ignore[assignment]
-    # Result cannot be incremental for a subscription
-    result: AwaitableOrValue[ExecutionResult] = _execute(event_executor)  # type: ignore[assignment]
-    return await result if event_executor.is_awaitable(result) else result  # type: ignore[misc,return-value]
+
+    # The per-event executor shares the operation's context, so DataLoader loads must be reset
+    # so that they are not reused between events.
+    event_executor.context_value.undine_internal.dataloader_states.clear()
+
+    with dataloader_operation(event_executor.context_value):
+        # Result cannot be incremental for a subscription
+        result: AwaitableOrValue[ExecutionResult] = _execute(event_executor)  # type: ignore[assignment]
+        return await result if event_executor.is_awaitable(result) else result  # type: ignore[misc,return-value]
 
 
 # Helpers
+
+
+async def _with_dataloader_operation[T](results: AsyncGenerator[T], context: GQLContext) -> AsyncGenerator[T]:
+    """
+    Subsequent results of an incremental operation are executed while they are consumed,
+    which happens outside the operation's execution. Use the operation's DataLoader state for that work too.
+    """
+    async with aclosing(results):
+        while True:
+            with dataloader_operation(context):
+                try:
+                    result = await anext(results)
+                except StopAsyncIteration:
+                    return
+
+            yield result
 
 
 def _validate_http(context: LifecycleHookContext) -> None:

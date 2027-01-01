@@ -55,6 +55,7 @@ from undine.exceptions import (
     GraphQLCannotUseWebSocketsForQueriesError,
     GraphQLChoicesEnumNameCollisionError,
     GraphQLDataLoaderDidNotReturnSortedSequenceError,
+    GraphQLDataLoaderOutsideOperationError,
     GraphQLDataLoaderPrimingError,
     GraphQLDataLoaderWrongNumberOfValuesReturnedError,
     GraphQLDuplicatePrimaryKeysError,
@@ -892,6 +893,12 @@ class GQLErrorParams(NamedTuple):
             args={"got": set},
             message="DataLoader returned wrong type of object, got 'set' but expected 'list' or 'tuple'",
             extensions={"error_code": "DATA_LOADER_DID_NOT_RETURN_SORTED_SEQUENCE", "status_code": 500},
+        ),
+        GraphQLDataLoaderOutsideOperationError.__name__: GQLErrorParams(
+            cls=GraphQLDataLoaderOutsideOperationError,
+            args={},
+            message="DataLoader can only be used during a GraphQL operation executed by Undine.",
+            extensions={"error_code": "DATA_LOADER_OUTSIDE_OPERATION", "status_code": 500},
         ),
         GraphQLDataLoaderPrimingError.__name__: GQLErrorParams(
             cls=GraphQLDataLoaderPrimingError,
