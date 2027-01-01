@@ -60,7 +60,7 @@ class DataLoader[TKey, TResult]:
 
         :param load_fn: Coroutine function used to load the data for the given keys.
         :param max_batch_size: Maximum number of keys to load in a single batch.
-                                If `None`, all keys will be loaded in a single batch.
+                                If `None` or `0`, all keys will be loaded in a single batch.
         :param reuse_loads: Whether loads should be reused for the same load key.
         :param key_hash_fn: Function used to generate a hash from a load key.
                             Loads with the same hash will be reused if `reuse_loads` is `True`.
@@ -227,7 +227,6 @@ class DataLoader[TKey, TResult]:
         return batch
 
     def _is_full(self, batch: DataLoaderBatch[TKey, TResult]) -> bool:
-        # Zero means no limit, same as `None`.
         if not self.max_batch_size:
             return False
         return len(batch.loads) >= self.max_batch_size

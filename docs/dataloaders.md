@@ -112,6 +112,7 @@ If you want to limit the number of keys that are loaded in a single batch, you c
 
 In this case, limiting the maximum batch size will ensure that we don't send too many
 concurrent requests to the external API, which can help avoid timeouts and rate limits.
+A `max_batch_size` of `None` (the default) or `0` means that the batch size is not limited.
 
 ### Reusing loads
 
@@ -169,6 +170,7 @@ for example, if loads for a pokemon can happen by the pokemon's name or its ID.
 In this case, you can use `DataLoader.primes` to prime another `DataLoader` with the values
 loaded by a `DataLoader`. The `key_fn` argument returns the key in the other `DataLoader`
 for a loaded value. Pending loads in the other `DataLoader` are also primed, but errors are not.
+If `key_fn` raises an error, the error is logged, and the other `DataLoader` loads its values itself.
 
 You should also provide a common `asyncio.Lock` for the `DataLoaders`. This puts them in the same
 lock group, so that in one GraphQL operation, their load functions run one at a time.
