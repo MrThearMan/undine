@@ -50,7 +50,7 @@ from undine import (
 from undine.directives import AtomicDirective, CacheRulesDirective, ComplexityDirective, Directive, DirectiveArgument
 from undine.query.interface_type import InterfaceField
 from undine.relay import Node
-from undine.scalars import ScalarType
+from undine.scalars import GraphQLBigInt, ScalarType
 from undine.schema.sdl_printer import SDLPrinter
 from undine.typing import DjangoExpression
 
@@ -68,7 +68,7 @@ def directive_filter(directive: GraphQLDirective) -> bool:
 
 
 def type_filter(named_type: GraphQLNamedType) -> bool:
-    return SDLPrinter.default_type_filter(named_type)
+    return SDLPrinter.default_type_filter(named_type) and named_type is not GraphQLBigInt
 
 
 def print_schema(schema: GraphQLSchema) -> str:
@@ -455,14 +455,7 @@ def test_sdl_printer__query_type__single() -> None:
     schema = create_schema(query=Query)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           name: String!
         }
@@ -472,7 +465,7 @@ def test_sdl_printer__query_type__single() -> None:
             pk: BigInt!
           ): TaskType! @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -552,14 +545,7 @@ def test_sdl_printer__query_type__deprecation_reason() -> None:
     schema = create_schema(query=Query)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           name: String! @deprecated(reason: "Deprecated field.")
         }
@@ -569,7 +555,7 @@ def test_sdl_printer__query_type__deprecation_reason() -> None:
             pk: BigInt!
           ): TaskType! @deprecated(reason: "Deprecated entrypoint.") @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -583,14 +569,7 @@ def test_sdl_printer__query_type__complexity() -> None:
     schema = create_schema(query=Query)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           name: String! @complexity(value: 1)
         }
@@ -600,7 +579,7 @@ def test_sdl_printer__query_type__complexity() -> None:
             pk: BigInt!
           ): TaskType! @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -620,14 +599,7 @@ def test_sdl_printer__query_type__calculation() -> None:
     schema = create_schema(query=Query)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           calc(
             value: Int!
@@ -639,7 +611,7 @@ def test_sdl_printer__query_type__calculation() -> None:
             pk: BigInt!
           ): TaskType! @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -659,14 +631,7 @@ def test_sdl_printer__query_type__calculation__deprecation_reason() -> None:
     schema = create_schema(query=Query)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           calc(
             value: Int @deprecated(reason: "Deprecated argument.")
@@ -678,7 +643,7 @@ def test_sdl_printer__query_type__calculation__deprecation_reason() -> None:
             pk: BigInt!
           ): TaskType! @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -696,14 +661,7 @@ def test_sdl_printer__query_type__relation() -> None:
     schema = create_schema(query=Query)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type ProjectType {
           name: String!
         }
@@ -718,7 +676,7 @@ def test_sdl_printer__query_type__relation() -> None:
             pk: BigInt!
           ): TaskType! @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -738,14 +696,7 @@ def test_sdl_printer__mutation_type__single() -> None:
     schema = create_schema(query=Query, mutation=Mutation)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           name: String!
         }
@@ -765,7 +716,7 @@ def test_sdl_printer__mutation_type__single() -> None:
             input: TaskCreateMutation!
           ): TaskType! @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -785,14 +736,7 @@ def test_sdl_printer__mutation_type__many() -> None:
     schema = create_schema(query=Query, mutation=Mutation)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           name: String!
         }
@@ -812,7 +756,7 @@ def test_sdl_printer__mutation_type__many() -> None:
             input: [TaskCreateMutation!]!
           ): [TaskType!]! @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -832,14 +776,7 @@ def test_sdl_printer__mutation_type__deprecation_reason() -> None:
     schema = create_schema(query=Query, mutation=Mutation)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           name: String!
         }
@@ -859,7 +796,7 @@ def test_sdl_printer__mutation_type__deprecation_reason() -> None:
             input: TaskCreateMutation!
           ): TaskType! @deprecated(reason: "Deprecated entrypoint.") @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -874,13 +811,6 @@ def test_sdl_printer__schema_with_description() -> None:
 
     assert print_schema(schema) == gql_dedent(
         '''
-        """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           name: String!
         }
@@ -909,14 +839,7 @@ def test_sdl_printer__custom_query_root_type() -> None:
     schema = create_schema(query=CustomQuery)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           name: String!
         }
@@ -930,7 +853,7 @@ def test_sdl_printer__custom_query_root_type() -> None:
         schema {
           query: CustomQuery
         }
-        '''
+        """
     )
 
 
@@ -950,14 +873,7 @@ def test_sdl_printer__custom_mutation_root_type() -> None:
     schema = create_schema(query=Query, mutation=CustomMutation)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           name: String!
         }
@@ -982,7 +898,7 @@ def test_sdl_printer__custom_mutation_root_type() -> None:
           query: Query
           mutation: CustomMutation
         }
-        '''
+        """
     )
 
 
@@ -999,17 +915,10 @@ def test_sdl_printer__schema_with_directive() -> None:
     schema = create_schema(query=Query, schema_definition_directives=[VersionDirective(version="v1.0.0")])
 
     assert print_schema(schema) == gql_dedent(
-        '''
+        """
         directive @version(
           version: String!
         ) on SCHEMA
-
-        """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
 
         type TaskType {
           name: String!
@@ -1024,7 +933,7 @@ def test_sdl_printer__schema_with_directive() -> None:
         schema @version(version: "v1.0.0") {
           query: Query
         }
-        '''
+        """
     )
 
 
@@ -1039,13 +948,6 @@ def test_sdl_printer__interface_type() -> None:
 
     assert print_schema(schema) == gql_dedent(
         '''
-        """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         """An interface for objects with Global IDs."""
         interface Node {
           """The Global ID of an object."""
@@ -1080,13 +982,6 @@ def test_sdl_printer__interface_type__multiple() -> None:
 
     assert print_schema(schema) == gql_dedent(
         '''
-        """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         interface Named {
           name: String!
         }
@@ -1125,13 +1020,6 @@ def test_sdl_printer__interface_type__hierarchical() -> None:
 
     assert print_schema(schema) == gql_dedent(
         '''
-        """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         interface Named implements Node {
           """The Global ID of an object."""
           id: ID!
@@ -1171,14 +1059,7 @@ def test_sdl_printer__interface_type__deprecation_reason() -> None:
     schema = create_schema(query=Query)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         interface Named {
           name: String! @deprecated(reason: "Deprecated field.")
         }
@@ -1192,7 +1073,7 @@ def test_sdl_printer__interface_type__deprecation_reason() -> None:
             pk: BigInt!
           ): TaskType! @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -1241,13 +1122,6 @@ def test_sdl_printer__custom_scalar() -> None:
     assert print_schema(schema) == gql_dedent(
         '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
-        """
         Represents a date and time value as specified by ISO 8601.
         Maps to the Python `datetime.datetime` type.
         """
@@ -1285,14 +1159,7 @@ def test_sdl_printer__custom_scalar_with_specified_by_url() -> None:
     schema = create_schema(query=Query)
 
     assert print_schema(schema) == gql_dedent(
-        '''
         """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         scalar MyScalar @specifiedBy(url: "https://example.com/foo_spec")
 
         type TaskType {
@@ -1304,7 +1171,7 @@ def test_sdl_printer__custom_scalar_with_specified_by_url() -> None:
             pk: BigInt!
           ): TaskType! @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -1326,18 +1193,11 @@ def test_sdl_printer__custom_directive() -> None:
     schema = create_schema(query=Query)
 
     assert print_schema(schema) == gql_dedent(
-        '''
+        """
         directive @myDirective(
           intArg: Int! = -1
           stringArg: String!
         ) on FIELD_DEFINITION | OBJECT
-
-        """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
 
         type TaskType {
           name: String! @myDirective(intArg: 1, stringArg: "foo")
@@ -1348,7 +1208,7 @@ def test_sdl_printer__custom_directive() -> None:
             pk: BigInt!
           ): TaskType! @complexity(value: 1)
         }
-        '''
+        """
     )
 
 
@@ -1363,13 +1223,6 @@ def test_sdl_printer__description__short() -> None:
 
     assert print_schema(schema) == gql_dedent(
         '''
-        """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           """Short description"""
           name: String!
@@ -1395,13 +1248,6 @@ def test_sdl_printer__description__long() -> None:
 
     assert print_schema(schema) == gql_dedent(
         '''
-        """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           """
           Very long description that should be wrapped using multiline block comment string.
@@ -1429,13 +1275,6 @@ def test_sdl_printer__description__empty() -> None:
 
     assert print_schema(schema) == gql_dedent(
         '''
-        """
-        Represents a 64-bit signed integer as a string, so that clients can keep its exact value.
-        Accepts both a string and an integer as input.
-        Maps to the Python `int` type.
-        """
-        scalar BigInt
-
         type TaskType {
           """"""
           name: String!
