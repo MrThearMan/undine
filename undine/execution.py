@@ -27,7 +27,7 @@ from graphql.execution.executor import to_nodes
 from graphql.execution.incremental.incremental_executor import IncrementalExecutor
 
 from undine.core.reflection import cancel_awaitable
-from undine.dataloaders import dataloader_operation
+from undine.dataloaders import dataloader_operation, reset_dataloader_states
 from undine.exceptions import (
     GraphQLAsyncNotSupportedError,
     GraphQLCannotUseHTTPForMutationsNonPostRequestError,
@@ -493,9 +493,10 @@ async def _create_source_event_stream(executor: UndineExecutor) -> AsyncIterable
     each of which triggers a GraphQL execution for that event.
     """
     try:
-        event_stream = execute_subscription(executor)
-        if executor.is_awaitable(event_stream):
-            event_stream = await event_stream
+        with dataloader_operation(executor.context_value):
+            event_stream = execute_subscription(executor)
+            if executor.is_awaitable(event_stream):
+                event_stream = await event_stream
 
     except GraphQLError as error:
         return get_error_execution_result(error)
@@ -532,13 +533,22 @@ async def _map_source_to_response(
             async with ExecutionLifecycleHookManager(hooks=context.lifecycle_hooks):
                 if context.result is None:
                     try:
-                        payload = await anext(stream)
+                        payload = await _next_payload(stream=stream, executor=executor)
                     except StopAsyncIteration:
                         break
 
                     context.result = await _execute_event(payload=payload, executor=executor)
 
             yield context.result  # type: ignore[misc]
+
+
+async def _next_payload(stream: AsyncIterator[Any], executor: UndineExecutor) -> Any:
+    # All events share the operation's context, so DataLoader states are reset
+    # for each event. Producing and executing an event use the same state.
+    reset_dataloader_states(executor.context_value)
+
+    with dataloader_operation(executor.context_value):
+        return await anext(stream)
 
 
 async def _execute_event(payload: Any, executor: UndineExecutor) -> ExecutionResult:
@@ -550,10 +560,6 @@ async def _execute_event(payload: Any, executor: UndineExecutor) -> ExecutionRes
         return get_error_execution_result(payload)
 
     event_executor: UndineExecutor = executor.build_per_event_executor(payload)  # type: ignore[assignment]
-
-    # The per-event executor shares the operation's context, so DataLoader loads must be reset
-    # so that they are not reused between events.
-    event_executor.context_value.undine_internal.dataloader_states.clear()
 
     with dataloader_operation(event_executor.context_value):
         # Result cannot be incremental for a subscription

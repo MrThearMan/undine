@@ -25,6 +25,23 @@ __all__ = [
 ]
 
 
+@contextmanager
+def dataloader_operation(context: GQLContext) -> Generator[None, None, None]:
+    """
+    Make DataLoaders use the state of the GraphQL operation with the given context.
+    Tasks created inside this block copy the context, so they also use the same state.
+    """
+    token = _operation_context.set(context)
+    try:
+        yield
+    finally:
+        _operation_context.reset(token)
+
+
+def reset_dataloader_states(context: GQLContext) -> None:
+    context.undine_internal.dataloader_states.clear()
+
+
 class DataLoader[TKey, TResult]:
     """A utility for loading data in batches. Requires an async server."""
 
@@ -84,12 +101,10 @@ class DataLoader[TKey, TResult]:
             if load is not None and not load.future.cancelled():
                 return load.future
 
-        if self._should_create_new_batch(state):
-            state.current_batch = DataLoaderBatch(loader=self, lock=state.lock)
+        batch = self._get_open_batch(state)
+        load = _create_load(key)
 
-        load = DataLoaderFuture(key=key, future=get_running_loop().create_future())
-
-        state.current_batch.loads.append(load)  # type: ignore[union-attr]
+        batch.loads.append(load)
         if self.reuse_loads:
             state.reusable_loads[self.key_hash_fn(key)] = load
 
@@ -173,7 +188,7 @@ class DataLoader[TKey, TResult]:
             # There might be loads for the same keys in the current batch
             # if a load was first cleared and then primed again.
             loads_changed = True
-            load = DataLoaderFuture(key=key, future=get_running_loop().create_future())
+            load = _create_load(key)
             state.reusable_loads[key_hash] = load
             _set_future(load.future, value)
 
@@ -183,7 +198,6 @@ class DataLoader[TKey, TResult]:
         return self
 
     def _get_state(self) -> DataLoaderState[TKey, TResult]:
-        """Get the state of this DataLoader in the current GraphQL operation."""
         context = _operation_context.get(None)
         if context is None:
             raise GraphQLDataLoaderOutsideOperationError
@@ -191,24 +205,29 @@ class DataLoader[TKey, TResult]:
         states = context.undine_internal.dataloader_states
         state = states.get(self)
         if state is None:
-            state = DataLoaderState(lock=self._get_operation_lock(states))
+            lock = self._get_operation_lock(states)
+            state = DataLoaderState(lock=lock)
             states[self] = state
 
         return state
 
     def _get_operation_lock(self, states: dict[DataLoader[Any, Any], DataLoaderState[Any, Any]]) -> asyncio.Lock:
-        """Get the lock for this DataLoader's lock group in the current GraphQL operation."""
+        # DataLoaders in the same lock group share one lock in each operation.
         if self.lock_group is not None:
             for loader, state in states.items():
                 if loader.lock_group is self.lock_group:
                     return state.lock
         return asyncio.Lock()
 
-    def _should_create_new_batch(self, state: DataLoaderState[TKey, TResult]) -> bool:
-        current_batch = state.current_batch
-        if current_batch is None or current_batch.dispatched:
-            return True
-        return bool(self.max_batch_size and len(current_batch.loads) >= self.max_batch_size)
+    def _get_open_batch(self, state: DataLoaderState[TKey, TResult]) -> DataLoaderBatch[TKey, TResult]:
+        batch = state.current_batch
+        if batch is None or batch.dispatched or self._is_full(batch):
+            batch = DataLoaderBatch(loader=self, lock=state.lock)
+            state.current_batch = batch
+        return batch
+
+    def _is_full(self, batch: DataLoaderBatch[TKey, TResult]) -> bool:
+        return self.max_batch_size is not None and len(batch.loads) >= self.max_batch_size
 
     def _prime_batch(
         self,
@@ -221,9 +240,6 @@ class DataLoader[TKey, TResult]:
         current_batch = state.current_batch
         if current_batch is None or current_batch.dispatched:
             return
-
-        if len(keys) != len(values):
-            raise GraphQLDataLoaderPrimingError(keys=len(keys), values=len(values))
 
         batch_updated = False
 
@@ -238,19 +254,6 @@ class DataLoader[TKey, TResult]:
 
         if batch_updated:
             current_batch.loads[:] = [load for load in current_batch.loads if not load.future.done()]
-
-
-@contextmanager
-def dataloader_operation(context: GQLContext) -> Generator[None, None, None]:
-    """
-    Make DataLoaders use the state of the GraphQL operation with the given context.
-    Tasks created inside this block copy the context, so they also use the same state.
-    """
-    token = _operation_context.set(context)
-    try:
-        yield
-    finally:
-        _operation_context.reset(token)
 
 
 @dataclasses.dataclass(slots=True, kw_only=True)
@@ -300,10 +303,10 @@ class DataLoaderBatch[TKey, TResult]:
     """Whether the batch has started loading data or not."""
 
     def __post_init__(self) -> None:
-        if not self.dispatched:
-            # Schedule the batch to be dispatched after all resolvers in the operation have been executed.
-            # This also retains the reference to the batch if a new batch is created.
-            get_running_loop().create_task(self.dispatch())
+        # Schedule the batch to be dispatched after all resolvers in the operation have been executed.
+        # This also retains the reference to the batch if a new batch is created.
+        dispatch = self.dispatch()
+        get_running_loop().create_task(dispatch)
 
     async def dispatch(self) -> None:
         """Execute the load function and set the results for the loads in the batch."""
@@ -325,6 +328,10 @@ class DataLoaderBatch[TKey, TResult]:
                 if len(values) != len(keys):
                     raise GraphQLDataLoaderWrongNumberOfValuesReturnedError(got=len(values), expected=len(keys))  # noqa: TRY301
 
+                # Priming runs user code (`key_fn`), so its errors are set to the loads of this batch.
+                for link in self.loader.priming_links:
+                    link.prime(values)
+
             except Exception as error:  # noqa: BLE001
                 for load in self.loads:
                     if not load.future.done():
@@ -335,12 +342,10 @@ class DataLoaderBatch[TKey, TResult]:
                 if not load.future.done():
                     _set_future(load.future, value)
 
-            for link in self.loader.priming_links:
-                link.prime(values)
-
     def load(self, keys: list[TKey]) -> asyncio.Task[SortedSequenceWithErrors[TResult]]:
         """Schedule the load function to run with the given keys."""
-        load_function_task = get_running_loop().create_task(self.loader.load_fn(keys))
+        load_function = self.loader.load_fn(keys)
+        load_function_task = get_running_loop().create_task(load_function)
 
         # Cancel the load function task in case a future expecting results from it is canceled
         # and all other futures are done while the load is still running. This can happen, for example,
@@ -376,3 +381,8 @@ def _set_future[TResult](future: Future[TResult], value: TResult | BaseException
         future.set_exception(value)
     else:
         future.set_result(value)
+
+
+def _create_load[TKey, TResult](key: TKey) -> DataLoaderFuture[TKey, TResult]:
+    future: Future[TResult] = get_running_loop().create_future()
+    return DataLoaderFuture(key=key, future=future)

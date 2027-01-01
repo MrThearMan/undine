@@ -10,6 +10,8 @@ django_settings_module = example_project.project.settings
 check_internals = true
 """
 
+from typing import assert_type
+
 from example_project.app.models import Task
 from undine import DataLoader, Field, GQLInfo, QueryType, RootType
 from undine.lifecycle.hooks import LifecycleHook
@@ -27,7 +29,8 @@ async def load(keys: list[int]) -> list[str]:  # noqa: RUF029
 loader = DataLoader(load_fn=load)
 loader.load(1)
 loader.clear(1)
-loader.primes(loader, key_fn=int)
+other_loader = DataLoader(load_fn=load)
+assert_type(loader.primes(other_loader, key_fn=int), DataLoader[int, str])
 
 
 class TaskType(QueryType[Task]):
