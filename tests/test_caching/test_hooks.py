@@ -841,7 +841,7 @@ def test_validation_cache_hook__document_with_errors_is_not_cached(graphql, undi
     errors = [
         {
             "message": "Cannot query field 'missing' on type 'TaskType'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -901,7 +901,7 @@ def test_validation_cache_hook__result_for_another_schema_is_not_used(graphql, u
     assert graphql(query).errors == [
         {
             "message": "Cannot query field 'tasks' on type 'QueryWithProjects'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -935,7 +935,7 @@ def test_validation_cache_hook__visibility__result_is_not_shared_between_users(g
     assert graphql(query).errors == [
         {
             "message": "Cannot query field 'secret' on type 'TaskType'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -968,7 +968,7 @@ def test_validation_cache_hook__visibility__result_is_not_shared_between_variabl
     assert graphql(query, variables={"filter": {"name": "foo"}}).errors == [
         {
             "message": "Field 'name' is not defined by type 'TaskFilterSet'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 

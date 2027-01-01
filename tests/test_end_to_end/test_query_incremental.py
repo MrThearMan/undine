@@ -269,7 +269,7 @@ async def test_end_to_end__defer__request_error(graphql_async, undine_settings) 
             "errors": [
                 {
                     "message": "Cannot query field 'unknown' on type 'TaskType'.",
-                    "extensions": {"status_code": 400},
+                    "extensions": {"status_code": 422},
                 },
             ],
             "hasNext": False,

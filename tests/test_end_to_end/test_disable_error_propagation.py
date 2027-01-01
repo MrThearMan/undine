@@ -123,7 +123,7 @@ def test_disable_error_propagation__not_enabled(graphql, undine_settings) -> Non
         "errors": [
             {
                 "message": "Unknown directive '@experimental_disableErrorPropagation'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             },
         ],
     }

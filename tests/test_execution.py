@@ -42,7 +42,7 @@ from undine.execution import (
     raised_exceptions_as_execution_results_sync,
     raised_exceptions_as_execution_results_with_subscriptions,
 )
-from undine.gql.errors import get_error_execution_result, never_mask_error
+from undine.gql.errors import RequestErrorResult, get_error_execution_result, never_mask_error
 from undine.http.params import GraphQLHttpParams
 from undine.lifecycle.hooks import LifecycleHook
 from undine.lifecycle.managers import create_lifecycle_hook_context
@@ -616,9 +616,38 @@ def test_validate_http__subscription_not_allowed(undine_settings) -> None:
 
     _validate_http(context, OperationType.SUBSCRIPTION)
 
-    assert context.result is not None
+    assert isinstance(context.result, RequestErrorResult)
+    assert context.result.status == 422
+    assert context.result.headers == {}
     assert context.result.errors is not None
     assert context.result.errors[0].extensions.get("error_code") == "UNSUPPORTED_PROTOCOL_FOR_SUBSCRIPTIONS"
+
+
+def test_validate_http__mutation_non_post(undine_settings) -> None:
+    undine_settings.SCHEMA = GraphQLSchema(
+        query=GraphQLObjectType(
+            "Query",
+            fields={"noop": GraphQLField(GraphQLString)},
+        ),
+    )
+
+    params = GraphQLHttpParams(
+        document="mutation { testing }",
+        variables={},
+        operation_name=None,
+        extensions={},
+    )
+
+    context = create_lifecycle_hook_context(params=params, request=MockRequest(method="GET"))
+    context.document = parse("mutation { testing }")
+
+    _validate_http(context, OperationType.MUTATION)
+
+    assert isinstance(context.result, RequestErrorResult)
+    assert context.result.status == 405
+    assert context.result.headers == {"Allow": "POST"}
+    assert context.result.errors is not None
+    assert context.result.errors[0].extensions.get("error_code") == "CANNOT_USE_HTTP_FOR_MUTATIONS_NON_POST_REQUEST"
 
 
 def test_validate_multipart_mixed__query_not_allowed(undine_settings) -> None:

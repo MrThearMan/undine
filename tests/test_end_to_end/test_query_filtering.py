@@ -924,7 +924,7 @@ def test_end_to_end__filtering__incorrect_arg_value(graphql, undine_settings) ->
             "message": "'Email' cannot represent value 'b': Enter a valid email address.",
             "extensions": {
                 "error_code": "SCALAR_CONVERSION_ERROR",
-                "status_code": 400,
+                "status_code": 422,
             },
         }
     ]
@@ -966,7 +966,7 @@ def test_end_to_end__filtering__incorrect_variable_value(graphql, undine_setting
             "message": msg,
             "extensions": {
                 "error_code": "SCALAR_CONVERSION_ERROR",
-                "status_code": 400,
+                "status_code": 422,
             },
         }
     ]
@@ -1011,7 +1011,7 @@ def test_end_to_end__filtering__incorrect_variable_value__object(graphql, undine
             "message": msg,
             "extensions": {
                 "error_code": "SCALAR_CONVERSION_ERROR",
-                "status_code": 400,
+                "status_code": 422,
             },
         },
     ]

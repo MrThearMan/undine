@@ -13,18 +13,10 @@ import pytest
 from django.http import HttpResponse, StreamingHttpResponse
 from django.http.request import MediaType, QueryDict
 from django.urls import reverse
-from graphql import (
-    GraphQLArgument,
-    GraphQLError,
-    GraphQLField,
-    GraphQLInt,
-    GraphQLNonNull,
-    GraphQLObjectType,
-    GraphQLSchema,
-    GraphQLString,
-)
+from graphql import GraphQLError, GraphQLField, GraphQLObjectType, GraphQLSchema, GraphQLString
 
 from tests.helpers import MockRequest, create_multipart_form_data_request, parametrize_helper
+from tests.test_http.helpers import call_graphql_view, read_streaming_response, request_error_schema
 from undine.http.content_negotiation import add_media_type_param
 from undine.http.responses import (
     HttpEventSourcingNotAllowedResponse,
@@ -41,11 +33,6 @@ def sync_resolver(obj: Any, info: GQLInfo) -> str:
 
 async def async_resolver(obj: Any, info: GQLInfo) -> str:  # noqa: RUF029
     return "Hello, World!"
-
-
-def failing_resolver(obj: Any, info: GQLInfo) -> str:
-    msg = "Failed."
-    raise GraphQLError(msg)
 
 
 example_schema = GraphQLSchema(
@@ -169,33 +156,29 @@ def test_graphql_view__content_negotiation__application_json(undine_settings) ->
     assert data == {"data": {"hello": "Hello, World!"}}
 
 
-request_error_schema = GraphQLSchema(
-    query=GraphQLObjectType(
-        "Query",
-        fields={
-            "hello": GraphQLField(
-                GraphQLString,
-                args={"value": GraphQLArgument(GraphQLInt)},
-                resolve=sync_resolver,
-            ),
-            "fail": GraphQLField(GraphQLNonNull(GraphQLString), resolve=failing_resolver),
-        },
-    ),
-    mutation=GraphQLObjectType(
-        "Mutation",
-        fields={"hello": GraphQLField(GraphQLString, resolve=sync_resolver)},
-    ),
-    subscription=GraphQLObjectType(
-        "Subscription",
-        fields={"hello": GraphQLField(GraphQLString, resolve=sync_resolver)},
-    ),
-)
+class ViewParams(NamedTuple):
+    is_async: bool
+
+
+class AcceptedTypeParams(NamedTuple):
+    accepted_type: str
+
+
+VIEWS = parametrize_helper({
+    "sync": ViewParams(is_async=False),
+    "async": ViewParams(is_async=True),
+})
+
+ACCEPTED_TYPES = parametrize_helper({
+    "graphql-response+json": AcceptedTypeParams(accepted_type="application/graphql-response+json"),
+    "json": AcceptedTypeParams(accepted_type="application/json"),
+})
 
 
 class RequestErrorParams(NamedTuple):
     body: bytes
     status: int
-    message: str
+    errors: list[dict[str, Any]]
 
 
 @pytest.mark.parametrize(
@@ -203,58 +186,97 @@ class RequestErrorParams(NamedTuple):
         "json body cannot be parsed": RequestErrorParams(
             body=b"not json",
             status=400,
-            message="Could not load JSON body.",
+            errors=[
+                {
+                    "message": "Could not load JSON body.",
+                    "extensions": {"status_code": 400, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
         ),
         "json body is not a map": RequestErrorParams(
             body=b"[]",
             status=422,
-            message="JSON body should convert to a dictionary.",
+            errors=[
+                {
+                    "message": "JSON body should convert to a dictionary.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
         ),
         "missing query": RequestErrorParams(
             body=b'{"qeury": "query { hello }"}',
             status=422,
-            message="Could not find GraphQL document or persisted document based on request data.",
+            errors=[
+                {
+                    "message": "Could not find GraphQL document or persisted document based on request data.",
+                    "extensions": {"status_code": 422, "error_code": "MISSING_GRAPHQL_DOCUMENT_PARAMETER"},
+                }
+            ],
         ),
         "document cannot be parsed": RequestErrorParams(
             body=b'{"query": "{"}',
             status=400,
-            message="Syntax Error: Expected Name, found <EOF>.",
+            errors=[
+                {
+                    "message": "Syntax Error: Expected Name, found <EOF>.",
+                    "locations": [{"line": 1, "column": 2}],
+                    "extensions": {"status_code": 400},
+                }
+            ],
         ),
         "document does not pass validation": RequestErrorParams(
             body=b'{"query": "query { unknown }"}',
             status=422,
-            message="Cannot query field 'unknown' on type 'Query'.",
+            errors=[{"message": "Cannot query field 'unknown' on type 'Query'.", "extensions": {"status_code": 422}}],
         ),
         "operation cannot be determined": RequestErrorParams(
             body=b'{"query": "query A { hello } query B { hello }"}',
             status=422,
-            message="Must provide operation name if query contains multiple operations.",
+            errors=[
+                {
+                    "message": "Must provide operation name if query contains multiple operations.",
+                    "extensions": {"status_code": 422, "error_code": "MISSING_OPERATION_NAME"},
+                }
+            ],
         ),
         "variables cannot be coerced": RequestErrorParams(
             body=b'{"query": "query ($value: Int) { hello(value: $value) }", "variables": {"value": "foo"}}',
             status=422,
-            message="Variable '$value' has invalid value: Int cannot represent non-integer value: 'foo'",
+            errors=[
+                {
+                    "message": "Variable '$value' has invalid value: Int cannot represent non-integer value: 'foo'",
+                    "extensions": {"status_code": 422},
+                }
+            ],
         ),
         "subscription over http": RequestErrorParams(
             body=b'{"query": "subscription { hello }"}',
             status=422,
-            message="Subscriptions are not supported using this protocol.",
+            errors=[
+                {
+                    "message": "Subscriptions are not supported using this protocol.",
+                    "extensions": {"status_code": 422, "error_code": "UNSUPPORTED_PROTOCOL_FOR_SUBSCRIPTIONS"},
+                }
+            ],
         ),
     }),
 )
-@pytest.mark.parametrize("accepted_type", ["application/graphql-response+json", "application/json"])
+@pytest.mark.parametrize(**ACCEPTED_TYPES)
+@pytest.mark.parametrize(**VIEWS)
 def test_graphql_view__request_error(
+    *,
     body: bytes,
     status: int,
-    message: str,
+    errors: list[dict[str, Any]],
     accepted_type: str,
+    is_async: bool,
     undine_settings,
 ) -> None:
     undine_settings.SCHEMA = request_error_schema
 
     request = MockRequest(method="POST", accepted_types=[MediaType(accepted_type)], body=body)
 
-    response = graphql_view_sync(request)  # type: ignore[arg-type]
+    response = call_graphql_view(request, is_async=is_async)
 
     assert isinstance(response, HttpResponse)
 
@@ -262,18 +284,18 @@ def test_graphql_view__request_error(
     assert response["Content-Type"] == "application/graphql-response+json"
 
     data = json.loads(response.content.decode())
-    assert list(data) == ["errors"]
-    assert [error["message"] for error in data["errors"]] == [message]
+    assert data == {"errors": errors}
 
 
-@pytest.mark.parametrize("accepted_type", ["application/graphql-response+json", "application/json"])
-def test_graphql_view__request_error__mutation_over_get(accepted_type: str, undine_settings) -> None:
+@pytest.mark.parametrize(**ACCEPTED_TYPES)
+@pytest.mark.parametrize(**VIEWS)
+def test_graphql_view__request_error__mutation_over_get(accepted_type: str, is_async: bool, undine_settings) -> None:
     undine_settings.SCHEMA = request_error_schema
 
     request = MockRequest(method="GET", accepted_types=[MediaType(accepted_type)])
     request.GET.appendlist("query", "mutation { hello }")
 
-    response = graphql_view_sync(request)  # type: ignore[arg-type]
+    response = call_graphql_view(request, is_async=is_async)
 
     assert isinstance(response, HttpResponse)
 
@@ -287,70 +309,17 @@ def test_graphql_view__request_error__mutation_over_get(accepted_type: str, undi
             {
                 "message": "Cannot use HTTP for mutations if not sent as a POST request.",
                 "extensions": {
-                    "error_code": "CANNOT_USE_HTTP_FOR_MUTATIONS_NON_POST_REQUEST",
                     "status_code": 405,
+                    "error_code": "CANNOT_USE_HTTP_FOR_MUTATIONS_NON_POST_REQUEST",
                 },
             },
         ],
     }
 
 
-def test_graphql_view__request_error__async(undine_settings) -> None:
-    undine_settings.SCHEMA = request_error_schema
-
-    request = MockRequest(
-        method="POST",
-        accepted_types=[MediaType("application/json")],
-        body=b'{"query": "query { unknown }"}',
-    )
-
-    response = asyncio.run(graphql_view_async(request))  # type: ignore[arg-type]
-
-    assert isinstance(response, HttpResponse)
-
-    assert response.status_code == 422
-    assert response["Content-Type"] == "application/graphql-response+json"
-
-    data = json.loads(response.content.decode())
-    assert data == {
-        "errors": [
-            {
-                "message": "Cannot query field 'unknown' on type 'Query'.",
-                "extensions": {"status_code": 400},
-            },
-        ],
-    }
-
-
-def test_graphql_view__request_error__async__operation_cannot_be_determined(undine_settings) -> None:
-    undine_settings.SCHEMA = request_error_schema
-
-    request = MockRequest(
-        method="POST",
-        accepted_types=[MediaType("application/json")],
-        body=b'{"query": "query A { hello } query B { hello }"}',
-    )
-
-    response = asyncio.run(graphql_view_async(request))  # type: ignore[arg-type]
-
-    assert isinstance(response, HttpResponse)
-
-    assert response.status_code == 422
-    assert response["Content-Type"] == "application/graphql-response+json"
-
-    data = json.loads(response.content.decode())
-    assert data == {
-        "errors": [
-            {
-                "message": "Must provide operation name if query contains multiple operations.",
-                "extensions": {"error_code": "MISSING_OPERATION_NAME", "status_code": 400},
-            },
-        ],
-    }
-
-
-@pytest.mark.parametrize("accepted_type", ["application/graphql-response+json", "application/json"])
-def test_graphql_view__execution_error(accepted_type: str, undine_settings) -> None:
+@pytest.mark.parametrize(**ACCEPTED_TYPES)
+@pytest.mark.parametrize(**VIEWS)
+def test_graphql_view__execution_error(accepted_type: str, is_async: bool, undine_settings) -> None:
     undine_settings.SCHEMA = request_error_schema
 
     request = MockRequest(
@@ -359,7 +328,7 @@ def test_graphql_view__execution_error(accepted_type: str, undine_settings) -> N
         body=b'{"query": "query { fail }"}',
     )
 
-    response = graphql_view_sync(request)  # type: ignore[arg-type]
+    response = call_graphql_view(request, is_async=is_async)
 
     assert isinstance(response, HttpResponse)
 
@@ -696,6 +665,51 @@ def test_graphql_view__multipart_mixed_subscription__parse_error(undine_settings
     assert isinstance(response, StreamingHttpResponse)
     assert response.status_code == 200
     assert response["Content-Type"] == "multipart/mixed; boundary=graphql; subscriptionspec=1.0"
+
+
+def test_graphql_view__event_stream__request_error(undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+    undine_settings.USE_SSE_DISTINCT_CONNECTIONS_FOR_HTTP_1 = True
+
+    request = MockRequest(method="POST", accepted_types=[MediaType("text/event-stream")], body=b"not json")
+
+    response = asyncio.run(graphql_view_async(request))  # type: ignore[arg-type]
+
+    assert isinstance(response, StreamingHttpResponse)
+    assert response.status_code == 200
+
+    chunks = asyncio.run(read_streaming_response(response, count=2))
+    assert chunks == [
+        b":\n\n",
+        (
+            b'event: next\ndata: {"errors":[{"message":"Could not load JSON body.",'
+            b'"extensions":{"status_code":400,"error_code":"REQUEST_DECODING_ERROR"}}]}\n\n'
+        ),
+    ]
+
+
+def test_graphql_view__multipart_mixed_subscription__request_error(undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(
+        method="POST",
+        accepted_types=[MediaType("multipart/mixed; subscriptionSpec=1.0")],
+        body=b"not json",
+    )
+
+    response = asyncio.run(graphql_view_async(request))  # type: ignore[arg-type]
+
+    assert isinstance(response, StreamingHttpResponse)
+    assert response.status_code == 200
+
+    chunks = asyncio.run(read_streaming_response(response, count=2))
+    assert chunks == [
+        b"\r\n--graphql\r\nContent-Type: application/json\r\n\r\n{}",
+        (
+            b'\r\n--graphql\r\nContent-Type: application/json\r\n\r\n{"payload":{"errors":[{"message":'
+            b'"Could not load JSON body.","extensions":{"status_code":400,"error_code":"REQUEST_DECODING_ERROR"}}]}}'
+        ),
+    ]
 
 
 def _make_incremental_mocks():

@@ -28,7 +28,7 @@ def test_validation_rules__max_directive_count(graphql, undine_settings) -> None
     assert response.errors == [
         {
             "message": "Operation has more than 0 directives, which exceeds the maximum allowed.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -82,7 +82,7 @@ def test_validation_rules__max_directive_count__fragment_spread(graphql, undine_
     assert response.errors == [
         {
             "message": "Operation has more than 0 directives, which exceeds the maximum allowed.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]
 
@@ -140,6 +140,6 @@ def test_validation_rules__max_directive_count__fragment_definition(graphql, und
     assert response.errors == [
         {
             "message": "Operation has more than 0 directives, which exceeds the maximum allowed.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         }
     ]

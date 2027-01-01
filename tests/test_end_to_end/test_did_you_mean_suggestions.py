@@ -36,7 +36,7 @@ def test_did_you_mean__validation__allowed(graphql, undine_settings) -> None:
     assert response.errors == [
         {
             "message": "Cannot query field 'nam' on type 'Query'. Did you mean 'name'?",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         },
     ]
 
@@ -51,7 +51,7 @@ def test_did_you_mean__validation__not_allowed(graphql, undine_settings) -> None
     assert response.errors == [
         {
             "message": "Cannot query field 'nam' on type 'Query'.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         },
     ]
 
@@ -69,7 +69,7 @@ def test_did_you_mean__variable_coercion__allowed(graphql, undine_settings) -> N
                 "Variable '$value' has invalid value: Value 'RDE' does not exist in 'Color' enum. "
                 "Did you mean the enum value 'red'?"
             ),
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         },
     ]
 
@@ -84,6 +84,6 @@ def test_did_you_mean__variable_coercion__not_allowed(graphql, undine_settings) 
     assert response.errors == [
         {
             "message": "Variable '$value' has invalid value: Value 'RDE' does not exist in 'Color' enum.",
-            "extensions": {"status_code": 400},
+            "extensions": {"status_code": 422},
         },
     ]

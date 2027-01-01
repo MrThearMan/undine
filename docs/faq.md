@@ -85,3 +85,41 @@ query {
   secondTask: task(pk: 2) { name }
 }
 ```
+
+## What HTTP status codes does Undine use for errors?
+
+Undine follows the [GraphQL over HTTP spec]{:target="_blank"}.
+A **request error** stops the request before execution starts, for example
+when the GraphQL document cannot be parsed or does not pass validation.
+The response for a request error has no `data` entry, and it uses a 4xx status code.
+
+[GraphQL over HTTP spec]: https://http-spec.graphql.org/September2026/#sec-Status-Codes
+
+```json
+{
+  "errors": [
+    {
+      "message": "Cannot query field 'unknown' on type 'Query'.",
+      "extensions": {
+        "status_code": 422
+      }
+    }
+  ]
+}
+```
+
+The status code depends on the kind of request error:
+
+- `400`: The JSON body or the GraphQL document cannot be parsed.
+- `405`: A mutation is sent with another method than `POST`.
+  The response has the `Allow: POST` header.
+- `422`: The request is missing the document or has parameters of the wrong shape,
+  the document does not pass validation, the operation to execute cannot be determined,
+  or the variables do not match the operation's variable definitions.
+
+The `status_code` in the error `extensions` is the same as the status code of the response.
+Request errors use the `application/graphql-response+json` content type,
+also when the client only accepts `application/json`.
+
+Errors that happen during execution keep the `data` entry and use status code `200`.
+This way, the client gets the data that could be resolved.

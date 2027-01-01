@@ -144,7 +144,7 @@ def test_testing_client__error(undine_settings) -> None:
         "errors": [
             {
                 "message": "Cannot query field 'hello' on type 'Query'.",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             },
         ],
     }

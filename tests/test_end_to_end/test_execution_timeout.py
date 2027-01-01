@@ -76,7 +76,7 @@ async def test_execution_timeout__executor_build_error(graphql_async, undine_set
         "errors": [
             {
                 "message": "Variable '$value' has invalid value: Int cannot represent non-integer value: 'foo'",
-                "extensions": {"status_code": 400},
+                "extensions": {"status_code": 422},
             },
         ],
     }

@@ -995,9 +995,8 @@ def _decode_multipart_mixed(event_data: bytes | str) -> MultipartMixedHttpRespon
     payload_errors = _decode_formatted_errors(formatted_result["errors"]) if "errors" in formatted_result else None
 
     payload: ExecutionResult
-    # Only request error results have no 'data' key. The status of the streaming response is always 200.
     if "data" not in formatted_result and payload_errors is not None:
-        payload = RequestErrorResult(errors=payload_errors, status=HTTPStatus.OK)
+        payload = _streamed_request_error_result(payload_errors)
     else:
         payload = ExecutionResult(
             data=formatted_result.get("data"),
@@ -1058,10 +1057,10 @@ def _decode_incremental_delivery(event_data: bytes | str) -> IncrementalDelivery
     if "pending" in data:
         pending = _decode_pending_results(data["pending"])
 
-    # Only request error results have no 'data' key. Subsequent results have no top-level 'errors' key.
+    # Subsequent results have no top-level 'errors' key, so this is a request error.
     if "data" not in data and "errors" in data:
-        # The status of the streaming response is always 200.
-        request_error_result = RequestErrorResult(errors=_decode_formatted_errors(data["errors"]), status=HTTPStatus.OK)
+        request_errors = _decode_formatted_errors(data["errors"])
+        request_error_result = _streamed_request_error_result(request_errors)
         return IncrementalDeliveryResponse(result=request_error_result)
 
     if "data" in data:
@@ -1099,6 +1098,11 @@ def _decode_incremental_delivery(event_data: bytes | str) -> IncrementalDelivery
         extensions=data.get("extensions"),
     )
     return IncrementalDeliveryResponse(result=subsequent_result)
+
+
+def _streamed_request_error_result(errors: list[GraphQLError]) -> RequestErrorResult:
+    # A streaming response has already sent its status, which is always 200.
+    return RequestErrorResult(errors=errors, status=HTTPStatus.OK)
 
 
 def _decode_incremental_delivery_heartbeat(event_data: bytes | str) -> IncrementalDeliveryHeartbeat:
