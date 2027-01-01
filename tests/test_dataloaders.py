@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import operator
 from asyncio import Future, gather
 from collections.abc import AsyncGenerator, AsyncIterator
@@ -318,6 +319,21 @@ async def test_dataloader__multiple_batches(graphql_async, undine_settings) -> N
     assert loads == 2
 
 
+async def test_dataloader__max_batch_size__zero_means_no_limit() -> None:
+    loaded: list[list[int]] = []
+
+    async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
+        loaded.append(keys)
+        return keys
+
+    loader = DataLoader(load_fn=load_fn, max_batch_size=0)
+
+    with dataloader_test_operation():
+        assert await loader.load_many([1, 2]) == [1, 2]
+
+    assert loaded == [[1, 2]]
+
+
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__reuse_loaded(graphql_async, undine_settings) -> None:
     undine_settings.ASYNC = True
@@ -620,20 +636,20 @@ async def test_dataloader__lock_group() -> None:
         running -= 1
         return keys
 
-    async def load_other(keys: list[int]) -> list[int]:  # noqa: RUF029
-        return keys
-
     lock = asyncio.Lock()
-    other_loader = DataLoader(load_fn=load_other)
+    other_loader = DataLoader(load_fn=load_fn)
     loader_1 = DataLoader(load_fn=load_fn, lock=lock)
     loader_2 = DataLoader(load_fn=load_fn, lock=lock)
 
     # Load functions of DataLoaders in the same lock group run one at a time in one operation.
+    # A DataLoader outside the lock group runs at the same time as them.
     with dataloader_test_operation():
         results = await gather(other_loader.load(0), loader_1.load(1), loader_2.load(2))
 
     assert results == [0, 1, 2]
-    assert max_running == 1
+    assert max_running == 2
+
+    max_running = 0
 
     async def run_operation(key: int) -> int:
         with dataloader_test_operation():
@@ -710,20 +726,23 @@ async def test_dataloader__primes__many_links() -> None:
     assert other_loaded == {"pk": [], "name": []}
 
 
-async def test_dataloader__primes__key_fn_error() -> None:
+async def test_dataloader__primes__key_fn_error(caplog) -> None:
     rows = [{"pk": 1, "name": "foo"}]
     loaders = RowLoaders.create(rows)
     pk_loader, name_loader, loaded = loaders.pk_loader, loaders.name_loader, loaders.loaded
     pk_loader.primes(name_loader, key_fn=operator.itemgetter("missing"))
 
     with dataloader_test_operation():
-        # An error in `key_fn` fails the loads of the batch, so that it's not lost.
-        with pytest.raises(KeyError, match=exact("'missing'")):
-            await pk_loader.load(1)
+        # An error in `key_fn` is logged, and does not fail the loads of the priming DataLoader.
+        with caplog.at_level(logging.ERROR, logger="undine"):
+            assert await pk_loader.load(1) == rows[0]
 
+        # The other DataLoader was not primed, so it loads the value itself.
         assert await name_loader.load("foo") == rows[0]
 
     assert loaded == {"pk": [[1]], "name": [["foo"]]}
+    assert [record.getMessage() for record in caplog.records] == ["Priming another DataLoader failed."]
+    assert isinstance(caplog.records[0].exc_info[1], KeyError)
 
 
 @pytest.mark.django_db(transaction=True)

@@ -508,7 +508,6 @@ class RowLoaders:
     pk_loader: DataLoader[int, dict[str, Any]]
     name_loader: DataLoader[str, dict[str, Any]]
     loaded: dict[str, list[list[Any]]]
-    """Keys given to each load function, by loader."""
 
     @classmethod
     def create(cls, rows: list[dict[str, Any]]) -> RowLoaders:
