@@ -322,6 +322,33 @@ def test_graphql_view__request_error__async(undine_settings) -> None:
     }
 
 
+def test_graphql_view__request_error__async__operation_cannot_be_determined(undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(
+        method="POST",
+        accepted_types=[MediaType("application/json")],
+        body=b'{"query": "query A { hello } query B { hello }"}',
+    )
+
+    response = asyncio.run(graphql_view_async(request))  # type: ignore[arg-type]
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 422
+    assert response["Content-Type"] == "application/graphql-response+json"
+
+    data = json.loads(response.content.decode())
+    assert data == {
+        "errors": [
+            {
+                "message": "Must provide operation name if query contains multiple operations.",
+                "extensions": {"error_code": "MISSING_OPERATION_NAME", "status_code": 400},
+            },
+        ],
+    }
+
+
 @pytest.mark.parametrize("accepted_type", ["application/graphql-response+json", "application/json"])
 def test_graphql_view__execution_error(accepted_type: str, undine_settings) -> None:
     undine_settings.SCHEMA = request_error_schema
