@@ -59,23 +59,6 @@ class DataLoader[TKey, TResult]:
         self.lock_group = lock
         self.priming_links: list[DataLoaderPrimingLink[TResult, Any]] = []
 
-    def primes[TOtherKey](
-        self,
-        other_loader: DataLoader[TOtherKey, TResult],
-        *,
-        key_fn: Callable[[TResult], TOtherKey],
-    ) -> Self:
-        """
-        Prime the other DataLoader with the values loaded by this DataLoader.
-        Pending loads of the other DataLoader are also primed. Errors are not primed.
-
-        :param other_loader: The DataLoader to prime.
-        :param key_fn: Function that returns the key in the other DataLoader for a loaded value.
-        """
-        link = DataLoaderPrimingLink(loader=other_loader, key_fn=key_fn)
-        self.priming_links.append(link)
-        return self
-
     def load(self, key: TKey) -> Future[TResult]:
         """Schedule a load for the given key."""
         state = self._get_state()
@@ -179,6 +162,23 @@ class DataLoader[TKey, TResult]:
         if loads_changed:
             self._prime_batch(state, keys=keys, values=values)
 
+        return self
+
+    def primes[TOtherKey](
+        self,
+        other_loader: DataLoader[TOtherKey, TResult],
+        *,
+        key_fn: Callable[[TResult], TOtherKey],
+    ) -> Self:
+        """
+        Prime the other DataLoader with the values loaded by this DataLoader.
+        Pending loads of the other DataLoader are also primed. Errors are not primed.
+
+        :param other_loader: The DataLoader to prime.
+        :param key_fn: Function that returns the key in the other DataLoader for a loaded value.
+        """
+        link = DataLoaderPrimingLink(loader=other_loader, key_fn=key_fn)
+        self.priming_links.append(link)
         return self
 
     def _get_state(self) -> DataLoaderState[TKey, TResult]:
