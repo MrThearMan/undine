@@ -13,8 +13,9 @@ check_internals = true
 main:13: error: "undine.dataloaders.DataLoader.priming_links" is internal to Undine and can change without notice.  [undine-internal]
 main:14: error: "undine.dataloaders.DataLoader.lock_group" is internal to Undine and can change without notice.  [undine-internal]
 main:15: error: "undine.dataloaders.DataLoader._get_state" is internal to Undine and can change without notice.  [undine-internal]
-main:18: error: "undine.dataloaders.DataLoader._should_create_new_batch" is internal to Undine and can change without notice.  [undine-internal]
-main:19: error: "undine.dataloaders.DataLoader._prime_batch" is internal to Undine and can change without notice.  [undine-internal]
+main:18: error: "undine.dataloaders.DataLoader._get_open_batch" is internal to Undine and can change without notice.  [undine-internal]
+main:19: error: "undine.dataloaders.DataLoader._get_operation_lock" is internal to Undine and can change without notice.  [undine-internal]
+main:20: error: "undine.dataloaders.DataLoader._prime_batch" is internal to Undine and can change without notice.  [undine-internal]
 """
 
 from undine import DataLoader
@@ -33,5 +34,6 @@ group = loader.lock_group
 state = loader._get_state()
 
 my_loader = MyDataLoader(load_fn=load)
-new_batch = my_loader._should_create_new_batch(state)
+batch = my_loader._get_open_batch(state)
+lock = my_loader._get_operation_lock({})
 my_loader._prime_batch(state, keys=[], values=[])

@@ -13,6 +13,11 @@ so you'll need to turn on Undine's [async support](async.md) to use them.
 
 [asyncio]: https://docs.python.org/3/library/asyncio.html
 
+A `DataLoader` keeps its loads separately for each GraphQL operation, so you can only use it
+during a GraphQL operation executed by Undine. Outside an operation, its methods raise an error.
+To test code that uses a `DataLoader`, execute a GraphQL operation, for example with the
+[`graphql_async` fixture](integrations.md#pytest). You can test a load function by calling it directly.
+
 > In most cases, using `DataLoaders` to optimize database queries is not necessary,
 > as Undine's [Optimizer](optimizer.md) already handles this for you.
 

@@ -16,6 +16,7 @@ from tests.factories import TaskFactory
 from tests.helpers import (
     TEST_WAIT_TIME,
     MockRequest,
+    RowLoaders,
     count_db_accesses,
     dataloader_state,
     dataloader_test_operation,
@@ -23,7 +24,7 @@ from tests.helpers import (
 )
 from undine import DataLoader, Entrypoint, GQLInfo, QueryType, RootType, create_schema
 from undine.core.text import dotpath
-from undine.dataloaders import DataLoaderBatch, DataLoaderFuture
+from undine.dataloaders import DataLoaderFuture
 from undine.exceptions import (
     GraphQLDataLoaderOutsideOperationError,
     GraphQLDataLoaderPrimingError,
@@ -530,12 +531,16 @@ async def test_dataloader__subscription__new_state_for_each_event(undine_setting
 
     loader = DataLoader(load_fn=load_numbers)
 
-    async def subscribe(root: Any, info: GQLInfo) -> AsyncGenerator[int, None]:  # noqa: RUF029
+    async def events() -> AsyncGenerator[int, None]:
         for _ in range(2):
-            yield 1
+            yield await loader.load(1)
+
+    async def subscribe(root: Any, info: GQLInfo) -> AsyncGenerator[int, None]:
+        await loader.load(0)
+        return events()
 
     def resolve(root: int, info: GQLInfo) -> Future[int]:
-        return loader.load(root)
+        return loader.load(1)
 
     undine_settings.SCHEMA = GraphQLSchema(
         query=GraphQLObjectType("Query", fields={"noop": GraphQLField(GraphQLInt)}),
@@ -551,9 +556,11 @@ async def test_dataloader__subscription__new_state_for_each_event(undine_setting
     assert isinstance(stream, AsyncIterator)
     results = [result async for result in stream]
 
+    # The subscribe function and the event stream can use DataLoaders.
+    # In one event, the load in the event stream is reused when the event is executed.
     # The same key is loaded again for the second event, since loads are not reused between events.
-    assert results == [ExecutionResult(data={"number": 1}), ExecutionResult(data={"number": 2})]
-    assert loaded == [[1], [1]]
+    assert results == [ExecutionResult(data={"number": 2}), ExecutionResult(data={"number": 3})]
+    assert loaded == [[0], [1], [1]]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -601,50 +608,48 @@ async def test_dataloader__outside_operation() -> None:  # noqa: RUF029
         loader.load(1)
 
 
-async def test_dataloader__lock_group() -> None:  # noqa: RUF029
-    async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
+async def test_dataloader__lock_group() -> None:
+    running = 0
+    max_running = 0
+
+    async def load_fn(keys: list[int]) -> list[int]:
+        nonlocal running, max_running
+        running += 1
+        max_running = max(max_running, running)
+        await asyncio.sleep(TEST_WAIT_TIME)
+        running -= 1
+        return keys
+
+    async def load_other(keys: list[int]) -> list[int]:  # noqa: RUF029
         return keys
 
     lock = asyncio.Lock()
-    loader_1 = DataLoader(load_fn=load_fn)
+    other_loader = DataLoader(load_fn=load_other)
+    loader_1 = DataLoader(load_fn=load_fn, lock=lock)
     loader_2 = DataLoader(load_fn=load_fn, lock=lock)
-    loader_3 = DataLoader(load_fn=load_fn, lock=lock)
 
+    # Load functions of DataLoaders in the same lock group run one at a time in one operation.
     with dataloader_test_operation():
-        state_1 = dataloader_state(loader_1)
-        state_2 = dataloader_state(loader_2)
-        state_3 = dataloader_state(loader_3)
+        results = await gather(other_loader.load(0), loader_1.load(1), loader_2.load(2))
 
-    # Loaders in the same lock group share a lock in the operation, but it's not the given lock.
-    assert state_2.lock is state_3.lock
-    assert state_2.lock is not lock
-    assert state_1.lock is not state_2.lock
+    assert results == [0, 1, 2]
+    assert max_running == 1
 
-    with dataloader_test_operation():
-        other_state_2 = dataloader_state(loader_2)
+    async def run_operation(key: int) -> int:
+        with dataloader_test_operation():
+            return await loader_1.load(key)
 
-    # Other operations get their own lock.
-    assert other_state_2.lock is not state_2.lock
+    # Different operations don't block each other.
+    results = await gather(run_operation(1), run_operation(2))
+
+    assert results == [1, 2]
+    assert max_running == 2
 
 
 async def test_dataloader__primes() -> None:
-    loaded_by_pk: list[list[int]] = []
-    loaded_by_name: list[list[str]] = []
     rows = [{"pk": 1, "name": "foo"}, {"pk": 2, "name": "bar"}]
-
-    async def load_by_pk(keys: list[int]) -> list[dict[str, Any] | BaseException]:  # noqa: RUF029
-        loaded_by_pk.append(keys)
-        rows_by_pk = {row["pk"]: row for row in rows}
-        return [rows_by_pk.get(key, ValueError("Not found")) for key in keys]
-
-    async def load_by_name(keys: list[str]) -> list[dict[str, Any]]:  # noqa: RUF029
-        loaded_by_name.append(keys)
-        rows_by_name = {row["name"]: row for row in rows}
-        return [rows_by_name[key] for key in keys]
-
-    lock = asyncio.Lock()
-    pk_loader = DataLoader(load_fn=load_by_pk, lock=lock)
-    name_loader = DataLoader(load_fn=load_by_name, lock=lock)
+    loaders = RowLoaders.create(rows)
+    pk_loader, name_loader, loaded = loaders.pk_loader, loaders.name_loader, loaders.loaded
     pk_loader.primes(name_loader, key_fn=operator.itemgetter("name"))
 
     with dataloader_test_operation():
@@ -652,6 +657,7 @@ async def test_dataloader__primes() -> None:
         # This load is still pending when the pk loader primes the name loader.
         pending = name_loader.load("foo")
 
+        # The error for the missing pk is not primed. If it was, `key_fn` would fail for it.
         results = await by_pk
         assert results[:2] == rows
         assert isinstance(results[2], ValueError)
@@ -659,17 +665,65 @@ async def test_dataloader__primes() -> None:
         assert await pending == rows[0]
         assert await name_loader.load("bar") == rows[1]
 
-        # The error for the missing pk was not primed.
-        assert list(dataloader_state(name_loader).reusable_loads) == ["foo", "bar"]
-
-    assert loaded_by_pk == [[1, 2, 3]]
-    assert loaded_by_name == []
+    assert loaded == {"pk": [[1, 2, 3]], "name": []}
 
     # Another operation does not get the primed loads.
     with dataloader_test_operation():
         assert await name_loader.load("foo") == rows[0]
 
-    assert loaded_by_name == [["foo"]]
+    assert loaded == {"pk": [[1, 2, 3]], "name": [["foo"]]}
+
+
+async def test_dataloader__primes__each_other() -> None:
+    rows = [{"pk": 1, "name": "foo"}, {"pk": 2, "name": "bar"}]
+    loaders = RowLoaders.create(rows)
+    pk_loader, name_loader, loaded = loaders.pk_loader, loaders.name_loader, loaders.loaded
+    pk_loader.primes(name_loader, key_fn=operator.itemgetter("name"))
+    name_loader.primes(pk_loader, key_fn=operator.itemgetter("pk"))
+
+    with dataloader_test_operation():
+        results = await gather(pk_loader.load(1), name_loader.load("bar"))
+        assert results == rows
+
+        # Both loaders were primed by the other one.
+        results = await gather(pk_loader.load(2), name_loader.load("foo"))
+        assert results == [rows[1], rows[0]]
+
+    assert loaded == {"pk": [[1]], "name": [["bar"]]}
+
+
+async def test_dataloader__primes__many_links() -> None:
+    rows = [{"pk": 1, "name": "foo"}, {"pk": 2, "name": "bar"}]
+    loaders = RowLoaders.create(rows)
+    pk_loader, name_loader, loaded = loaders.pk_loader, loaders.name_loader, loaders.loaded
+    other_loaders = RowLoaders.create(rows)
+    other_name_loader, other_loaded = other_loaders.name_loader, other_loaders.loaded
+    pk_loader.primes(name_loader, key_fn=operator.itemgetter("name"))
+    pk_loader.primes(other_name_loader, key_fn=operator.itemgetter("name"))
+
+    with dataloader_test_operation():
+        assert await pk_loader.load(1) == rows[0]
+        assert await name_loader.load("foo") == rows[0]
+        assert await other_name_loader.load("foo") == rows[0]
+
+    assert loaded == {"pk": [[1]], "name": []}
+    assert other_loaded == {"pk": [], "name": []}
+
+
+async def test_dataloader__primes__key_fn_error() -> None:
+    rows = [{"pk": 1, "name": "foo"}]
+    loaders = RowLoaders.create(rows)
+    pk_loader, name_loader, loaded = loaders.pk_loader, loaders.name_loader, loaders.loaded
+    pk_loader.primes(name_loader, key_fn=operator.itemgetter("missing"))
+
+    with dataloader_test_operation():
+        # An error in `key_fn` fails the loads of the batch, so that it's not lost.
+        with pytest.raises(KeyError, match=exact("'missing'")):
+            await pk_loader.load(1)
+
+        assert await name_loader.load("foo") == rows[0]
+
+    assert loaded == {"pk": [[1]], "name": [["foo"]]}
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1059,22 +1113,6 @@ async def test_dataloader__prime_many__different_lengths() -> None:
 
         with pytest.raises(GraphQLDataLoaderPrimingError):
             loader.prime_many(keys=[ts_1.pk], values=[ts_1, ts_2])
-
-
-@pytest.mark.django_db(transaction=True)
-async def test_dataloader__prime_batch__different_lengths() -> None:  # noqa: RUF029
-    with dataloader_test_operation():
-
-        async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
-            return keys
-
-        loader = DataLoader(load_fn=load_fn)
-        state = dataloader_state(loader)
-        state.current_batch = DataLoaderBatch(loader=loader, lock=state.lock, dispatched=True)
-        state.current_batch.dispatched = False
-
-        with pytest.raises(GraphQLDataLoaderPrimingError):
-            loader._prime_batch(state, keys=[1, 2], values=[10])
 
 
 @pytest.mark.django_db(transaction=True)

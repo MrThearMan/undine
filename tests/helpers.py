@@ -47,7 +47,7 @@ from urllib3.fields import RequestField
 
 from example_project.app.management.commands.public_api import SEVERITY_ORDER
 from example_project.app.models import Comment, Project, Report, Task
-from undine.dataloaders import dataloader_operation
+from undine.dataloaders import DataLoader, dataloader_operation
 from undine.exceptions import UndineError
 from undine.http.params import GraphQLHttpParams
 from undine.lifecycle.hooks import LifecycleHook, LifecycleHookContext
@@ -68,7 +68,7 @@ if TYPE_CHECKING:
     from pytest_django import DjangoDbBlocker
 
     from example_project.app.management.commands.public_api import Classification
-    from undine.dataloaders import DataLoader, DataLoaderState
+    from undine.dataloaders import DataLoaderState
     from undine.typing import RequestMethod
 
 __all__ = [
@@ -498,8 +498,36 @@ def dataloader_test_operation() -> Generator[GQLContext, None, None]:
 
 
 def dataloader_state[TKey, TResult](loader: DataLoader[TKey, TResult]) -> DataLoaderState[TKey, TResult]:
-    """Get the state of the given DataLoader in the current GraphQL operation."""
     return loader._get_state()  # noqa: SLF001
+
+
+@dataclasses.dataclass(kw_only=True)
+class RowLoaders:
+    """Two DataLoaders in the same lock group that load the same rows by primary key and by name."""
+
+    pk_loader: DataLoader[int, dict[str, Any]]
+    name_loader: DataLoader[str, dict[str, Any]]
+    loaded: dict[str, list[list[Any]]]
+    """Keys given to each load function, by loader."""
+
+    @classmethod
+    def create(cls, rows: list[dict[str, Any]]) -> RowLoaders:
+        loaded: dict[str, list[list[Any]]] = {"pk": [], "name": []}
+
+        async def load_by_pk(keys: list[int]) -> list[dict[str, Any] | BaseException]:  # noqa: RUF029
+            loaded["pk"].append(keys)
+            rows_by_pk = {row["pk"]: row for row in rows}
+            return [rows_by_pk.get(key, ValueError("Not found")) for key in keys]
+
+        async def load_by_name(keys: list[str]) -> list[dict[str, Any] | BaseException]:  # noqa: RUF029
+            loaded["name"].append(keys)
+            rows_by_name = {row["name"]: row for row in rows}
+            return [rows_by_name.get(key, ValueError("Not found")) for key in keys]
+
+        lock = asyncio.Lock()
+        pk_loader = DataLoader(load_fn=load_by_pk, lock=lock)
+        name_loader = DataLoader(load_fn=load_by_name, lock=lock)
+        return cls(pk_loader=pk_loader, name_loader=name_loader, loaded=loaded)
 
 
 @contextmanager
