@@ -26,23 +26,6 @@ __all__ = [
 ]
 
 
-@contextmanager
-def dataloader_operation(context: GQLContext) -> Generator[None, None, None]:
-    """
-    Make DataLoaders use the state of the GraphQL operation with the given context.
-    Tasks created inside this block copy the context, so they also use the same state.
-    """
-    token = _operation_context.set(context)
-    try:
-        yield
-    finally:
-        _operation_context.reset(token)
-
-
-def reset_dataloader_states(context: GQLContext) -> None:
-    context.undine_internal.dataloader_states.clear()
-
-
 class DataLoader[TKey, TResult]:
     """A utility for loading data in batches. Requires an async server."""
 
@@ -256,6 +239,23 @@ class DataLoader[TKey, TResult]:
 
         if batch_updated:
             current_batch.loads[:] = [load for load in current_batch.loads if not load.future.done()]
+
+
+@contextmanager
+def dataloader_operation(context: GQLContext) -> Generator[None, None, None]:
+    """
+    Make DataLoaders use the state of the GraphQL operation with the given context.
+    Tasks created inside this block copy the context, so they also use the same state.
+    """
+    token = _operation_context.set(context)
+    try:
+        yield
+    finally:
+        _operation_context.reset(token)
+
+
+def reset_dataloader_states(context: GQLContext) -> None:
+    context.undine_internal.dataloader_states.clear()
 
 
 @dataclasses.dataclass(slots=True, kw_only=True)
