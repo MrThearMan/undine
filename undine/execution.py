@@ -52,6 +52,7 @@ from undine.exceptions import (
 )
 from undine.gql.document import get_operation_type
 from undine.gql.errors import (
+    RequestErrorResult,
     get_error_execution_result,
     get_request_error_result,
     graphql_errors_hook,
@@ -195,10 +196,9 @@ def _validate_document_sync(context: LifecycleHookContext) -> None:
         context.result = get_request_error_result(context.validation_errors, status=HTTPStatus.UNPROCESSABLE_ENTITY)
         return
 
-    try:
-        operation_type = get_operation_type(context.document, context.operation_name)  # type: ignore[arg-type]
-    except GraphQLError as error:
-        context.result = get_request_error_result(error, status=HTTPStatus.UNPROCESSABLE_ENTITY)
+    operation_type = _get_operation_type(context)
+    if isinstance(operation_type, RequestErrorResult):
+        context.result = operation_type
         return
 
     _validate_http(context, operation_type)
@@ -331,10 +331,9 @@ async def _validate_document_async(context: LifecycleHookContext) -> None:  # no
         context.result = get_request_error_result(context.validation_errors, status=HTTPStatus.UNPROCESSABLE_ENTITY)
         return
 
-    try:
-        operation_type = get_operation_type(context.document, context.operation_name)  # type: ignore[arg-type]
-    except GraphQLError as error:
-        context.result = get_request_error_result(error, status=HTTPStatus.UNPROCESSABLE_ENTITY)
+    operation_type = _get_operation_type(context)
+    if isinstance(operation_type, RequestErrorResult):
+        context.result = operation_type
         return
 
     if _is_websocket_request(context.request):
@@ -602,91 +601,81 @@ async def _with_dataloader_operation[T](results: AsyncGenerator[T], context: GQL
             yield result
 
 
-def _validate_http(context: LifecycleHookContext, operation_type: OperationType) -> None:
-    error: GraphQLError
+def _get_operation_type(context: LifecycleHookContext) -> OperationType | RequestErrorResult:
+    try:
+        return get_operation_type(context.document, context.operation_name)  # type: ignore[arg-type]
+    except GraphQLError as error:
+        return get_request_error_result(error, status=HTTPStatus.UNPROCESSABLE_ENTITY)
 
+
+def _validate_http(context: LifecycleHookContext, operation_type: OperationType) -> None:
     if operation_type == OperationType.MUTATION and context.request.method != "POST":
-        error = GraphQLCannotUseHTTPForMutationsNonPostRequestError()
-        context.result = get_request_error_result(error, headers={"Allow": "POST"})
+        context.result = get_request_error_result(
+            GraphQLCannotUseHTTPForMutationsNonPostRequestError(),
+            headers={"Allow": "POST"},
+        )
         return
 
     if operation_type == OperationType.SUBSCRIPTION:
         # Not '405' like the error's own status, since the problem is not the HTTP method.
-        error = GraphQLUnsupportedProtocolForSubscriptionsError()
-        context.result = get_request_error_result(error, status=HTTPStatus.UNPROCESSABLE_ENTITY)
+        context.result = get_request_error_result(
+            GraphQLUnsupportedProtocolForSubscriptionsError(),
+            status=HTTPStatus.UNPROCESSABLE_ENTITY,
+        )
         return
 
 
 def _validate_multipart_mixed(context: LifecycleHookContext, operation_type: OperationType) -> None:
-    error: GraphQLError
-
     if operation_type == OperationType.QUERY and not undine_settings.ALLOW_QUERIES_WITH_MULTIPART_MIXED:
-        error = GraphQLCannotUseMultipartMixedForQueriesError()
-        context.result = get_request_error_result(error)
+        context.result = get_request_error_result(GraphQLCannotUseMultipartMixedForQueriesError())
         return
 
     if operation_type == OperationType.MUTATION:
         if not undine_settings.ALLOW_MUTATIONS_WITH_MULTIPART_MIXED:
-            error = GraphQLCannotUseMultipartMixedForMutationsError()
-            context.result = get_request_error_result(error)
+            context.result = get_request_error_result(GraphQLCannotUseMultipartMixedForMutationsError())
             return
 
         if context.request.method != "POST":
-            error = GraphQLCannotUseMultipartMixedForMutationsNonPostRequestError()
-            context.result = get_request_error_result(error)
+            context.result = get_request_error_result(GraphQLCannotUseMultipartMixedForMutationsNonPostRequestError())
             return
 
 
 def _validate_incremental(context: LifecycleHookContext, operation_type: OperationType) -> None:
-    error: GraphQLError
-
     if not undine_settings.EXPERIMENTAL_INCREMENTAL_DELIVERY:
-        error = GraphQLIncrementalDeliveryNotSupportedError()
-        context.result = get_request_error_result(error)
+        context.result = get_request_error_result(GraphQLIncrementalDeliveryNotSupportedError())
         return
 
     if operation_type == OperationType.MUTATION and context.request.method != "POST":
-        error = GraphQLCannotUseHTTPForMutationsNonPostRequestError()
-        context.result = get_request_error_result(error)
+        context.result = get_request_error_result(GraphQLCannotUseHTTPForMutationsNonPostRequestError())
         return
 
     if operation_type == OperationType.SUBSCRIPTION:
-        error = GraphQLUnsupportedProtocolForSubscriptionsError()
-        context.result = get_request_error_result(error)
+        context.result = get_request_error_result(GraphQLUnsupportedProtocolForSubscriptionsError())
         return
 
 
 def _validate_sse(context: LifecycleHookContext, operation_type: OperationType) -> None:
-    error: GraphQLError
-
     if operation_type == OperationType.QUERY and not undine_settings.ALLOW_QUERIES_WITH_SSE:
-        error = GraphQLCannotUseSSEForQueriesError()
-        context.result = get_request_error_result(error)
+        context.result = get_request_error_result(GraphQLCannotUseSSEForQueriesError())
         return
 
     if operation_type == OperationType.MUTATION:
         if not undine_settings.ALLOW_MUTATIONS_WITH_SSE:
-            error = GraphQLCannotUseSSEForMutationsError()
-            context.result = get_request_error_result(error)
+            context.result = get_request_error_result(GraphQLCannotUseSSEForMutationsError())
             return
 
         if context.request.method != "POST":
-            error = GraphQLCannotUseSSEForMutationsNonPostRequestError()
-            context.result = get_request_error_result(error)
+            context.result = get_request_error_result(GraphQLCannotUseSSEForMutationsNonPostRequestError())
             return
 
 
 def _validate_websockets(context: LifecycleHookContext, operation_type: OperationType) -> None:
-    error: GraphQLError
-
     if operation_type == OperationType.QUERY and not undine_settings.ALLOW_QUERIES_WITH_WEBSOCKETS:
-        error = GraphQLCannotUseWebSocketsForQueriesError()
-        context.result = get_request_error_result(error)
+        context.result = get_request_error_result(GraphQLCannotUseWebSocketsForQueriesError())
         return
 
     if operation_type == OperationType.MUTATION and not undine_settings.ALLOW_MUTATIONS_WITH_WEBSOCKETS:
-        error = GraphQLCannotUseWebSocketsForMutationsError()
-        context.result = get_request_error_result(error)
+        context.result = get_request_error_result(GraphQLCannotUseWebSocketsForMutationsError())
         return
 
 
