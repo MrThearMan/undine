@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any, Self
 
+from undine.core.logging import logger
 from undine.exceptions import (
     GraphQLDataLoaderDidNotReturnSortedSequenceError,
     GraphQLDataLoaderOutsideOperationError,
@@ -212,7 +213,6 @@ class DataLoader[TKey, TResult]:
         return state
 
     def _get_operation_lock(self, states: dict[DataLoader[Any, Any], DataLoaderState[Any, Any]]) -> asyncio.Lock:
-        # DataLoaders in the same lock group share one lock in each operation.
         if self.lock_group is not None:
             for loader, state in states.items():
                 if loader.lock_group is self.lock_group:
@@ -227,7 +227,10 @@ class DataLoader[TKey, TResult]:
         return batch
 
     def _is_full(self, batch: DataLoaderBatch[TKey, TResult]) -> bool:
-        return self.max_batch_size is not None and len(batch.loads) >= self.max_batch_size
+        # Zero means no limit, same as `None`.
+        if not self.max_batch_size:
+            return False
+        return len(batch.loads) >= self.max_batch_size
 
     def _prime_batch(
         self,
@@ -328,10 +331,6 @@ class DataLoaderBatch[TKey, TResult]:
                 if len(values) != len(keys):
                     raise GraphQLDataLoaderWrongNumberOfValuesReturnedError(got=len(values), expected=len(keys))  # noqa: TRY301
 
-                # Priming runs user code (`key_fn`), so its errors are set to the loads of this batch.
-                for link in self.loader.priming_links:
-                    link.prime(values)
-
             except Exception as error:  # noqa: BLE001
                 for load in self.loads:
                     if not load.future.done():
@@ -341,6 +340,13 @@ class DataLoaderBatch[TKey, TResult]:
             for load, value in zip(self.loads, values, strict=True):
                 if not load.future.done():
                     _set_future(load.future, value)
+
+            # Priming is an optimization, so its errors should not fail the loads of this batch.
+            for link in self.loader.priming_links:
+                try:
+                    link.prime(values)
+                except Exception:  # noqa: BLE001
+                    logger.exception("Priming another DataLoader failed.")
 
     def load(self, keys: list[TKey]) -> asyncio.Task[SortedSequenceWithErrors[TResult]]:
         """Schedule the load function to run with the given keys."""
