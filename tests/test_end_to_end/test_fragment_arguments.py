@@ -337,7 +337,6 @@ def test_fragment_arguments__not_enabled(graphql, undine_settings, example_data)
     response = graphql(query, count_queries=True)
 
     assert response.json == {
-        "data": None,
         "errors": [
             {
                 "message": "Syntax Error: Expected Name, found '('.",

@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 from django.http import HttpResponse
 from django.http.response import ResponseHeaders
 
+from undine.gql.errors import RequestErrorResult
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
@@ -53,8 +55,21 @@ def graphql_result_response(
     content_type: MediaType | None = None,
     headers: ResponseHeaders | None = None,
 ) -> DjangoResponseProtocol:
-    """Serialize the given execution result to an HTTP response."""
+    """
+    Serialize the given execution result to an HTTP response.
+    A request error result sets its own status code and headers.
+    """
     content = json.dumps(result.formatted, separators=(",", ":"))
     headers = headers or ResponseHeaders({})
     headers["Content-Type"] = str(content_type) if content_type is not None else "application/json"
+
+    if isinstance(result, RequestErrorResult):
+        status = result.status
+        for name, value in result.headers.items():
+            headers[name] = value
+        # Only successful responses use 'application/json' for legacy clients.
+        # See: https://http-spec.graphql.org/September2026/#sec-Body
+        if content_type is None or content_type.match("application/json"):
+            headers["Content-Type"] = "application/graphql-response+json"
+
     return HttpResponse(content=content, status=status, headers=headers)

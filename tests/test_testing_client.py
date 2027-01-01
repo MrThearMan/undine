@@ -141,7 +141,6 @@ def test_testing_client__error(undine_settings) -> None:
 
     assert response.has_errors is True
     assert response.json == {
-        "data": None,
         "errors": [
             {
                 "message": "Cannot query field 'hello' on type 'Query'.",

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from abc import ABC, abstractmethod
 from contextlib import suppress
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, Literal
 
 import pytest
@@ -20,6 +21,7 @@ from graphql import (
 )
 from graphql.execution import CompletedResult, PendingResult
 
+from undine.gql.errors import RequestErrorResult
 from undine.http.files import extract_files
 from undine.persisted_documents.models import to_document_id
 from undine.settings import undine_settings
@@ -669,8 +671,8 @@ class BaseGraphQLClientResponse(ABC):
 
     @property
     def data(self) -> dict[str, Any] | None:
-        """Return the data from the response content."""
-        return self.json["data"]
+        """Return the data from the response content. Request errors have no data."""
+        return self.json.get("data")
 
     @property
     def results(self) -> dict[str, Any] | list[Any] | None:
@@ -991,11 +993,17 @@ def _decode_multipart_mixed(event_data: bytes | str) -> MultipartMixedHttpRespon
 
     formatted_result: FormattedExecutionResult = data["payload"]
     payload_errors = _decode_formatted_errors(formatted_result["errors"]) if "errors" in formatted_result else None
-    payload = ExecutionResult(
-        data=formatted_result.get("data"),
-        errors=payload_errors,
-        extensions=formatted_result.get("extensions"),
-    )
+
+    payload: ExecutionResult
+    # Only request error results have no 'data' key. The status of the streaming response is always 200.
+    if "data" not in formatted_result and payload_errors is not None:
+        payload = RequestErrorResult(errors=payload_errors, status=HTTPStatus.OK)
+    else:
+        payload = ExecutionResult(
+            data=formatted_result.get("data"),
+            errors=payload_errors,
+            extensions=formatted_result.get("extensions"),
+        )
 
     if "errors" in data:
         errors = _decode_formatted_errors(data["errors"])
@@ -1049,6 +1057,12 @@ def _decode_incremental_delivery(event_data: bytes | str) -> IncrementalDelivery
     pending: list[PendingResult] | None = None
     if "pending" in data:
         pending = _decode_pending_results(data["pending"])
+
+    # Only request error results have no 'data' key. Subsequent results have no top-level 'errors' key.
+    if "data" not in data and "errors" in data:
+        # The status of the streaming response is always 200.
+        request_error_result = RequestErrorResult(errors=_decode_formatted_errors(data["errors"]), status=HTTPStatus.OK)
+        return IncrementalDeliveryResponse(result=request_error_result)
 
     if "data" in data:
         errors: list[GraphQLError] | None = None

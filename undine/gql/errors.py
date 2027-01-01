@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Generator
 
     from django.core.exceptions import ValidationError
-    from graphql import Node
+    from graphql import FormattedExecutionResult, Node
 
     from undine.typing import GQLInfo
 
@@ -33,16 +33,53 @@ UNMASKED_ERROR_ATTRIBUTE: str = "undine_unmasked_error"
 
 
 def get_error_execution_result(error: GraphQLError | GraphQLErrorGroup | list[GraphQLError]) -> ExecutionResult:
-    if isinstance(error, list):
-        errors = graphql_errors_hook(error)
-        return ExecutionResult(data=None, errors=errors)
-
-    if isinstance(error, GraphQLErrorGroup):
-        errors = graphql_errors_hook(list(error.flatten()))
-        return ExecutionResult(data=None, errors=errors)
-
-    errors = graphql_errors_hook([error])
+    errors = graphql_errors_hook(_to_error_list(error))
     return ExecutionResult(data=None, errors=errors)
+
+
+class RequestErrorResult(ExecutionResult):
+    """
+    Result of a GraphQL request error, an error that stops the request before execution starts.
+    It has no 'data' entry, and it has the HTTP status code and headers for the response.
+
+    See: https://spec.graphql.org/October2021/#sec-Data
+    See: https://http-spec.graphql.org/September2026/#sec-Status-Codes
+    """
+
+    __slots__ = ("headers", "status")
+
+    def __init__(self, errors: list[GraphQLError], *, status: int, headers: dict[str, str] | None = None) -> None:
+        super().__init__(data=None, errors=errors)
+        self.status = status
+        self.headers = headers or {}
+
+    @property
+    def formatted(self) -> FormattedExecutionResult:
+        formatted = super().formatted
+        del formatted["data"]  # type: ignore[misc]
+        return formatted
+
+
+def get_request_error_result(
+    error: GraphQLError | GraphQLErrorGroup | list[GraphQLError],
+    *,
+    status: int | None = None,
+    headers: dict[str, str] | None = None,
+) -> RequestErrorResult:
+    """
+    Get the result for a GraphQL request error.
+
+    :param error: The error or errors that stopped the request.
+    :param status: The HTTP status code for the response. If not given, use the status code
+                   of the first error that has one, or 400 if no error has one.
+    :param headers: Additional HTTP headers for the response.
+    """
+    error_list = _to_error_list(error)
+    if status is None:
+        status = _get_request_error_status(error_list)
+
+    errors = graphql_errors_hook(error_list)
+    return RequestErrorResult(errors=errors, status=status, headers=headers)
 
 
 def should_mask_error(error: GraphQLError) -> bool:
@@ -190,3 +227,22 @@ def get_validation_error_messages(validation_error: ValidationError) -> dict[str
             error_messages[path].extend(messages)
 
     return error_messages
+
+
+def _to_error_list(error: GraphQLError | GraphQLErrorGroup | list[GraphQLError]) -> list[GraphQLError]:
+    if isinstance(error, list):
+        return error
+
+    if isinstance(error, GraphQLErrorGroup):
+        return list(error.flatten())
+
+    return [error]
+
+
+def _get_request_error_status(errors: list[GraphQLError]) -> int:
+    for error in errors:
+        status = (error.extensions or {}).get("status_code")
+        if isinstance(status, int):
+            return status
+
+    return HTTPStatus.BAD_REQUEST

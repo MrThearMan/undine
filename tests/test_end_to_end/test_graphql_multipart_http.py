@@ -46,15 +46,17 @@ async def test_graphql_multipart_mixed__query__not_allowed(graphql_async, undine
     query = "query { test }"
 
     async for response in graphql_async.multipart_mixed_subscription(query):
-        assert response.errors == [
-            {
-                "message": "Cannot use multipart/mixed for queries.",
-                "extensions": {
-                    "error_code": "CANNOT_USE_MULTIPART_MIXED_FOR_QUERIES",
-                    "status_code": 405,
-                },
-            }
-        ]
+        assert response.json == {
+            "errors": [
+                {
+                    "message": "Cannot use multipart/mixed for queries.",
+                    "extensions": {
+                        "error_code": "CANNOT_USE_MULTIPART_MIXED_FOR_QUERIES",
+                        "status_code": 405,
+                    },
+                }
+            ],
+        }
 
 
 async def test_graphql_multipart_mixed__mutations(graphql_async, undine_settings) -> None:

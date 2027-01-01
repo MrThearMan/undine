@@ -6,16 +6,25 @@ import sys
 import types
 import urllib.parse
 from inspect import iscoroutine
-from typing import Any
+from typing import Any, NamedTuple
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from django.http import HttpResponse, StreamingHttpResponse
 from django.http.request import MediaType, QueryDict
 from django.urls import reverse
-from graphql import GraphQLError, GraphQLField, GraphQLObjectType, GraphQLSchema, GraphQLString
+from graphql import (
+    GraphQLArgument,
+    GraphQLError,
+    GraphQLField,
+    GraphQLInt,
+    GraphQLNonNull,
+    GraphQLObjectType,
+    GraphQLSchema,
+    GraphQLString,
+)
 
-from tests.helpers import MockRequest, create_multipart_form_data_request
+from tests.helpers import MockRequest, create_multipart_form_data_request, parametrize_helper
 from undine.http.content_negotiation import add_media_type_param
 from undine.http.responses import (
     HttpEventSourcingNotAllowedResponse,
@@ -32,6 +41,11 @@ def sync_resolver(obj: Any, info: GQLInfo) -> str:
 
 async def async_resolver(obj: Any, info: GQLInfo) -> str:  # noqa: RUF029
     return "Hello, World!"
+
+
+def failing_resolver(obj: Any, info: GQLInfo) -> str:
+    msg = "Failed."
+    raise GraphQLError(msg)
 
 
 example_schema = GraphQLSchema(
@@ -153,6 +167,189 @@ def test_graphql_view__content_negotiation__application_json(undine_settings) ->
 
     data = json.loads(response.content.decode())
     assert data == {"data": {"hello": "Hello, World!"}}
+
+
+request_error_schema = GraphQLSchema(
+    query=GraphQLObjectType(
+        "Query",
+        fields={
+            "hello": GraphQLField(
+                GraphQLString,
+                args={"value": GraphQLArgument(GraphQLInt)},
+                resolve=sync_resolver,
+            ),
+            "fail": GraphQLField(GraphQLNonNull(GraphQLString), resolve=failing_resolver),
+        },
+    ),
+    mutation=GraphQLObjectType(
+        "Mutation",
+        fields={"hello": GraphQLField(GraphQLString, resolve=sync_resolver)},
+    ),
+    subscription=GraphQLObjectType(
+        "Subscription",
+        fields={"hello": GraphQLField(GraphQLString, resolve=sync_resolver)},
+    ),
+)
+
+
+class RequestErrorParams(NamedTuple):
+    body: bytes
+    status: int
+    message: str
+
+
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        "json body cannot be parsed": RequestErrorParams(
+            body=b"not json",
+            status=400,
+            message="Could not load JSON body.",
+        ),
+        "json body is not a map": RequestErrorParams(
+            body=b"[]",
+            status=422,
+            message="JSON body should convert to a dictionary.",
+        ),
+        "missing query": RequestErrorParams(
+            body=b'{"qeury": "query { hello }"}',
+            status=422,
+            message="Could not find GraphQL document or persisted document based on request data.",
+        ),
+        "document cannot be parsed": RequestErrorParams(
+            body=b'{"query": "{"}',
+            status=400,
+            message="Syntax Error: Expected Name, found <EOF>.",
+        ),
+        "document does not pass validation": RequestErrorParams(
+            body=b'{"query": "query { unknown }"}',
+            status=422,
+            message="Cannot query field 'unknown' on type 'Query'.",
+        ),
+        "operation cannot be determined": RequestErrorParams(
+            body=b'{"query": "query A { hello } query B { hello }"}',
+            status=422,
+            message="Must provide operation name if query contains multiple operations.",
+        ),
+        "variables cannot be coerced": RequestErrorParams(
+            body=b'{"query": "query ($value: Int) { hello(value: $value) }", "variables": {"value": "foo"}}',
+            status=422,
+            message="Variable '$value' has invalid value: Int cannot represent non-integer value: 'foo'",
+        ),
+        "subscription over http": RequestErrorParams(
+            body=b'{"query": "subscription { hello }"}',
+            status=422,
+            message="Subscriptions are not supported using this protocol.",
+        ),
+    }),
+)
+@pytest.mark.parametrize("accepted_type", ["application/graphql-response+json", "application/json"])
+def test_graphql_view__request_error(
+    body: bytes,
+    status: int,
+    message: str,
+    accepted_type: str,
+    undine_settings,
+) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(method="POST", accepted_types=[MediaType(accepted_type)], body=body)
+
+    response = graphql_view_sync(request)  # type: ignore[arg-type]
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == status
+    assert response["Content-Type"] == "application/graphql-response+json"
+
+    data = json.loads(response.content.decode())
+    assert list(data) == ["errors"]
+    assert [error["message"] for error in data["errors"]] == [message]
+
+
+@pytest.mark.parametrize("accepted_type", ["application/graphql-response+json", "application/json"])
+def test_graphql_view__request_error__mutation_over_get(accepted_type: str, undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(method="GET", accepted_types=[MediaType(accepted_type)])
+    request.GET.appendlist("query", "mutation { hello }")
+
+    response = graphql_view_sync(request)  # type: ignore[arg-type]
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 405
+    assert response["Allow"] == "POST"
+    assert response["Content-Type"] == "application/graphql-response+json"
+
+    data = json.loads(response.content.decode())
+    assert data == {
+        "errors": [
+            {
+                "message": "Cannot use HTTP for mutations if not sent as a POST request.",
+                "extensions": {
+                    "error_code": "CANNOT_USE_HTTP_FOR_MUTATIONS_NON_POST_REQUEST",
+                    "status_code": 405,
+                },
+            },
+        ],
+    }
+
+
+def test_graphql_view__request_error__async(undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(
+        method="POST",
+        accepted_types=[MediaType("application/json")],
+        body=b'{"query": "query { unknown }"}',
+    )
+
+    response = asyncio.run(graphql_view_async(request))  # type: ignore[arg-type]
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 422
+    assert response["Content-Type"] == "application/graphql-response+json"
+
+    data = json.loads(response.content.decode())
+    assert data == {
+        "errors": [
+            {
+                "message": "Cannot query field 'unknown' on type 'Query'.",
+                "extensions": {"status_code": 400},
+            },
+        ],
+    }
+
+
+@pytest.mark.parametrize("accepted_type", ["application/graphql-response+json", "application/json"])
+def test_graphql_view__execution_error(accepted_type: str, undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(
+        method="POST",
+        accepted_types=[MediaType(accepted_type)],
+        body=b'{"query": "query { fail }"}',
+    )
+
+    response = graphql_view_sync(request)  # type: ignore[arg-type]
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 200
+    assert response["Content-Type"] == accepted_type
+
+    data = json.loads(response.content.decode())
+    assert data == {
+        "data": None,
+        "errors": [
+            {
+                "message": "Failed.",
+                "path": ["fail"],
+                "extensions": {"status_code": 400},
+            },
+        ],
+    }
 
 
 def test_graphql_view__content_negotiation__application_xml(undine_settings) -> None:
@@ -393,11 +590,11 @@ def test_graphql_view__async__parse_error(undine_settings) -> None:
         response = asyncio.run(coro)
 
     assert isinstance(response, HttpResponse)
-    assert response.status_code == 200
+    assert response.status_code == 400
+    assert response["Content-Type"] == "application/graphql-response+json"
 
     data = json.loads(response.content.decode())
     assert data == {
-        "data": None,
         "errors": [
             {
                 "message": "parse error",

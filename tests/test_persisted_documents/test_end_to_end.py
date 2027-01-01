@@ -85,7 +85,7 @@ def test_persisted_documents__not_supported(graphql, undine_settings) -> None:
             "message": "Request data must contain a `query` string describing the graphql document.",
             "extensions": {
                 "error_code": "MISSING_GRAPHQL_QUERY_PARAMETER",
-                "status_code": 400,
+                "status_code": 422,
             },
         }
     ]
@@ -111,7 +111,7 @@ def test_persisted_documents__only__cannot_use_query(graphql, undine_settings) -
             "message": "Could not find persisted document based on request data.",
             "extensions": {
                 "error_code": "MISSING_GRAPHQL_DOCUMENT_PARAMETER",
-                "status_code": 400,
+                "status_code": 422,
             },
         }
     ]
