@@ -347,6 +347,16 @@ def test_get_request_error_result__no_status() -> None:
     result = get_request_error_result(errors)
 
     assert result.status == HTTPStatus.BAD_REQUEST
+    assert [error.extensions["status_code"] for error in result.errors] == [400, 400]
+
+
+def test_get_request_error_result__does_not_change_shared_extensions() -> None:
+    extensions = {"foo": "bar"}
+    error = GraphQLError("a", extensions=extensions)
+    result = get_request_error_result(error, status=HTTPStatus.UNPROCESSABLE_ENTITY)
+
+    assert result.errors[0].extensions == {"foo": "bar", "status_code": 422}
+    assert extensions == {"foo": "bar"}
 
 
 def test_get_request_error_result__error_group() -> None:

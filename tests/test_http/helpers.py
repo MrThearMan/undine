@@ -56,14 +56,12 @@ request_error_schema = GraphQLSchema(
 
 
 def call_graphql_view(request: MockRequest, *, is_async: bool) -> DjangoResponseProtocol:
-    """Call the sync or the async GraphQL view with the given request."""
     if is_async:
         return asyncio.run(graphql_view_async(request))  # type: ignore[arg-type]
     return graphql_view_sync(request)  # type: ignore[arg-type]
 
 
 async def read_streaming_response(response: StreamingHttpResponse, *, count: int) -> list[bytes]:
-    """Read the given number of chunks from the streaming response, then close it."""
     stream = aiter(response.streaming_content)
     chunks = [await anext(stream) for _ in range(count)]  # type: ignore[call-overload]
     await stream.aclose()  # type: ignore[attr-defined]
