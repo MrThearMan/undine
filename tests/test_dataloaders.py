@@ -1,19 +1,36 @@
 from __future__ import annotations
 
 import asyncio
+import operator
 from asyncio import Future, gather
+from collections.abc import AsyncGenerator, AsyncIterator
+from typing import Any
 
 import pytest
 from asgiref.sync import sync_to_async
+from graphql import ExecutionResult, GraphQLField, GraphQLInt, GraphQLObjectType, GraphQLSchema
 from pytest_django import DjangoDbBlocker
 
 from example_project.app.models import Task
 from tests.factories import TaskFactory
-from tests.helpers import TEST_WAIT_TIME, count_db_accesses
+from tests.helpers import (
+    TEST_WAIT_TIME,
+    MockRequest,
+    count_db_accesses,
+    dataloader_state,
+    dataloader_test_operation,
+    exact,
+)
 from undine import DataLoader, Entrypoint, GQLInfo, QueryType, RootType, create_schema
 from undine.core.text import dotpath
-from undine.dataloaders import DataLoaderFuture
-from undine.exceptions import GraphQLDataLoaderPrimingError, GraphQLModelNotFoundError
+from undine.dataloaders import DataLoaderBatch, DataLoaderFuture
+from undine.exceptions import (
+    GraphQLDataLoaderOutsideOperationError,
+    GraphQLDataLoaderPrimingError,
+    GraphQLModelNotFoundError,
+)
+from undine.execution import execute_graphql_with_subscription
+from undine.http.params import GraphQLHttpParams
 
 
 @pytest.mark.django_db(transaction=True)
@@ -70,9 +87,6 @@ async def test_dataloader__success(graphql_async, undine_settings) -> None:
     # The task resolver was called twice, but dataloader executed only once
     assert resolves == 2
     assert loads == 1
-
-    # Loads were emptied after the request
-    assert loader.reusable_loads == {}
 
 
 @pytest.mark.django_db(transaction=True)
@@ -302,9 +316,6 @@ async def test_dataloader__multiple_batches(graphql_async, undine_settings) -> N
     assert resolves == 2
     assert loads == 2
 
-    # Loads were emptied after the request
-    assert loader.reusable_loads == {}
-
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__reuse_loaded(graphql_async, undine_settings) -> None:
@@ -428,579 +439,855 @@ async def test_dataloader__prime_another_dataloader(graphql_async, undine_settin
 
 
 @pytest.mark.django_db(transaction=True)
+async def test_dataloader__concurrent_operations__do_not_share_state(graphql_async, undine_settings) -> None:
+    undine_settings.ASYNC = True
+    undine_settings.GRAPHQL_PATH = "graphql/async/"
+
+    loaded: list[list[str]] = []
+    both_loading = asyncio.Barrier(2)
+
+    async def load_names(keys: list[str]) -> list[str]:
+        loaded.append(keys)
+        # Both operations must be in their load function at the same time.
+        # This fails if the operations share reused loads, batches or the lock.
+        async with asyncio.timeout(1):
+            await both_loading.wait()
+        return [key.upper() for key in keys]
+
+    loader = DataLoader(load_fn=load_names, lock=asyncio.Lock())
+
+    class Query(RootType):
+        @Entrypoint
+        def name(self, info: GQLInfo, key: str) -> Future[str]:
+            return loader.load(key)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    query = 'query { name(key: "foo") }'
+
+    result_1, result_2 = await gather(graphql_async(query), graphql_async(query))
+
+    assert result_1.has_errors is False, result_1.errors
+    assert result_2.has_errors is False, result_2.errors
+
+    assert result_1.data == {"name": "FOO"}
+    assert result_2.data == {"name": "FOO"}
+
+    assert loaded == [["foo"], ["foo"]]
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_dataloader__finished_operation__does_not_clear_other_operation(graphql_async, undine_settings) -> None:
+    undine_settings.ASYNC = True
+    undine_settings.GRAPHQL_PATH = "graphql/async/"
+
+    loaded: list[list[str]] = []
+    first_load_done = asyncio.Event()
+    other_operation_done = asyncio.Event()
+
+    async def load_names(keys: list[str]) -> list[str]:  # noqa: RUF029
+        loaded.append(keys)
+        return [key.upper() for key in keys]
+
+    loader = DataLoader(load_fn=load_names)
+
+    class Query(RootType):
+        @Entrypoint
+        async def slow(self, info: GQLInfo) -> str:
+            first = await loader.load("foo")
+            first_load_done.set()
+            await other_operation_done.wait()
+            second = await loader.load("foo")
+            return f"{first}-{second}"
+
+        @Entrypoint
+        def fast(self, info: GQLInfo) -> Future[str]:
+            return loader.load("bar")
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    async def run_other_operation() -> None:
+        await first_load_done.wait()
+        response = await graphql_async("query { fast }")
+        assert response.data == {"fast": "BAR"}
+        other_operation_done.set()
+
+    result, _ = await gather(graphql_async("query { slow }"), run_other_operation())
+
+    assert result.has_errors is False, result.errors
+    assert result.data == {"slow": "FOO-FOO"}
+
+    # The second load in the first operation was reused, even after the other operation finished.
+    assert loaded == [["foo"], ["bar"]]
+
+
+async def test_dataloader__subscription__new_state_for_each_event(undine_settings) -> None:
+    loaded: list[list[int]] = []
+
+    async def load_numbers(keys: list[int]) -> list[int]:  # noqa: RUF029
+        loaded.append(keys)
+        return [len(loaded)] * len(keys)
+
+    loader = DataLoader(load_fn=load_numbers)
+
+    async def subscribe(root: Any, info: GQLInfo) -> AsyncGenerator[int, None]:  # noqa: RUF029
+        for _ in range(2):
+            yield 1
+
+    def resolve(root: int, info: GQLInfo) -> Future[int]:
+        return loader.load(root)
+
+    undine_settings.SCHEMA = GraphQLSchema(
+        query=GraphQLObjectType("Query", fields={"noop": GraphQLField(GraphQLInt)}),
+        subscription=GraphQLObjectType(
+            "Subscription",
+            fields={"number": GraphQLField(GraphQLInt, subscribe=subscribe, resolve=resolve)},
+        ),
+    )
+
+    params = GraphQLHttpParams(document="subscription { number }", variables={}, operation_name=None, extensions={})
+    stream = await execute_graphql_with_subscription(params=params, request=MockRequest(method="WEBSOCKET"))
+
+    assert isinstance(stream, AsyncIterator)
+    results = [result async for result in stream]
+
+    # The same key is loaded again for the second event, since loads are not reused between events.
+    assert results == [ExecutionResult(data={"number": 1}), ExecutionResult(data={"number": 2})]
+    assert loaded == [[1], [1]]
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_dataloader__defer(graphql_async, undine_settings) -> None:
+    undine_settings.ASYNC = True
+    undine_settings.GRAPHQL_PATH = "graphql/async/"
+
+    async def load_names(keys: list[str]) -> list[str]:  # noqa: RUF029
+        return [key.upper() for key in keys]
+
+    loader = DataLoader(load_fn=load_names)
+
+    class Query(RootType):
+        @Entrypoint
+        def name(self, info: GQLInfo, key: str) -> Future[str]:
+            return loader.load(key)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    query = """
+        query {
+          first: name(key: "foo")
+          ... @defer {
+            second: name(key: "bar")
+          }
+        }
+    """
+
+    responses = [response.json async for response in graphql_async.incremental_delivery(query)]
+
+    assert responses == [
+        {"data": {"first": "FOO"}, "pending": [{"id": "0", "path": []}], "hasNext": True},
+        {"incremental": [{"data": {"second": "BAR"}, "id": "0"}], "completed": [{"id": "0"}], "hasNext": False},
+    ]
+
+
+async def test_dataloader__outside_operation() -> None:  # noqa: RUF029
+    async def load_numbers(keys: list[int]) -> list[int]:  # noqa: RUF029
+        return keys
+
+    loader = DataLoader(load_fn=load_numbers)
+
+    msg = "DataLoader can only be used during a GraphQL operation executed by Undine."
+    with pytest.raises(GraphQLDataLoaderOutsideOperationError, match=exact(msg)):
+        loader.load(1)
+
+
+async def test_dataloader__lock_group() -> None:  # noqa: RUF029
+    async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
+        return keys
+
+    lock = asyncio.Lock()
+    loader_1 = DataLoader(load_fn=load_fn)
+    loader_2 = DataLoader(load_fn=load_fn, lock=lock)
+    loader_3 = DataLoader(load_fn=load_fn, lock=lock)
+
+    with dataloader_test_operation():
+        state_1 = dataloader_state(loader_1)
+        state_2 = dataloader_state(loader_2)
+        state_3 = dataloader_state(loader_3)
+
+    # Loaders in the same lock group share a lock in the operation, but it's not the given lock.
+    assert state_2.lock is state_3.lock
+    assert state_2.lock is not lock
+    assert state_1.lock is not state_2.lock
+
+    with dataloader_test_operation():
+        other_state_2 = dataloader_state(loader_2)
+
+    # Other operations get their own lock.
+    assert other_state_2.lock is not state_2.lock
+
+
+async def test_dataloader__primes() -> None:
+    loaded_by_pk: list[list[int]] = []
+    loaded_by_name: list[list[str]] = []
+    rows = [{"pk": 1, "name": "foo"}, {"pk": 2, "name": "bar"}]
+
+    async def load_by_pk(keys: list[int]) -> list[dict[str, Any] | BaseException]:  # noqa: RUF029
+        loaded_by_pk.append(keys)
+        rows_by_pk = {row["pk"]: row for row in rows}
+        return [rows_by_pk.get(key, ValueError("Not found")) for key in keys]
+
+    async def load_by_name(keys: list[str]) -> list[dict[str, Any]]:  # noqa: RUF029
+        loaded_by_name.append(keys)
+        rows_by_name = {row["name"]: row for row in rows}
+        return [rows_by_name[key] for key in keys]
+
+    lock = asyncio.Lock()
+    pk_loader = DataLoader(load_fn=load_by_pk, lock=lock)
+    name_loader = DataLoader(load_fn=load_by_name, lock=lock)
+    pk_loader.primes(name_loader, key_fn=operator.itemgetter("name"))
+
+    with dataloader_test_operation():
+        by_pk = pk_loader.load_many([1, 2, 3])
+        # This load is still pending when the pk loader primes the name loader.
+        pending = name_loader.load("foo")
+
+        results = await by_pk
+        assert results[:2] == rows
+        assert isinstance(results[2], ValueError)
+
+        assert await pending == rows[0]
+        assert await name_loader.load("bar") == rows[1]
+
+        # The error for the missing pk was not primed.
+        assert list(dataloader_state(name_loader).reusable_loads) == ["foo", "bar"]
+
+    assert loaded_by_pk == [[1, 2, 3]]
+    assert loaded_by_name == []
+
+    # Another operation does not get the primed loads.
+    with dataloader_test_operation():
+        assert await name_loader.load("foo") == rows[0]
+
+    assert loaded_by_name == [["foo"]]
+
+
+@pytest.mark.django_db(transaction=True)
 async def test_dataloader__cancelled__task_group(django_db_blocker: DjangoDbBlocker) -> None:
-    ts = await sync_to_async(TaskFactory.create)(name="Task 1")
+    with dataloader_test_operation():
+        ts = await sync_to_async(TaskFactory.create)(name="Task 1")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    async def load_task(task_id: int) -> Task:
-        return await loader.load(task_id)
+        async def load_task(task_id: int) -> Task:
+            return await loader.load(task_id)
 
-    async def load_project(project_id: int) -> None:  # noqa: RUF029
-        msg = "Project not found"
-        raise ValueError(msg)
+        async def load_project(project_id: int) -> None:  # noqa: RUF029
+            msg = "Project not found"
+            raise ValueError(msg)
 
-    with count_db_accesses(django_db_blocker) as log:
-        with pytest.raises(ExceptionGroup):  # noqa: PT012
-            async with asyncio.TaskGroup() as group:
-                task_1 = group.create_task(load_project(1))
-                task_2 = group.create_task(load_task(ts.pk))
+        with count_db_accesses(django_db_blocker) as log:
+            with pytest.raises(ExceptionGroup):  # noqa: PT012
+                async with asyncio.TaskGroup() as group:
+                    task_1 = group.create_task(load_project(1))
+                    task_2 = group.create_task(load_task(ts.pk))
 
-        # Wait for all tasks to complete
-        await asyncio.sleep(TEST_WAIT_TIME)
+            # Wait for all tasks to complete
+            await asyncio.sleep(TEST_WAIT_TIME)
 
-    # Task 1 was no cancelled, but resulted in an exception.
-    assert task_1.done() is True
-    assert task_1.cancelled() is False
-    assert task_1.exception() is not None
+        # Task 1 was no cancelled, but resulted in an exception.
+        assert task_1.done() is True
+        assert task_1.cancelled() is False
+        assert task_1.exception() is not None
 
-    # Task 2 was cancelled by task group.
-    assert task_2.cancelled() is True
+        # Task 2 was cancelled by task group.
+        assert task_2.cancelled() is True
 
-    # No database accesses since the task group cancelled all other tasks.
-    assert log.count == 0
+        # No database accesses since the task group cancelled all other tasks.
+        assert log.count == 0
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__cancelled__gather(django_db_blocker: DjangoDbBlocker) -> None:
-    ts = await sync_to_async(TaskFactory.create)(name="Task 1")
+    with dataloader_test_operation():
+        ts = await sync_to_async(TaskFactory.create)(name="Task 1")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    async def load_task(task_id: int) -> Task:
-        return await loader.load(task_id)
+        async def load_task(task_id: int) -> Task:
+            return await loader.load(task_id)
 
-    msg = "Project not found"
+        msg = "Project not found"
 
-    async def load_project(project_id: int) -> None:  # noqa: RUF029
-        raise ValueError(msg)
+        async def load_project(project_id: int) -> None:  # noqa: RUF029
+            raise ValueError(msg)
 
-    task_1 = asyncio.create_task(load_project(1))
-    task_2 = asyncio.create_task(load_task(ts.pk))
+        task_1 = asyncio.create_task(load_project(1))
+        task_2 = asyncio.create_task(load_task(ts.pk))
 
-    with count_db_accesses(django_db_blocker) as log:
-        with pytest.raises(ValueError, match=msg):
-            await gather(task_1, task_2)
+        with count_db_accesses(django_db_blocker) as log:
+            with pytest.raises(ValueError, match=msg):
+                await gather(task_1, task_2)
 
-        # Wait for all tasks to complete
-        await asyncio.sleep(TEST_WAIT_TIME)
+            # Wait for all tasks to complete
+            await asyncio.sleep(TEST_WAIT_TIME)
 
-    # Task 1 was no cancelled, but resulted in an exception.
-    assert task_1.done() is True
-    assert task_1.cancelled() is False
-    assert task_1.exception() is not None
+        # Task 1 was no cancelled, but resulted in an exception.
+        assert task_1.done() is True
+        assert task_1.cancelled() is False
+        assert task_1.exception() is not None
 
-    # Task 2 executed and finished.
-    assert task_2.done() is True
-    assert task_2.cancelled() is False
-    assert task_2.result() == ts
+        # Task 2 executed and finished.
+        assert task_2.done() is True
+        assert task_2.cancelled() is False
+        assert task_2.result() == ts
 
-    # One access in the dataloader since no cancellation from gather.
-    assert log.count == 1
+        # One access in the dataloader since no cancellation from gather.
+        assert log.count == 1
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__load() -> None:
-    ts = await sync_to_async(TaskFactory.create)(name="Task 1")
+    with dataloader_test_operation():
+        ts = await sync_to_async(TaskFactory.create)(name="Task 1")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    future = loader.load(ts.pk)
+        future = loader.load(ts.pk)
 
-    assert future.done() is False
+        assert future.done() is False
 
-    result = await future
-    assert result == ts
+        result = await future
+        assert result == ts
 
-    assert future.done() is True
-    assert future.result() == ts
+        assert future.done() is True
+        assert future.result() == ts
 
-    loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
+        loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
 
-    future_2 = loader_2.load(ts.pk)
-    assert ts.pk not in loader_2.reusable_loads
+        future_2 = loader_2.load(ts.pk)
+        assert ts.pk not in dataloader_state(loader_2).reusable_loads
 
-    future_2.cancel()
+        future_2.cancel()
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__load_many() -> None:
-    ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
-    ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
+    with dataloader_test_operation():
+        ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
+        ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    future = loader.load_many([ts_1.pk, ts_2.pk])
+        future = loader.load_many([ts_1.pk, ts_2.pk])
 
-    assert future.done() is False
+        assert future.done() is False
 
-    results = await future
+        results = await future
 
-    assert future.done() is True
+        assert future.done() is True
 
-    assert len(results) == 2
-    assert results[0] == ts_1
-    assert results[1] == ts_2
+        assert len(results) == 2
+        assert results[0] == ts_1
+        assert results[1] == ts_2
 
-    loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
+        loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
 
-    future_2 = loader_2.load_many(keys=[ts_1.pk, ts_2.pk])
-    assert ts_1.pk not in loader_2.reusable_loads
-    assert ts_2.pk not in loader_2.reusable_loads
+        future_2 = loader_2.load_many(keys=[ts_1.pk, ts_2.pk])
+        assert ts_1.pk not in dataloader_state(loader_2).reusable_loads
+        assert ts_2.pk not in dataloader_state(loader_2).reusable_loads
 
-    future_2.cancel()
+        future_2.cancel()
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__load_many__exception() -> None:
-    ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
-    ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
+    with dataloader_test_operation():
+        ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
+        ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
 
-    error = ValueError("foo")
+        error = ValueError("foo")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:  # noqa: RUF029
-        return [ts_1, error]
+        async def load_tasks(keys: list[int]) -> list[Task]:  # noqa: RUF029
+            return [ts_1, error]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    future = loader.load_many([ts_1.pk, ts_2.pk])
+        future = loader.load_many([ts_1.pk, ts_2.pk])
 
-    assert future.done() is False
+        assert future.done() is False
 
-    results = await future
+        results = await future
 
-    assert future.done() is True
+        assert future.done() is True
 
-    assert len(results) == 2
-    assert results[0] == ts_1
-    assert results[1] == error
+        assert len(results) == 2
+        assert results[0] == ts_1
+        assert results[1] == error
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime() -> None:
-    ts = await sync_to_async(TaskFactory.create)(name="Task 1")
+    with dataloader_test_operation():
+        ts = await sync_to_async(TaskFactory.create)(name="Task 1")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    result = loader.prime(key=ts.pk, value=ts)
-    assert result == loader
+        result = loader.prime(key=ts.pk, value=ts)
+        assert result == loader
 
-    assert ts.pk in loader.reusable_loads
+        assert ts.pk in dataloader_state(loader).reusable_loads
 
-    future = loader.load(ts.pk)
-    assert future == loader.reusable_loads[ts.pk].future
+        future = loader.load(ts.pk)
+        assert future == dataloader_state(loader).reusable_loads[ts.pk].future
 
-    loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
+        loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
 
-    loader_2.prime(key=ts.pk, value=ts)
-    assert ts.pk not in loader_2.reusable_loads
+        loader_2.prime(key=ts.pk, value=ts)
+        assert ts.pk not in dataloader_state(loader_2).reusable_loads
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime__clear_then_prime_also_updates_current_batch() -> None:
-    ts = await sync_to_async(TaskFactory.create)(name="Task 1")
+    with dataloader_test_operation():
+        ts = await sync_to_async(TaskFactory.create)(name="Task 1")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    # Scheduled a load for the current batch
-    future = loader.load(key=ts.pk)
-    load = DataLoaderFuture(key=ts.pk, future=future)
-    assert ts.pk in loader.reusable_loads
-    assert loader.current_batch.loads == [load]
-    assert load.future.done() is False
+        # Scheduled a load for the current batch
+        future = loader.load(key=ts.pk)
+        load = DataLoaderFuture(key=ts.pk, future=future)
+        assert ts.pk in dataloader_state(loader).reusable_loads
+        assert dataloader_state(loader).current_batch.loads == [load]
+        assert load.future.done() is False
 
-    # Clear the reusable load for the key, load still persists in the current batch
-    loader.clear(key=ts.pk)
-    assert ts.pk not in loader.reusable_loads
-    assert loader.current_batch.loads == [load]
-    assert load.future.done() is False
+        # Clear the reusable load for the key, load still persists in the current batch
+        loader.clear(key=ts.pk)
+        assert ts.pk not in dataloader_state(loader).reusable_loads
+        assert dataloader_state(loader).current_batch.loads == [load]
+        assert load.future.done() is False
 
-    # Prime a reusable load for the same key, load is now done and removed from the current batch
-    loader.prime(key=ts.pk, value=ts)
-    assert ts.pk in loader.reusable_loads
-    assert loader.current_batch.loads == []
-    assert load.future.done() is True
-    assert load.future.result() == ts
+        # Prime a reusable load for the same key, load is now done and removed from the current batch
+        loader.prime(key=ts.pk, value=ts)
+        assert ts.pk in dataloader_state(loader).reusable_loads
+        assert dataloader_state(loader).current_batch.loads == []
+        assert load.future.done() is True
+        assert load.future.result() == ts
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime__key_exists__cannot_prime_pending() -> None:  # noqa: RUF029
-    async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
-        return keys
+    with dataloader_test_operation():
 
-    loader = DataLoader(load_fn=load_fn)
-    loader.prime(key=1, value=10)
-    loader.prime(key=1, value=20)
+        async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
+            return keys
 
-    future = loader.reusable_loads[1].future
-    assert future.done()
-    assert future.result() == 10
+        loader = DataLoader(load_fn=load_fn)
+        loader.prime(key=1, value=10)
+        loader.prime(key=1, value=20)
+
+        future = dataloader_state(loader).reusable_loads[1].future
+        assert future.done()
+        assert future.result() == 10
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime__pending_already_done() -> None:  # noqa: RUF029
-    async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
-        return keys
+    with dataloader_test_operation():
 
-    loader = DataLoader(load_fn=load_fn)
-    loader.prime(key=1, value=10)
-    loader.prime(key=1, value=20, can_prime_pending_loads=True)
+        async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
+            return keys
 
-    future = loader.reusable_loads[1].future
-    assert future.done()
-    assert future.result() == 10
+        loader = DataLoader(load_fn=load_fn)
+        loader.prime(key=1, value=10)
+        loader.prime(key=1, value=20, can_prime_pending_loads=True)
+
+        future = dataloader_state(loader).reusable_loads[1].future
+        assert future.done()
+        assert future.result() == 10
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime__pending_exception() -> None:
-    async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
-        return keys
+    with dataloader_test_operation():
 
-    loader = DataLoader(load_fn=load_fn)
+        async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
+            return keys
 
-    # Schedule a load. Future is pending (not done)
-    future = loader.load(key=1)
-    assert not future.done()
+        loader = DataLoader(load_fn=load_fn)
 
-    error = ValueError("primed error")
-    loader.prime(key=1, value=error, can_prime_pending_loads=True)
+        # Schedule a load. Future is pending (not done)
+        future = loader.load(key=1)
+        assert not future.done()
 
-    assert future.done()
-    with pytest.raises(ValueError, match="primed error"):
-        await future
+        error = ValueError("primed error")
+        loader.prime(key=1, value=error, can_prime_pending_loads=True)
+
+        assert future.done()
+        with pytest.raises(ValueError, match="primed error"):
+            await future
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime__new_load_exception() -> None:  # noqa: RUF029
-    async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
-        return keys
+    with dataloader_test_operation():
 
-    loader = DataLoader(load_fn=load_fn)
+        async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
+            return keys
 
-    error = ValueError("new load error")
-    loader.prime(key=999, value=error)
+        loader = DataLoader(load_fn=load_fn)
 
-    assert 999 in loader.reusable_loads
+        error = ValueError("new load error")
+        loader.prime(key=999, value=error)
 
-    future = loader.reusable_loads[999].future
-    assert future.done()
-    assert future.exception() is error
+        assert 999 in dataloader_state(loader).reusable_loads
+
+        future = dataloader_state(loader).reusable_loads[999].future
+        assert future.done()
+        assert future.exception() is error
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime__exception_value() -> None:
-    async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
-        return keys
+    with dataloader_test_operation():
 
-    loader = DataLoader(load_fn=load_fn)
+        async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
+            return keys
 
-    # Schedule load for key 2 (puts it in `current_batch.loads` with undone future)
-    future = loader.load(key=2)
-    assert not future.done()
+        loader = DataLoader(load_fn=load_fn)
 
-    # Clear key 2 from `reusable_loads` so priming creates a new entry
-    loader.clear(key=2)
-    assert 2 not in loader.reusable_loads
+        # Schedule load for key 2 (puts it in `current_batch.loads` with undone future)
+        future = loader.load(key=2)
+        assert not future.done()
 
-    # Prime key 2 with an exception
-    error = ValueError("batch error")
-    loader.prime(key=2, value=error)
+        # Clear key 2 from `reusable_loads` so priming creates a new entry
+        loader.clear(key=2)
+        assert 2 not in dataloader_state(loader).reusable_loads
 
-    # The original pending future (from `loader.load(2)`) should now have the exception
-    assert future.done()
-    with pytest.raises(ValueError, match="batch error"):
-        await future
+        # Prime key 2 with an exception
+        error = ValueError("batch error")
+        loader.prime(key=2, value=error)
 
-    # Also consume the new future
-    new_future = loader.reusable_loads[2].future
-    assert new_future.done()
-    with pytest.raises(ValueError, match="batch error"):
-        await new_future
+        # The original pending future (from `loader.load(2)`) should now have the exception
+        assert future.done()
+        with pytest.raises(ValueError, match="batch error"):
+            await future
+
+        # Also consume the new future
+        new_future = dataloader_state(loader).reusable_loads[2].future
+        assert new_future.done()
+        with pytest.raises(ValueError, match="batch error"):
+            await new_future
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime__multiple_prime_calls() -> None:  # noqa: RUF029
-    async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
-        return keys
+    with dataloader_test_operation():
 
-    loader = DataLoader(load_fn=load_fn)
+        async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
+            return keys
 
-    loader.prime(key=3, value=30)
-    loader.prime(key=5, value=50)
+        loader = DataLoader(load_fn=load_fn)
 
-    assert 3 in loader.reusable_loads
-    assert 5 in loader.reusable_loads
+        loader.prime(key=3, value=30)
+        loader.prime(key=5, value=50)
+
+        assert 3 in dataloader_state(loader).reusable_loads
+        assert 5 in dataloader_state(loader).reusable_loads
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime_many() -> None:
-    ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
-    ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
+    with dataloader_test_operation():
+        ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
+        ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    result = loader.prime_many(keys=[ts_1.pk, ts_2.pk], values=[ts_1, ts_2])
-    assert result == loader
+        result = loader.prime_many(keys=[ts_1.pk, ts_2.pk], values=[ts_1, ts_2])
+        assert result == loader
 
-    assert ts_1.pk in loader.reusable_loads
-    assert ts_2.pk in loader.reusable_loads
+        assert ts_1.pk in dataloader_state(loader).reusable_loads
+        assert ts_2.pk in dataloader_state(loader).reusable_loads
 
-    future_1 = loader.load(ts_1.pk)
-    assert future_1 == loader.reusable_loads[ts_1.pk].future
+        future_1 = loader.load(ts_1.pk)
+        assert future_1 == dataloader_state(loader).reusable_loads[ts_1.pk].future
 
-    future_2 = loader.load(ts_2.pk)
-    assert future_2 == loader.reusable_loads[ts_2.pk].future
+        future_2 = loader.load(ts_2.pk)
+        assert future_2 == dataloader_state(loader).reusable_loads[ts_2.pk].future
 
-    loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
-    loader_2.prime_many(keys=[ts_1.pk, ts_2.pk], values=[ts_1, ts_2])
-    assert ts_1.pk not in loader_2.reusable_loads
-    assert ts_2.pk not in loader_2.reusable_loads
+        loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
+        loader_2.prime_many(keys=[ts_1.pk, ts_2.pk], values=[ts_1, ts_2])
+        assert ts_1.pk not in dataloader_state(loader_2).reusable_loads
+        assert ts_2.pk not in dataloader_state(loader_2).reusable_loads
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime_many__different_lengths() -> None:
-    ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
-    ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
+    with dataloader_test_operation():
+        ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
+        ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    with pytest.raises(GraphQLDataLoaderPrimingError):
-        loader.prime_many(keys=[ts_1.pk, ts_2.pk], values=[ts_1])
+        with pytest.raises(GraphQLDataLoaderPrimingError):
+            loader.prime_many(keys=[ts_1.pk, ts_2.pk], values=[ts_1])
 
-    with pytest.raises(GraphQLDataLoaderPrimingError):
-        loader.prime_many(keys=[ts_1.pk], values=[ts_1, ts_2])
+        with pytest.raises(GraphQLDataLoaderPrimingError):
+            loader.prime_many(keys=[ts_1.pk], values=[ts_1, ts_2])
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__prime_batch__different_lengths() -> None:  # noqa: RUF029
-    async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
-        return keys
+    with dataloader_test_operation():
 
-    loader = DataLoader(load_fn=load_fn)
-    loader.current_batch.dispatched = False
+        async def load_fn(keys: list[int]) -> list[int]:  # noqa: RUF029
+            return keys
 
-    with pytest.raises(GraphQLDataLoaderPrimingError):
-        loader._prime_batch(keys=[1, 2], values=[10])
+        loader = DataLoader(load_fn=load_fn)
+        state = dataloader_state(loader)
+        state.current_batch = DataLoaderBatch(loader=loader, lock=state.lock, dispatched=True)
+        state.current_batch.dispatched = False
+
+        with pytest.raises(GraphQLDataLoaderPrimingError):
+            loader._prime_batch(state, keys=[1, 2], values=[10])
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__clear() -> None:
-    ts = await sync_to_async(TaskFactory.create)(name="Task 1")
+    with dataloader_test_operation():
+        ts = await sync_to_async(TaskFactory.create)(name="Task 1")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    loader.prime(key=ts.pk, value=ts)
-    assert ts.pk in loader.reusable_loads
+        loader.prime(key=ts.pk, value=ts)
+        assert ts.pk in dataloader_state(loader).reusable_loads
 
-    result = loader.clear(key=ts.pk)
-    assert result == loader
+        result = loader.clear(key=ts.pk)
+        assert result == loader
 
-    assert ts.pk not in loader.reusable_loads
+        assert ts.pk not in dataloader_state(loader).reusable_loads
 
-    # Clearing missing key should not raise an error
-    loader.clear(key=ts.pk)
+        # Clearing missing key should not raise an error
+        loader.clear(key=ts.pk)
 
-    loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
-    loader_2.reusable_loads[ts.pk] = DataLoaderFuture(key=ts.pk, future=loader.loop.create_future())
-    loader_2.clear(key=ts.pk)
+        loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
+        dataloader_state(loader_2).reusable_loads[ts.pk] = DataLoaderFuture(
+            key=ts.pk, future=asyncio.get_running_loop().create_future()
+        )
+        loader_2.clear(key=ts.pk)
 
-    assert ts.pk in loader_2.reusable_loads
+        assert ts.pk in dataloader_state(loader_2).reusable_loads
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__clear_many() -> None:
-    ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
-    ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
+    with dataloader_test_operation():
+        ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
+        ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    loader.prime_many(keys=[ts_1.pk, ts_2.pk], values=[ts_1, ts_2])
+        loader.prime_many(keys=[ts_1.pk, ts_2.pk], values=[ts_1, ts_2])
 
-    assert ts_1.pk in loader.reusable_loads
-    assert ts_2.pk in loader.reusable_loads
+        assert ts_1.pk in dataloader_state(loader).reusable_loads
+        assert ts_2.pk in dataloader_state(loader).reusable_loads
 
-    result = loader.clear_many(keys=[ts_1.pk, ts_2.pk])
-    assert result == loader
+        result = loader.clear_many(keys=[ts_1.pk, ts_2.pk])
+        assert result == loader
 
-    assert ts_1.pk not in loader.reusable_loads
-    assert ts_2.pk not in loader.reusable_loads
+        assert ts_1.pk not in dataloader_state(loader).reusable_loads
+        assert ts_2.pk not in dataloader_state(loader).reusable_loads
 
-    # Clearing missing key should not raise an error
-    loader.clear_many(keys=[ts_1.pk, ts_2.pk])
+        # Clearing missing key should not raise an error
+        loader.clear_many(keys=[ts_1.pk, ts_2.pk])
 
-    loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
-    loader_2.reusable_loads[ts_1.pk] = DataLoaderFuture(key=ts_1.pk, future=loader.loop.create_future())
-    loader_2.reusable_loads[ts_2.pk] = DataLoaderFuture(key=ts_2.pk, future=loader.loop.create_future())
-    loader_2.clear_many(keys=[ts_1.pk, ts_2.pk])
+        loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
+        dataloader_state(loader_2).reusable_loads[ts_1.pk] = DataLoaderFuture(
+            key=ts_1.pk, future=asyncio.get_running_loop().create_future()
+        )
+        dataloader_state(loader_2).reusable_loads[ts_2.pk] = DataLoaderFuture(
+            key=ts_2.pk, future=asyncio.get_running_loop().create_future()
+        )
+        loader_2.clear_many(keys=[ts_1.pk, ts_2.pk])
 
-    assert ts_1.pk in loader_2.reusable_loads
-    assert ts_2.pk in loader_2.reusable_loads
+        assert ts_1.pk in dataloader_state(loader_2).reusable_loads
+        assert ts_2.pk in dataloader_state(loader_2).reusable_loads
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__clear_all() -> None:
-    ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
-    ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
+    with dataloader_test_operation():
+        ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
+        ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        return [task async for task in Task.objects.filter(id__in=keys)]
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            return [task async for task in Task.objects.filter(id__in=keys)]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    loader.prime_many(keys=[ts_1.pk, ts_2.pk], values=[ts_1, ts_2])
+        loader.prime_many(keys=[ts_1.pk, ts_2.pk], values=[ts_1, ts_2])
 
-    assert ts_1.pk in loader.reusable_loads
-    assert ts_2.pk in loader.reusable_loads
+        assert ts_1.pk in dataloader_state(loader).reusable_loads
+        assert ts_2.pk in dataloader_state(loader).reusable_loads
 
-    result = loader.clear_all()
-    assert result == loader
+        result = loader.clear_all()
+        assert result == loader
 
-    assert ts_1.pk not in loader.reusable_loads
-    assert ts_2.pk not in loader.reusable_loads
+        assert ts_1.pk not in dataloader_state(loader).reusable_loads
+        assert ts_2.pk not in dataloader_state(loader).reusable_loads
 
-    loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
-    loader_2.reusable_loads[ts_1.pk] = DataLoaderFuture(key=ts_1.pk, future=loader.loop.create_future())
-    loader_2.reusable_loads[ts_2.pk] = DataLoaderFuture(key=ts_2.pk, future=loader.loop.create_future())
-    loader_2.clear_all()
+        loader_2 = DataLoader(load_fn=load_tasks, reuse_loads=False)
+        dataloader_state(loader_2).reusable_loads[ts_1.pk] = DataLoaderFuture(
+            key=ts_1.pk, future=asyncio.get_running_loop().create_future()
+        )
+        dataloader_state(loader_2).reusable_loads[ts_2.pk] = DataLoaderFuture(
+            key=ts_2.pk, future=asyncio.get_running_loop().create_future()
+        )
+        loader_2.clear_all()
 
-    assert ts_1.pk in loader_2.reusable_loads
-    assert ts_2.pk in loader_2.reusable_loads
+        assert ts_1.pk in dataloader_state(loader_2).reusable_loads
+        assert ts_2.pk in dataloader_state(loader_2).reusable_loads
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__key_hash_fn() -> None:
-    ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
-    ts_2 = await sync_to_async(TaskFactory.create)(name="Task 1")
+    with dataloader_test_operation():
+        ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
+        ts_2 = await sync_to_async(TaskFactory.create)(name="Task 1")
 
-    async def load_tasks(keys: list[Task]) -> list[Task]:  # noqa: RUF029
-        return keys
+        async def load_tasks(keys: list[Task]) -> list[Task]:  # noqa: RUF029
+            return keys
 
-    def key_hash_fn(key: Task) -> int:
-        return key.pk
+        def key_hash_fn(key: Task) -> int:
+            return key.pk
 
-    loader = DataLoader(load_fn=load_tasks, key_hash_fn=key_hash_fn)
+        loader = DataLoader(load_fn=load_tasks, key_hash_fn=key_hash_fn)
 
-    future = loader.load(ts_1)
+        future = loader.load(ts_1)
 
-    assert ts_1.pk in loader.reusable_loads
+        assert ts_1.pk in dataloader_state(loader).reusable_loads
 
-    result = await future
-    assert result == ts_1
+        result = await future
+        assert result == ts_1
 
-    loader.prime(key=ts_2, value=ts_2)
+        loader.prime(key=ts_2, value=ts_2)
 
-    assert ts_2.pk in loader.reusable_loads
+        assert ts_2.pk in dataloader_state(loader).reusable_loads
 
-    loader.clear(key=ts_2)
+        loader.clear(key=ts_2)
 
-    assert ts_2.pk not in loader.reusable_loads
+        assert ts_2.pk not in dataloader_state(loader).reusable_loads
 
-    loader.clear_many([ts_1, ts_2])
+        loader.clear_many([ts_1, ts_2])
 
-    assert ts_1.pk not in loader.reusable_loads
-    assert ts_2.pk not in loader.reusable_loads
+        assert ts_1.pk not in dataloader_state(loader).reusable_loads
+        assert ts_2.pk not in dataloader_state(loader).reusable_loads
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__future_cancelled_during_load_fn() -> None:
-    ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
-    ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
+    with dataloader_test_operation():
+        ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
+        ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
 
-    future_to_cancel: asyncio.Future | None = None
+        future_to_cancel: asyncio.Future | None = None
 
-    async def load_tasks(keys: list[int]) -> list[Task]:  # noqa: RUF029
-        if future_to_cancel is not None:
-            future_to_cancel.cancel()
-        return [ts_1, ts_2]
+        async def load_tasks(keys: list[int]) -> list[Task]:  # noqa: RUF029
+            if future_to_cancel is not None:
+                future_to_cancel.cancel()
+            return [ts_1, ts_2]
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    f1 = loader.load(ts_1.pk)
-    future_to_cancel = f1
-    f2 = loader.load(ts_2.pk)
+        f1 = loader.load(ts_1.pk)
+        future_to_cancel = f1
+        f2 = loader.load(ts_2.pk)
 
-    await asyncio.sleep(TEST_WAIT_TIME)
+        await asyncio.sleep(TEST_WAIT_TIME)
 
-    assert f1.cancelled()
-    assert not f2.cancelled()
-    assert f2.result() == ts_2
+        assert f1.cancelled()
+        assert not f2.cancelled()
+        assert f2.result() == ts_2
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__future_cancelled_before_exception_handling() -> None:
-    ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
-    ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
+    with dataloader_test_operation():
+        ts_1 = await sync_to_async(TaskFactory.create)(name="Task 1")
+        ts_2 = await sync_to_async(TaskFactory.create)(name="Task 2")
 
-    future_to_cancel: asyncio.Future | None = None
-    load_error = ValueError("Load failed")
+        future_to_cancel: asyncio.Future | None = None
+        load_error = ValueError("Load failed")
 
-    async def load_tasks(keys: list[int]) -> list[Task]:  # noqa: RUF029
-        if future_to_cancel is not None:
-            future_to_cancel.cancel()
-        raise load_error
+        async def load_tasks(keys: list[int]) -> list[Task]:  # noqa: RUF029
+            if future_to_cancel is not None:
+                future_to_cancel.cancel()
+            raise load_error
 
-    loader = DataLoader(load_fn=load_tasks)
+        loader = DataLoader(load_fn=load_tasks)
 
-    f1 = loader.load(ts_1.pk)
-    future_to_cancel = f1
-    f2 = loader.load(ts_2.pk)
+        f1 = loader.load(ts_1.pk)
+        future_to_cancel = f1
+        f2 = loader.load(ts_2.pk)
 
-    await asyncio.sleep(TEST_WAIT_TIME)
+        await asyncio.sleep(TEST_WAIT_TIME)
 
-    assert f1.cancelled()
-    assert not f2.cancelled()
-    assert f2.exception() is load_error
+        assert f1.cancelled()
+        assert not f2.cancelled()
+        assert f2.exception() is load_error
 
 
 @pytest.mark.django_db(transaction=True)
 async def test_dataloader__load_function_task_cancelled_when_all_futures_done(django_db_blocker) -> None:
-    ts = await sync_to_async(TaskFactory.create)(name="Task 1")
+    with dataloader_test_operation():
+        ts = await sync_to_async(TaskFactory.create)(name="Task 1")
 
-    load_fn_started = asyncio.Event()
+        load_fn_started = asyncio.Event()
 
-    async def load_tasks(keys: list[int]) -> list[Task]:
-        load_fn_started.set()
-        await asyncio.sleep(10.0)
-        return []
+        async def load_tasks(keys: list[int]) -> list[Task]:
+            load_fn_started.set()
+            await asyncio.sleep(10.0)
+            return []
 
-    loader = DataLoader(load_fn=load_tasks)
-    future = loader.load(ts.pk)
+        loader = DataLoader(load_fn=load_tasks)
+        future = loader.load(ts.pk)
 
-    await load_fn_started.wait()
-    future.cancel()
+        await load_fn_started.wait()
+        future.cancel()
 
-    with count_db_accesses(django_db_blocker) as log:
-        await asyncio.sleep(TEST_WAIT_TIME)
+        with count_db_accesses(django_db_blocker) as log:
+            await asyncio.sleep(TEST_WAIT_TIME)
 
-    assert future.cancelled()
-    assert log.count == 0
+        assert future.cancelled()
+        assert log.count == 0

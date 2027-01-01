@@ -138,10 +138,13 @@ If you want to disable reuse, you can set the `reuse_loads` parameter to `False`
 This will result in the `DataLoader` running the load function `load_pokemon` with keys `["pikachu", "pikachu"]` instead,
 where the first key matches load for `slotOne` and the second for `slotTwo`.
 
-Note that reused loads should not be treated as a cache, as they are not shared between requests
-or web service workers. Since load reuse stores [`Future`][asyncio Future]{:target="_blank"} objects
-(see [Technical Details](#technical-details)), it's much easier to add caching in the load function
-or in application code using Django's cache API.
+Loads are reused only during one GraphQL operation. Concurrent operations, even in the same
+web server worker, don't share loads. For subscriptions, loads are reused only during the execution
+for one event, so a long subscription doesn't get stale data.
+
+This means that reused loads should not be treated as a cache. Since load reuse stores
+[`Future`][asyncio Future]{:target="_blank"} objects (see [Technical Details](#technical-details)),
+it's much easier to add caching in the load function or in application code using Django's cache API.
 
 [asyncio Future]: https://docs.python.org/3/library/asyncio-future.html#asyncio.Future
 
@@ -158,10 +161,22 @@ for a primed key, that primed value would be returned immediately. If batch size
 
 Priming can also be useful when loads for the same object can happen by different keys,
 for example, if loads for a pokemon can happen by the pokemon's name or its ID.
-In this case, you should also provide a common `asyncio.Lock` for the `DataLoaders` so
-that one load function can run before the other load functions. You might also want to set
-the `can_prime_pending_loads` parameter to `True` so that already pending loads from the
-other `DataLoaders` can be set.
+In this case, you can use `DataLoader.primes` to prime another `DataLoader` with the values
+loaded by a `DataLoader`. The `key_fn` argument returns the key in the other `DataLoader`
+for a loaded value. Pending loads in the other `DataLoader` are also primed, but errors are not.
+
+You should also provide a common `asyncio.Lock` for the `DataLoaders`. This puts them in the same
+lock group, so that in one GraphQL operation, their load functions run one at a time.
+This way a load function can prime the other `DataLoader` before its load function runs,
+and the same object is not fetched twice. Different operations don't block each other.
+
+```python hl_lines="28 29 30 32 33"
+-8<- "dataloaders/dataloader_primes.py"
+```
+
+You can also prime other `DataLoaders` manually in the load function.
+Set the `can_prime_pending_loads` parameter to `True` so that already pending loads
+from the other `DataLoaders` can be set.
 
 ```python hl_lines="28 29 30 44 45 46 49 50 51"
 -8<- "dataloaders/dataloader_prime_many.py"
@@ -197,10 +212,17 @@ In this section, we'll go over how Undine's `DataLoader` works during a GraphQL 
 Knowing these details can help you in debugging `DataLoaders`, but is not necessary
 for getting started with them.
 
-When a `DataLoader` is created, it adds a signal receiver for the `request_finished` signal.
-This receiver is responsible for clearing the `DataLoader's` [reusable loads](#reusing-loads)
-when a request finishes, freeing up memory. This ensures that you can reuse the same `DataLoader`
-for the next request.
+A `DataLoader` object only holds its configuration, so you can create it once at module level.
+Its [reusable loads](#reusing-loads) and batches are stored in a separate state for each GraphQL operation.
+Undine creates this state the first time the operation uses the `DataLoader`, and frees it with the operation.
+
+The `DataLoader` finds the state of the current operation using a [`ContextVar`][ContextVar]{:target="_blank"},
+which Undine sets when it executes the operation. `asyncio` copies the context to every
+[`Task`][asyncio Task]{:target="_blank"} created during the operation, so the batch and load function
+`Tasks` find the same state. This is why you can use a `DataLoader` only during a GraphQL operation
+executed by Undine.
+
+[ContextVar]: https://docs.python.org/3/library/contextvars.html#contextvars.ContextVar
 
 `DataLoaders` can be used in GraphQL resolvers by calling `load` on them.
 This creates a new [`Future`][asyncio Future]{:target="_blank"} that will be set when
@@ -216,7 +238,7 @@ If a reusable load is found, its `Future` is returned immediately.
 Otherwise, the `DataLoader` will check if a new batch needs to be created.
 New batches are needed when the previous batch has already been dispatched,
 or when the [maximum batch size](#max-batch-size) has been reached.
-For the first load of a new request, a new batch will always be created.
+For the first load of a new operation, a new batch will always be created.
 This batch is then scheduled in the event loop as a [`Task`][asyncio Task]{:target="_blank"}.
 
 [asyncio Task]: https://docs.python.org/3/library/asyncio-task.html#asyncio.Task

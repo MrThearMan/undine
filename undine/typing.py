@@ -112,6 +112,7 @@ if TYPE_CHECKING:
     from graphql.execution.collect_fields import FieldDetailsList, FragmentDetails
     from graphql.pyutils import Path
 
+    from undine.dataloaders import DataLoader, DataLoaderState
     from undine.directives import Directive
     from undine.filtering import FilterSet
     from undine.mutation.mutation_type import MutationType
@@ -670,6 +671,7 @@ class UndineErrorCodes(StrEnum):
     CANNOT_USE_WEBSOCKETS_FOR_QUERIES = auto()
     CONTENT_TYPE_MISSING = auto()
     DATA_LOADER_DID_NOT_RETURN_SORTED_SEQUENCE = auto()
+    DATA_LOADER_OUTSIDE_OPERATION = auto()
     DATA_LOADER_PRIMING_ERROR = auto()
     DATA_LOADER_WRONG_NUMBER_OF_VALUES_RETURNED = auto()
     DUPLICATE_PRIMARY_KEYS = auto()
@@ -787,6 +789,9 @@ class UndineInternalContext:
 
     field_details_lists: dict[tuple[tuple[str, str], ...], FieldDetailsList] = dataclasses.field(default_factory=dict)
     """Fields collected for each path in the operation, by path segments. Only used with fragment arguments."""
+
+    dataloader_states: dict[DataLoader[Any, Any], DataLoaderState[Any, Any]] = dataclasses.field(default_factory=dict)
+    """State of each DataLoader used in this operation. For subscriptions, reset for each event."""
 
 
 @dataclasses.dataclass(kw_only=True, eq=False)
