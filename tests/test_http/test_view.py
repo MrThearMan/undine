@@ -655,8 +655,8 @@ def test_graphql_view__query_method__form_urlencoded(is_async: bool, undine_sett
 def test_graphql_view__query_method__multipart_form_data(is_async: bool, undine_settings) -> None:
     undine_settings.SCHEMA = request_error_schema
 
-    data: dict[str, str | bytes] = {"query": "query { hello }"}
-    request = create_multipart_form_data_request(data=data)
+    form_data: dict[str, str | bytes] = {"query": "query { hello }"}
+    request = create_multipart_form_data_request(data=form_data)
     request.method = "QUERY"
 
     response = call_graphql_view(request, is_async=is_async)
@@ -680,7 +680,8 @@ def test_graphql_view__query_method__multipart_form_data(is_async: bool, undine_
     }
 
 
-def test_graphql_view__query_method__csrf(undine_settings) -> None:
+@pytest.mark.skipif(django.VERSION >= (6, 2), reason="Django 6.2 exempts 'QUERY' from CSRF checks.")
+def test_graphql_view__query_method__csrf__rejected(undine_settings) -> None:
     undine_settings.SCHEMA = request_error_schema
 
     client = Client(enforce_csrf_checks=True)
@@ -692,9 +693,24 @@ def test_graphql_view__query_method__csrf(undine_settings) -> None:
         headers={"Accept": "application/graphql-response+json"},
     )
 
-    # Django 6.2 exempts 'QUERY' from CSRF checks, since browsers always send a CORS preflight for it.
-    expected_status = 200 if django.VERSION >= (6, 2) else 403
-    assert response.status_code == expected_status
+    assert response.status_code == 403
+
+
+@pytest.mark.skipif(django.VERSION < (6, 2), reason="Django before 6.2 checks CSRF for 'QUERY'.")
+def test_graphql_view__query_method__csrf__exempt(undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    client = Client(enforce_csrf_checks=True)
+    response = client.generic(
+        "QUERY",
+        reverse(f"undine:{undine_settings.GRAPHQL_VIEW_NAME}"),
+        data=b'{"query": "query { hello }"}',
+        content_type="application/json",
+        headers={"Accept": "application/graphql-response+json"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"data": {"hello": "Hello, World!"}}
 
 
 def test_graphql_view__query_method__csrf_token(undine_settings) -> None:

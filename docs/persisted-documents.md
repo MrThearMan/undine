@@ -42,6 +42,7 @@ Whether you decide to do this or not, remember to run migrations afterwards.
 Once the app is installed, Undine is ready to accept persisted documents.
 Persisted documents work through the same GraphQL endpoint used for regular GraphQL requests,
 but instead of a `query` string, you must provide a `documentId`.
+You can send it with `GET`, `POST` or the [`QUERY` method](faq.md#can-i-send-operations-with-the-http-query-method).
 
 ```json
 {

@@ -196,6 +196,19 @@ def test_parse_graphql_params__query_method__graphql_content() -> None:
     assert params.extensions == {}
 
 
+def test_parse_graphql_params__query_method__url_parameters_ignored() -> None:
+    request = MockRequest(
+        method="QUERY",
+        content_type="application/json",
+        body=b"",
+    )
+    request.GET.appendlist("query", "query MyQuery { hello }")
+
+    msg = "Could not load JSON body."
+    with pytest.raises(GraphQLRequestDecodingError, match=exact(msg)):
+        GraphQLRequestParamsParser.run(request)
+
+
 def test_parse_graphql_params__query_method__form_urlencoded_content() -> None:
     data = {"query": "query MyQuery { hello }"}
     query = urllib.parse.urlencode(data, quote_via=urllib.parse.quote)

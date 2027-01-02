@@ -103,14 +103,35 @@ curl -X QUERY http://localhost:8000/graphql/ \
   --data '{"query": "query { tasks { name } }"}'
 ```
 
+/// details | Response
+
+```json
+{
+  "data": {
+    "tasks": [
+      {"name": "Task 1"},
+      {"name": "Task 2"}
+    ]
+  }
+}
+```
+
+///
+
+The GraphQL view accepts the `GET`, `POST` and `QUERY` methods. Other methods get
+status code `405` with the `Allow: GET, POST, QUERY` header.
+
 Undine handles a `QUERY` request like a `POST` request, with these differences:
 
 - Form-encoded and `multipart/form-data` bodies are not supported. The response has status code `415`.
   This also means that you cannot [upload files](file-upload.md) with `QUERY`.
 - Mutations are not allowed. The response has status code `405` and the `Allow: POST` header.
+- [Server-Sent Events](subscriptions.md) in [Single Connection mode](subscriptions.md#single-connection-mode) do not use `QUERY`.
+  A `QUERY` request with a stream token is handled as a normal request.
 
 [Persisted documents](persisted-documents.md) and the [response cache](caching.md) work
-in the same way as for `POST`. Whether a CDN caches `QUERY` responses depends on the CDN.
+in the same way as for `POST`. The `Cache-Control` header is the same as for `GET`.
+Whether a CDN caches `QUERY` responses depends on the CDN.
 [GraphiQL](settings.md#graphiql_enabled) keeps using `POST`.
 
 ### CSRF protection
@@ -118,18 +139,24 @@ in the same way as for `POST`. Whether a CDN caches `QUERY` responses depends on
 Browsers always send a [CORS preflight request]{:target="_blank"} for `QUERY`,
 so a CSRF token is not needed for it. Django 6.2 and later do not check CSRF for `QUERY`.
 Older versions of `CsrfViewMiddleware` reject a `QUERY` request without a CSRF token
-with status code `403`. On these versions, do one of these:
+with status code `403`. On these versions, send the CSRF token in the `X-CSRFToken` header,
+in the same way as for `POST`.
 
-- Send the CSRF token in the `X-CSRFToken` header, in the same way as for `POST`.
-- Decorate the GraphQL view with `@csrf_exempt`. This also removes the CSRF check for `POST`,
-  so do not do this if you [upload files](file-upload.md).
+Do not decorate the GraphQL view with `@csrf_exempt`. It also removes the CSRF check for `POST`,
+and then a form on another site can send mutations with the user's session.
 
 [CORS preflight request]: https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request
 
 ### Server support
 
-These servers pass `QUERY` requests and their body to Django without extra configuration:
-uvicorn 0.58, gunicorn 27.0, Daphne 4.2, and nginx 1.26 as a reverse proxy.
+`QUERY` was tested with these servers. Each passed `QUERY` requests and their body
+to the application without extra configuration:
+
+- uvicorn 0.58.0
+- gunicorn 27.0.1
+- Daphne 4.2.3
+- nginx 1.26.3, as a reverse proxy in front of uvicorn
+
 Check other servers and proxies in front of your API before your clients use `QUERY`.
 
 ## What HTTP status codes does Undine use for errors?

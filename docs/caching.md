@@ -132,6 +132,8 @@ whether a given request reads from or writes to the cache.
 Response caching also sends `Cache-Control` and `Age` headers to the client, so that browser
 caches and CDN caches can store the response.
 
+The headers are the same for requests that use the [`QUERY` method](faq.md#can-i-send-operations-with-the-http-query-method).
+
 To let clients revalidate a response instead of downloading it again, add Django's
 [`ConditionalGetMiddleware`][ConditionalGetMiddleware]{:target="_blank"} to your `MIDDLEWARE`.
 It adds an `ETag` header to responses for `GET` requests, and answers a request whose

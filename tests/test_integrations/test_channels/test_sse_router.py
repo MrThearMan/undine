@@ -143,3 +143,16 @@ async def test_channels__sse_router__other_method_routes_to_asgi() -> None:
 
     router.django_application.assert_awaited_once()
     router.sse_application.assert_not_awaited()
+
+
+async def test_channels__sse_router__query_with_token_routes_to_asgi() -> None:
+    router = get_graphql_sse_router()
+    scope = make_http_scope(
+        method="QUERY",  # type: ignore[arg-type]
+        headers=[(b"x-graphql-event-stream-token", b"some-token")],
+    )
+
+    await router(scope, None, None)
+
+    router.django_application.assert_awaited_once()
+    router.sse_application.assert_not_awaited()

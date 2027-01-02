@@ -43,6 +43,8 @@ UNDINE = {
 
 ## Uploading files
 
+> File uploads must use `POST`. The [`QUERY` method](faq.md#can-i-send-operations-with-the-http-query-method) does not accept `multipart/form-data` bodies.
+
 Undine has two [Scalars](scalars.md) for uploading files: [`File`](scalars.md#file) and [`Image`](scalars.md#image).
 They correspond to Django's `FileField` and `ImageField` respectively.
 The `File` scalar is for general files while the `Image` scalar validates that the file is an image file.
