@@ -36,7 +36,9 @@
 
 ## Module structure
 
-- Inside a module, put the module interface (public names) at the top and the internal implementation (non-public names) at the bottom.
+- Inside a module, put the names in this order: public, then semi-public, then internal.
+  The [Public API](public-api.md) levels decide this, not the leading underscore. A name without a leading underscore
+  can still be internal.
 - Prefer deep modules: small interface, deep implementation. A few methods with simple params hiding complex logic behind them.
 - Avoid shallow modules: large interface with many methods that just pass through to thin implementation. When designing, ask: can I reduce the number of methods? Can I simplify the parameters? Can I hide more complexity inside?
 

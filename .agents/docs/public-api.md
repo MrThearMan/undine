@@ -1,13 +1,13 @@
 # Public API
 
-Undine does not use the "underscore means private" rule. Users can import almost any module.
-So the name of a module does not tell whether it is public. The contract does, and this doc gives its rules.
+Users can import almost any module of Undine, so the lack of a leading underscore does not make a name public.
+The contract decides, and this doc gives its rules.
 There are three levels: **public**, **semi-public** and **internal**. A change to public API gets a strict review.
+The levels are the meaning of "public" and "internal" in every Undine doc, including [Code style](code-style.md).
 
 ## Public
 
 The contract, [`contract.toml`](../skills/undine-api-review/contract.toml), defines the public API.
-It is the rule that replaces the underscore convention.
 `just api-check` checks the code against the contract and its snapshots, and CI runs the same check.
 
 ### Public scope
