@@ -164,6 +164,64 @@ def test_parse_graphql_params__graphql_content() -> None:
     assert params.extensions == {}
 
 
+def test_parse_graphql_params__query_method__json_content() -> None:
+    request = MockRequest(
+        method="QUERY",
+        content_type="application/json",
+        body=b'{"query": "query MyQuery { hello }", "variables": {"value": 1}}',
+    )
+
+    params = GraphQLRequestParamsParser.run(request)
+
+    assert isinstance(params, GraphQLHttpParams)
+    assert params.document == "query MyQuery { hello }"
+    assert params.variables == {"value": 1}
+    assert params.operation_name is None
+    assert params.extensions == {}
+
+
+def test_parse_graphql_params__query_method__graphql_content() -> None:
+    request = MockRequest(
+        method="QUERY",
+        content_type="application/graphql",
+        body=b"query MyQuery { hello }",
+    )
+
+    params = GraphQLRequestParamsParser.run(request)
+
+    assert isinstance(params, GraphQLHttpParams)
+    assert params.document == "query MyQuery { hello }"
+    assert params.variables == {}
+    assert params.operation_name is None
+    assert params.extensions == {}
+
+
+def test_parse_graphql_params__query_method__form_urlencoded_content() -> None:
+    data = {"query": "query MyQuery { hello }"}
+    query = urllib.parse.urlencode(data, quote_via=urllib.parse.quote)
+
+    request = MockRequest(
+        method="QUERY",
+        content_type="application/x-www-form-urlencoded",
+        body=query.encode("utf-8"),
+        POST=QueryDict(query, encoding="utf-8"),
+    )
+
+    msg = "'application/x-www-form-urlencoded' is not a supported content type."
+    with pytest.raises(GraphQLUnsupportedContentTypeError, match=exact(msg)):
+        GraphQLRequestParamsParser.run(request)
+
+
+def test_parse_graphql_params__query_method__multipart_content() -> None:
+    data: dict[str, str | bytes] = {"query": "query MyQuery { hello }"}
+    request = create_multipart_form_data_request(data=data)
+    request.method = "QUERY"
+
+    msg = f"'{request.content_type}' is not a supported content type."
+    with pytest.raises(GraphQLUnsupportedContentTypeError, match=exact(msg)):
+        GraphQLRequestParamsParser.run(request)
+
+
 def test_parse_graphql_params__form_urlencoded_content() -> None:
     data = {
         "query": "query MyQuery { hello }",

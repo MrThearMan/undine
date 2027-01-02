@@ -9,9 +9,13 @@ from inspect import iscoroutine
 from typing import Any, NamedTuple
 from unittest.mock import AsyncMock, patch
 
+import django
 import pytest
+from django.conf import settings
 from django.http import HttpResponse, StreamingHttpResponse
 from django.http.request import MediaType, QueryDict
+from django.middleware.csrf import CSRF_SECRET_LENGTH
+from django.test import Client
 from django.urls import reverse
 from graphql import GraphQLError, GraphQLField, GraphQLObjectType, GraphQLSchema, GraphQLString
 
@@ -75,7 +79,7 @@ def test_graphql_view__method_not_allowed(method: RequestMethod, undine_settings
     assert isinstance(response, HttpMethodNotAllowedResponse)
 
     assert response.status_code == 405
-    assert response["Allow"] == "GET, POST"
+    assert response["Allow"] == "GET, POST, QUERY"
     assert response["Content-Type"] == "text/plain; charset=utf-8"
     assert response.content.decode() == "Method not allowed"
 
@@ -539,6 +543,177 @@ def test_graphql_view__request_error__mutation_over_get(accepted_type: str, is_a
             },
         ],
     }
+
+
+class QueryMethodBodyParams(NamedTuple):
+    content_type: str
+    body: bytes
+
+
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        "json": QueryMethodBodyParams(
+            content_type="application/json",
+            body=b'{"query": "query { hello }"}',
+        ),
+        "graphql": QueryMethodBodyParams(
+            content_type="application/graphql",
+            body=b"query { hello }",
+        ),
+    }),
+)
+@pytest.mark.parametrize(**VIEWS)
+def test_graphql_view__query_method(content_type: str, body: bytes, is_async: bool, undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(
+        method="QUERY",
+        accepted_types=[MediaType("application/graphql-response+json")],
+        content_type=content_type,
+        body=body,
+    )
+
+    response = call_graphql_view(request, is_async=is_async)
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 200
+    assert response["Content-Type"] == "application/graphql-response+json"
+
+    data = json.loads(response.content.decode())
+    assert data == {"data": {"hello": "Hello, World!"}}
+
+
+@pytest.mark.parametrize(**VIEWS)
+def test_graphql_view__query_method__mutation(is_async: bool, undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(
+        method="QUERY",
+        accepted_types=[MediaType("application/graphql-response+json")],
+        body=b'{"query": "mutation { hello }"}',
+    )
+
+    response = call_graphql_view(request, is_async=is_async)
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 405
+    assert response["Allow"] == "POST"
+    assert response["Content-Type"] == "application/graphql-response+json"
+
+    data = json.loads(response.content.decode())
+    assert data == {
+        "errors": [
+            {
+                "message": "Cannot use HTTP for mutations if not sent as a POST request.",
+                "extensions": {
+                    "status_code": 405,
+                    "error_code": "CANNOT_USE_HTTP_FOR_MUTATIONS_NON_POST_REQUEST",
+                },
+            },
+        ],
+    }
+
+
+@pytest.mark.parametrize(**VIEWS)
+def test_graphql_view__query_method__form_urlencoded(is_async: bool, undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    body = urllib.parse.urlencode({"query": "query { hello }"}, quote_via=urllib.parse.quote).encode("utf-8")
+
+    request = MockRequest(
+        method="QUERY",
+        accepted_types=[MediaType("application/graphql-response+json")],
+        content_type="application/x-www-form-urlencoded",
+        body=body,
+        POST=QueryDict(body, encoding="utf-8"),
+    )
+
+    response = call_graphql_view(request, is_async=is_async)
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 415
+    assert response["Content-Type"] == "application/graphql-response+json"
+
+    data = json.loads(response.content.decode())
+    assert data == {
+        "errors": [
+            {
+                "message": "'application/x-www-form-urlencoded' is not a supported content type.",
+                "extensions": {
+                    "status_code": 415,
+                    "error_code": "UNSUPPORTED_CONTENT_TYPE",
+                },
+            },
+        ],
+    }
+
+
+@pytest.mark.parametrize(**VIEWS)
+def test_graphql_view__query_method__multipart_form_data(is_async: bool, undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    data: dict[str, str | bytes] = {"query": "query { hello }"}
+    request = create_multipart_form_data_request(data=data)
+    request.method = "QUERY"
+
+    response = call_graphql_view(request, is_async=is_async)
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 415
+    assert response["Content-Type"] == "application/graphql-response+json"
+
+    data = json.loads(response.content.decode())
+    assert data == {
+        "errors": [
+            {
+                "message": f"'{request.content_type}' is not a supported content type.",
+                "extensions": {
+                    "status_code": 415,
+                    "error_code": "UNSUPPORTED_CONTENT_TYPE",
+                },
+            },
+        ],
+    }
+
+
+def test_graphql_view__query_method__csrf(undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    client = Client(enforce_csrf_checks=True)
+    response = client.generic(
+        "QUERY",
+        reverse(f"undine:{undine_settings.GRAPHQL_VIEW_NAME}"),
+        data=b'{"query": "query { hello }"}',
+        content_type="application/json",
+        headers={"Accept": "application/graphql-response+json"},
+    )
+
+    # Django 6.2 exempts 'QUERY' from CSRF checks, since browsers always send a CORS preflight for it.
+    expected_status = 200 if django.VERSION >= (6, 2) else 403
+    assert response.status_code == expected_status
+
+
+def test_graphql_view__query_method__csrf_token(undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    csrf_secret = "a" * CSRF_SECRET_LENGTH
+
+    client = Client(enforce_csrf_checks=True)
+    client.cookies[settings.CSRF_COOKIE_NAME] = csrf_secret
+    response = client.generic(
+        "QUERY",
+        reverse(f"undine:{undine_settings.GRAPHQL_VIEW_NAME}"),
+        data=b'{"query": "query { hello }"}',
+        content_type="application/json",
+        headers={"Accept": "application/graphql-response+json", "X-CSRFToken": csrf_secret},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"data": {"hello": "Hello, World!"}}
 
 
 @pytest.mark.parametrize(**ACCEPTED_TYPES)

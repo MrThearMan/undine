@@ -90,7 +90,7 @@ def test_require_graphql_request_async__method_not_allowed(undine_settings) -> N
 
     assert isinstance(response, HttpMethodNotAllowedResponse)
     assert response.status_code == 405
-    assert response["Allow"] == "GET, POST"
+    assert response["Allow"] == "GET, POST, QUERY"
 
 
 def test_require_graphql_request_async__get_graphiql_enabled_appends_text_html(undine_settings) -> None:

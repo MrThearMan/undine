@@ -16,6 +16,7 @@ from graphql import GraphQLError, GraphQLNonNull, GraphQLString, Undefined
 
 from example_project.app.models import Project, Task
 from tests.factories import ProjectFactory, TaskFactory, UserFactory
+from tests.helpers import send_query_method_request
 from undine import (
     Entrypoint,
     Field,
@@ -347,6 +348,59 @@ def test_end_to_end__caching__entrypoint_cacheable__cache_write_and_read(graphql
 
         assert response.response.headers["Cache-Control"] == "max-age=10"
         assert response.response.headers["Age"] == "5"
+
+
+@pytest.mark.django_db
+def test_end_to_end__caching__entrypoint_cacheable__query_method(graphql, undine_settings) -> None:
+    class TaskType(QueryType[Task], auto=False):
+        name = Field()
+
+    class Query(RootType):
+        task = Entrypoint(TaskType, cache_time=10)
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    task = TaskFactory.create(name="Test task")
+
+    query = """
+        query($pk: BigInt!) {
+          task(pk: $pk) {
+            name
+          }
+        }
+    """
+    variables = {"pk": task.pk}
+
+    cache = caches[undine_settings.REQUEST_CACHE_ALIAS]
+    key = get_cache_key(source=query, variables=variables)
+
+    with freezegun.freeze_time("2023-01-01T10:00:00Z") as freezer:
+        with record_cache_reads_and_writes() as results:
+            response = send_query_method_request(graphql, {"query": query, "variables": variables})
+
+        assert response.status_code == 200
+        assert response.json() == {"data": {"task": {"name": "Test task"}}}
+        assert cache.get(key) is not None
+
+        assert results.reads == 0
+        assert results.writes == 1
+
+        assert response.headers["Cache-Control"] == "max-age=10"
+        assert response.headers["Age"] == "0"
+
+        freezer.move_to("2023-01-01T10:00:05Z")
+
+        with record_cache_reads_and_writes() as results:
+            response = send_query_method_request(graphql, {"query": query, "variables": variables})
+
+        assert response.status_code == 200
+        assert response.json() == {"data": {"task": {"name": "Test task"}}}
+
+        assert results.reads == 1
+        assert results.writes == 0
+
+        assert response.headers["Cache-Control"] == "max-age=10"
+        assert response.headers["Age"] == "5"
 
 
 @pytest.mark.django_db

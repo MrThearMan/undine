@@ -45,7 +45,7 @@ def require_graphql_request_sync(func: SyncViewIn) -> SyncViewOut:
     Perform various checks on the request to ensure it's suitable for GraphQL operations in a synchronous server.
     Can also return early to display GraphiQL.
     """
-    allowed_methods: list[RequestMethod] = ["GET", "POST"]
+    allowed_methods: list[RequestMethod] = ["GET", "POST", "QUERY"]
 
     application_graphql = "application/graphql-response+json"
     application_json = "application/json"
@@ -85,7 +85,7 @@ def require_graphql_request_async(func: AsyncViewIn) -> AsyncViewOut:
     Perform various checks on the request to ensure it's suitable for GraphQL operations in an asynchronous server.
     Can also return early to display GraphiQL.
     """
-    allowed_methods: list[RequestMethod] = ["GET", "POST"]
+    allowed_methods: list[RequestMethod] = ["GET", "POST", "QUERY"]
 
     event_stream = "text/event-stream"
     multipart_subscription = "multipart/mixed; subscriptionSpec=1.0"

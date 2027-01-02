@@ -64,6 +64,8 @@ if TYPE_CHECKING:
     from django.contrib.auth.models import User
     from django.core.files.uploadedfile import UploadedFile
     from django.db.models import Model
+    from django.http import HttpResponse
+    from django.test import Client
     from graphql import AbortSignal, DocumentNode, FragmentDefinitionNode, GraphQLOutputType, GraphQLSchema
     from pytest_django import DjangoDbBlocker
 
@@ -86,6 +88,7 @@ __all__ = [
     "mock_gql_info",
     "parametrize_helper",
     "saving_in_separate_thread",
+    "send_query_method_request",
     "signature_changed_default",
     "signature_keyword_only",
     "signature_new_args",
@@ -396,6 +399,17 @@ def create_multipart_form_data_request(
         META=headers,
         FILES=files,
         headers=HttpHeaders(headers),
+    )
+
+
+def send_query_method_request(client: Client, body: dict[str, Any]) -> HttpResponse:
+    """Send a GraphQL request over the HTTP 'QUERY' method with a JSON body."""
+    return client.generic(  # type: ignore[return-value]
+        "QUERY",
+        f"/{undine_settings.GRAPHQL_PATH}",
+        data=json.dumps(body),
+        content_type="application/json",
+        headers={"Accept": "application/graphql-response+json"},
     )
 
 
