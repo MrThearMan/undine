@@ -48,6 +48,7 @@ from tests.helpers import (
     signature_wider_type,
     worst_result,
 )
+from undine import DataLoader
 from undine.persisted_documents.models import PersistedDocument
 
 NAME = "example.function"
@@ -281,3 +282,11 @@ def test_class_members__skip_members_that_another_library_adds() -> None:
     members = class_members(PersistedDocument)
 
     assert members == {"Meta", "__str__", "created_at", "document", "document_id"}
+
+
+def test_class_members__skip_members_with_a_leading_underscore() -> None:
+    members = class_members(DataLoader)
+
+    underscore_members = {member for member in members if member.startswith("_")}
+
+    assert underscore_members == {"__init__"}

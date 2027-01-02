@@ -1,7 +1,7 @@
 # Public API
 
 Users can import almost any module of Undine, so the lack of a leading underscore does not make a name public.
-The contract decides, and this doc gives its rules.
+The contract decides, and this doc gives its rules. A leading underscore does make a name internal.
 There are three levels: **public**, **semi-public** and **internal**. A change to public API gets a strict review.
 The levels are the meaning of "public" and "internal" in every Undine doc, including [Code style](code-style.md).
 
@@ -19,7 +19,8 @@ The public scope is where public, semi-public and internal names mix:
 - The members of every public or semi-public class, including the members of its metaclass and its Undine base classes.
 
 The contract lists every name and member in the public scope as public, semi-public or internal,
-and the check fails on an unlisted one.
+and the check fails on an unlisted one. Members with a single leading underscore are not in the public scope.
+The contract does not list them.
 Everything outside the public scope is internal, and the contract does not list it.
 
 ### What is public
@@ -89,7 +90,9 @@ Make it semi-public when users pick it only to opt in or out of a behavior.
 
 ## Internal
 
-Everything that is not public or semi-public.
+Everything that is not public or semi-public. A name with a single leading underscore is always internal.
+Give a name a leading underscore when it can never become public or semi-public. A dunder name gets its level
+from the contract, like any other name.
 
 ## What counts as breaking
 
