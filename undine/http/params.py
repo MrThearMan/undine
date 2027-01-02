@@ -159,11 +159,7 @@ class GraphQLRequestParamsParser:
 
     @classmethod
     def get_operation_name(cls, data: dict[str, Any]) -> str | None:
-        operation_name: Any = data.get("operationName") or None
-        if operation_name is not None and not isinstance(operation_name, str):
-            msg = "Operation name must be a string."
-            raise GraphQLRequestDecodingError(msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
-        return operation_name
+        return _get_string_parameter(data.get("operationName"), type_error_msg="Operation name must be a string.")
 
     @classmethod
     def get_operation_variables(cls, data: dict[str, Any]) -> dict[str, Any]:
@@ -182,13 +178,18 @@ class GraphQLRequestParamsParser:
         )
 
     @classmethod
-    def parse_document(cls, data: dict[str, Any], extensions: dict[str, str]) -> str:
+    def get_query(cls, data: dict[str, Any]) -> str | None:
+        return _get_string_parameter(data.get("query"), type_error_msg="The `query` parameter must be a string.")
+
+    @classmethod
+    def get_document_id(cls, data: dict[str, Any]) -> str | None:
+        return _get_string_parameter(data.get("documentId"), type_error_msg="Document ID must be a string.")
+
+    @classmethod
+    def parse_document(cls, data: dict[str, Any], extensions: dict[str, Any]) -> str:
         if not undine_settings.PERSISTED_DOCUMENTS_ONLY:
-            query = data.get("query")
-            if query is not None and not isinstance(query, str):
-                msg = "The `query` parameter must be a string."
-                raise GraphQLRequestDecodingError(msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
-            if query:
+            query = cls.get_query(data)
+            if query is not None:
                 return query
 
             if cls.document_lookup is None:
@@ -199,8 +200,8 @@ class GraphQLRequestParamsParser:
             extensions = {"code": "PERSISTED_QUERY_NOT_SUPPORTED"}
             raise GraphQLPersistedDocumentsNotSupportedError(extensions=extensions)
 
-        document_id = data.get("documentId")
-        if not document_id:
+        document_id = cls.get_document_id(data)
+        if document_id is None:
             document_id = cls.get_apq_document_id(extensions)
 
         if not document_id:
@@ -211,13 +212,10 @@ class GraphQLRequestParamsParser:
         return cls.document_lookup(document_id)
 
     @classmethod
-    async def parse_document_async(cls, data: dict[str, Any], extensions: dict[str, str]) -> str:
+    async def parse_document_async(cls, data: dict[str, Any], extensions: dict[str, Any]) -> str:
         if not undine_settings.PERSISTED_DOCUMENTS_ONLY:
-            query = data.get("query")
-            if query is not None and not isinstance(query, str):
-                msg = "The `query` parameter must be a string."
-                raise GraphQLRequestDecodingError(msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
-            if query:
+            query = cls.get_query(data)
+            if query is not None:
                 return query
 
             if cls.document_lookup_async is None:
@@ -228,8 +226,8 @@ class GraphQLRequestParamsParser:
             extensions = {"code": "PERSISTED_QUERY_NOT_SUPPORTED"}
             raise GraphQLPersistedDocumentsNotSupportedError(extensions=extensions)
 
-        document_id = data.get("documentId")
-        if not document_id:
+        document_id = cls.get_document_id(data)
+        if document_id is None:
             document_id = cls.get_apq_document_id(extensions)
 
         if not document_id:
@@ -241,9 +239,13 @@ class GraphQLRequestParamsParser:
 
     @classmethod
     def get_apq_document_id(cls, extensions: dict[str, Any]) -> str | None:
-        persisted_query: dict[str, Any] | None = extensions.get("persistedQuery")
+        persisted_query: Any = extensions.get("persistedQuery")
         if persisted_query is None:
             return None
+
+        if not isinstance(persisted_query, dict):
+            msg = "The `persistedQuery` extension must be a mapping."
+            raise GraphQLRequestDecodingError(msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
 
         if not undine_settings.AUTOMATIC_PERSISTED_QUERIES:
             # Add 'code' so that Apollo Client knows what's going on.
@@ -294,17 +296,16 @@ class GraphQLHttpParams:
 
 
 def _get_json_map_parameter(value: Any, *, decode_error_msg: str, type_error_msg: str) -> dict[str, Any]:
-    """
-    Get a map parameter of a GraphQL-over-HTTP request.
-    A string is decoded as JSON, since GET requests and form data send the map as a JSON string.
-    A parameter of the wrong type makes the request not well-formed, so the errors use status 422.
-    """
-    # An empty string is the same as a missing parameter.
-    # See: https://http-spec.graphql.org/September2026/#sec-GET
-    if value is None or (isinstance(value, str) and not value):
+    if value is None:
         return {}
 
+    # GET requests and form data send maps as JSON strings.
     if isinstance(value, str):
+        # An empty string is the same as a missing parameter.
+        # See: https://http-spec.graphql.org/September2026/#sec-GET
+        if not value:
+            return {}
+
         return load_json_dict(
             value,
             decode_error_msg=decode_error_msg,
@@ -316,3 +317,11 @@ def _get_json_map_parameter(value: Any, *, decode_error_msg: str, type_error_msg
         raise GraphQLRequestDecodingError(type_error_msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
 
     return value
+
+
+def _get_string_parameter(value: Any, *, type_error_msg: str) -> str | None:
+    if value is not None and not isinstance(value, str):
+        raise GraphQLRequestDecodingError(type_error_msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
+
+    # An empty string is the same as a missing parameter.
+    return value or None

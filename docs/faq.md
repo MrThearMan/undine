@@ -110,11 +110,13 @@ The response for a request error has no `data` entry, and it uses a 4xx status c
 
 The status code depends on the kind of request error:
 
-- `400`: The JSON body or the GraphQL document cannot be parsed.
+- `400`: The request body or the GraphQL document cannot be parsed.
 - `405`: A mutation is sent with another method than `POST`.
   The response has the `Allow: POST` header.
-- `422`: The request is missing the document or has parameters of the wrong shape,
-  the document does not pass validation, the operation to execute cannot be determined,
+- `415`: The `Content-Type` header of the request is missing or not supported.
+- `422`: The request is missing the document, or a parameter (`query`, `operationName`,
+  `variables`, `extensions`) has the wrong type or is not valid JSON. Also when the document
+  does not pass validation, the operation to execute cannot be determined,
   or the variables do not match the operation's variable definitions.
 
 The `status_code` in the error `extensions` is the same as the status code of the response.

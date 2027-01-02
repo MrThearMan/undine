@@ -67,7 +67,9 @@ def load_json_dict(
     :param string: The string to load.
     :param decode_error_msg: The error message to use if decoding fails.
     :param type_error_msg: The error message to use if the string is not a JSON object.
-    :param decode_error_status: The HTTP status code to use if decoding fails.
+    :param decode_error_status: The HTTP status code to use if decoding fails. A request body that cannot be
+                                parsed uses 400. A request parameter that is not valid JSON makes the request
+                                not well-formed, so it uses 422.
     :raises GraphQLRequestDecodingError: If decoding fails or the string is not a JSON object.
     :return: The loaded JSON dict.
     """
