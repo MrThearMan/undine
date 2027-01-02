@@ -4,6 +4,8 @@ import pytest
 from django.conf import settings as django_settings
 from django.core.cache import caches
 
+from tests.test_integrations.test_channels.helpers import stop_started_communicators
+
 
 @pytest.fixture(autouse=True)
 def _clear_sse_cache():
@@ -14,3 +16,10 @@ def _clear_sse_cache():
         yield
     finally:
         cache.clear()
+
+
+@pytest.fixture(autouse=True)
+async def _stop_started_communicators():
+    """Stop the consumers a test left running before the test database is flushed."""
+    yield
+    await stop_started_communicators()

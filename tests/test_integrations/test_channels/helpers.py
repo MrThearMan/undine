@@ -3,8 +3,20 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+from contextlib import suppress
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, AsyncIterator, Iterable, Literal, NotRequired, Protocol, TypedDict, Unpack
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    AsyncIterator,
+    ClassVar,
+    Iterable,
+    Literal,
+    NotRequired,
+    Protocol,
+    TypedDict,
+    Unpack,
+)
 from unittest.mock import AsyncMock
 from urllib.parse import urlencode
 
@@ -95,6 +107,39 @@ def make_http_scope(**kwargs: Unpack[HTTPScopeArgs]) -> HTTPScope:
     return scope
 
 
+class TrackedCommunicator(ApplicationCommunicator):
+    """An `ApplicationCommunicator` that records itself when its application starts."""
+
+    started: ClassVar[list[TrackedCommunicator]] = []
+
+    async def send_input(self, message: Any) -> None:
+        if self not in self.started:
+            self.started.append(self)
+        await super().send_input(message)
+
+
+async def stop_started_communicators() -> None:
+    """
+    Disconnect every consumer that a test started, and wait for it to stop.
+
+    A consumer that is still running at the end of a test can write its session to the database
+    while the database is flushed, which fails with "database table is locked" on SQLite.
+    """
+    communicators = list(TrackedCommunicator.started)
+    TrackedCommunicator.started.clear()
+
+    for communicator in communicators:
+        if communicator.future.done():
+            continue
+
+        await communicator.send_input({"type": "http.disconnect"})
+        with suppress(Exception):
+            await communicator.wait(timeout=STOP_COMMUNICATOR_TIMEOUT)
+
+
+STOP_COMMUNICATOR_TIMEOUT = 5
+
+
 def make_sse_communicator(
     *,
     method: RequestMethod = "GET",
@@ -112,7 +157,7 @@ def make_sse_communicator(
         session=session,
     )
     app = AuthMiddlewareStack(GraphQLSSEOperationRouter())
-    return ApplicationCommunicator(app, scope)
+    return TrackedCommunicator(app, scope)
 
 
 async def sse_send_request(communicator: ApplicationCommunicator, body: bytes = b"") -> None:
