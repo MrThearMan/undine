@@ -249,6 +249,66 @@ class RequestErrorParams(NamedTuple):
                 }
             ],
         ),
+        "variables is not a map": RequestErrorParams(
+            body=b'{"query": "query Q ($i: Int!) { hello(value: $i) }", "variables": [7]}',
+            status=422,
+            errors=[
+                {
+                    "message": "Variables must be a mapping.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
+        "variables is invalid json": RequestErrorParams(
+            body=b'{"query": "{ hello }", "variables": "not json"}',
+            status=422,
+            errors=[
+                {
+                    "message": "Variables are invalid JSON.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
+        "extensions is not a map": RequestErrorParams(
+            body=b'{"query": "{ hello }", "extensions": [1]}',
+            status=422,
+            errors=[
+                {
+                    "message": "Extensions must be a mapping.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
+        "query is a number": RequestErrorParams(
+            body=b'{"query": 123}',
+            status=422,
+            errors=[
+                {
+                    "message": "The `query` parameter must be a string.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
+        "query is a list": RequestErrorParams(
+            body=b'{"query": ["{ hello }"]}',
+            status=422,
+            errors=[
+                {
+                    "message": "The `query` parameter must be a string.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
+        "operation name is not a string": RequestErrorParams(
+            body=b'{"query": "{ hello }", "operationName": ["x"]}',
+            status=422,
+            errors=[
+                {
+                    "message": "Operation name must be a string.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
         "subscription over http": RequestErrorParams(
             body=b'{"query": "subscription { hello }"}',
             status=422,
@@ -285,6 +345,131 @@ def test_graphql_view__request_error(
 
     data = json.loads(response.content.decode())
     assert data == {"errors": errors}
+
+
+class ContentTypeErrorParams(NamedTuple):
+    content_type: str | None
+    errors: list[dict[str, Any]]
+
+
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        "missing": ContentTypeErrorParams(
+            content_type=None,
+            errors=[
+                {
+                    "message": "Must provide a 'Content-Type' header.",
+                    "extensions": {"status_code": 415, "error_code": "CONTENT_TYPE_MISSING"},
+                }
+            ],
+        ),
+        "unsupported": ContentTypeErrorParams(
+            content_type="text/plain",
+            errors=[
+                {
+                    "message": "'text/plain' is not a supported content type.",
+                    "extensions": {"status_code": 415, "error_code": "UNSUPPORTED_CONTENT_TYPE"},
+                }
+            ],
+        ),
+    }),
+)
+@pytest.mark.parametrize(**VIEWS)
+def test_graphql_view__request_error__content_type(
+    content_type: str | None,
+    errors: list[dict[str, Any]],
+    is_async: bool,
+    undine_settings,
+) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(
+        method="POST",
+        accepted_types=[MediaType("application/graphql-response+json")],
+        body=b'{"query": "{ hello }"}',
+        content_type=content_type,
+    )
+
+    response = call_graphql_view(request, is_async=is_async)
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 415
+    assert response["Content-Type"] == "application/graphql-response+json"
+
+    data = json.loads(response.content.decode())
+    assert data == {"errors": errors}
+
+
+class GetRequestErrorParams(NamedTuple):
+    query_params: dict[str, str]
+    errors: list[dict[str, Any]]
+
+
+@pytest.mark.parametrize(
+    **parametrize_helper({
+        "variables is invalid json": GetRequestErrorParams(
+            query_params={"query": "{ hello }", "variables": "not json"},
+            errors=[
+                {
+                    "message": "Variables are invalid JSON.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
+        "extensions is not a map": GetRequestErrorParams(
+            query_params={"query": "{ hello }", "extensions": "[1]"},
+            errors=[
+                {
+                    "message": "Extensions must be a mapping.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
+    }),
+)
+@pytest.mark.parametrize(**VIEWS)
+def test_graphql_view__request_error__get(
+    query_params: dict[str, str],
+    errors: list[dict[str, Any]],
+    is_async: bool,
+    undine_settings,
+) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(method="GET", accepted_types=[MediaType("application/graphql-response+json")])
+    for key, value in query_params.items():
+        request.GET.appendlist(key, value)
+
+    response = call_graphql_view(request, is_async=is_async)
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 422
+    assert response["Content-Type"] == "application/graphql-response+json"
+
+    data = json.loads(response.content.decode())
+    assert data == {"errors": errors}
+
+
+@pytest.mark.parametrize(**VIEWS)
+def test_graphql_view__get__empty_optional_parameters(is_async: bool, undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(method="GET", accepted_types=[MediaType("application/graphql-response+json")])
+    request.GET.appendlist("query", "{ hello }")
+    request.GET.appendlist("variables", "")
+    request.GET.appendlist("extensions", "")
+    request.GET.appendlist("operationName", "")
+
+    response = call_graphql_view(request, is_async=is_async)
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 200
+
+    data = json.loads(response.content.decode())
+    assert data == {"data": {"hello": "Hello, World!"}}
 
 
 @pytest.mark.parametrize(**ACCEPTED_TYPES)
@@ -342,6 +527,37 @@ def test_graphql_view__execution_error(accepted_type: str, is_async: bool, undin
             {
                 "message": "Failed.",
                 "path": ["fail"],
+                "extensions": {"status_code": 400},
+            },
+        ],
+    }
+
+
+@pytest.mark.parametrize(**ACCEPTED_TYPES)
+@pytest.mark.parametrize(**VIEWS)
+def test_graphql_view__execution_error__partial_data(accepted_type: str, is_async: bool, undine_settings) -> None:
+    undine_settings.SCHEMA = request_error_schema
+
+    request = MockRequest(
+        method="POST",
+        accepted_types=[MediaType(accepted_type)],
+        body=b'{"query": "query { hello maybeFail }"}',
+    )
+
+    response = call_graphql_view(request, is_async=is_async)
+
+    assert isinstance(response, HttpResponse)
+
+    assert response.status_code == 200
+    assert response["Content-Type"] == accepted_type
+
+    data = json.loads(response.content.decode())
+    assert data == {
+        "data": {"hello": "Hello, World!", "maybeFail": None},
+        "errors": [
+            {
+                "message": "Failed.",
+                "path": ["maybeFail"],
                 "extensions": {"status_code": 400},
             },
         ],

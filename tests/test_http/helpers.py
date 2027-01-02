@@ -42,6 +42,7 @@ request_error_schema = GraphQLSchema(
                 resolve=greeting_resolver,
             ),
             "fail": GraphQLField(GraphQLNonNull(GraphQLString), resolve=failing_resolver),
+            "maybeFail": GraphQLField(GraphQLString, resolve=failing_resolver),
         },
     ),
     mutation=GraphQLObjectType(

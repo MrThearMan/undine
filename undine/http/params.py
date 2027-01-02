@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.http.request import MediaType
@@ -158,34 +159,35 @@ class GraphQLRequestParamsParser:
 
     @classmethod
     def get_operation_name(cls, data: dict[str, Any]) -> str | None:
-        return data.get("operationName") or None
+        operation_name: Any = data.get("operationName") or None
+        if operation_name is not None and not isinstance(operation_name, str):
+            msg = "Operation name must be a string."
+            raise GraphQLRequestDecodingError(msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
+        return operation_name
 
     @classmethod
-    def get_operation_variables(cls, data: dict[str, Any]) -> dict[str, str]:
-        variables: dict[str, str] | str | None = data.get("variables")
-        if isinstance(variables, str):
-            variables = load_json_dict(
-                variables,
-                decode_error_msg="Variables are invalid JSON.",
-                type_error_msg="Variables must be a mapping.",
-            )
-        return variables or {}
+    def get_operation_variables(cls, data: dict[str, Any]) -> dict[str, Any]:
+        return _get_json_map_parameter(
+            data.get("variables"),
+            decode_error_msg="Variables are invalid JSON.",
+            type_error_msg="Variables must be a mapping.",
+        )
 
     @classmethod
-    def get_operation_extensions(cls, data: dict[str, Any]) -> dict[str, str]:
-        extensions: dict[str, str] | str | None = data.get("extensions")
-        if isinstance(extensions, str):
-            extensions = load_json_dict(
-                extensions,
-                decode_error_msg="Extensions are invalid JSON.",
-                type_error_msg="Extensions must be a mapping.",
-            )
-        return extensions or {}
+    def get_operation_extensions(cls, data: dict[str, Any]) -> dict[str, Any]:
+        return _get_json_map_parameter(
+            data.get("extensions"),
+            decode_error_msg="Extensions are invalid JSON.",
+            type_error_msg="Extensions must be a mapping.",
+        )
 
     @classmethod
     def parse_document(cls, data: dict[str, Any], extensions: dict[str, str]) -> str:
         if not undine_settings.PERSISTED_DOCUMENTS_ONLY:
             query = data.get("query")
+            if query is not None and not isinstance(query, str):
+                msg = "The `query` parameter must be a string."
+                raise GraphQLRequestDecodingError(msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
             if query:
                 return query
 
@@ -212,6 +214,9 @@ class GraphQLRequestParamsParser:
     async def parse_document_async(cls, data: dict[str, Any], extensions: dict[str, str]) -> str:
         if not undine_settings.PERSISTED_DOCUMENTS_ONLY:
             query = data.get("query")
+            if query is not None and not isinstance(query, str):
+                msg = "The `query` parameter must be a string."
+                raise GraphQLRequestDecodingError(msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
             if query:
                 return query
 
@@ -286,3 +291,28 @@ class GraphQLHttpParams:
     variables: dict[str, Any]
     operation_name: str | None
     extensions: dict[str, Any]
+
+
+def _get_json_map_parameter(value: Any, *, decode_error_msg: str, type_error_msg: str) -> dict[str, Any]:
+    """
+    Get a map parameter of a GraphQL-over-HTTP request.
+    A string is decoded as JSON, since GET requests and form data send the map as a JSON string.
+    A parameter of the wrong type makes the request not well-formed, so the errors use status 422.
+    """
+    # An empty string is the same as a missing parameter.
+    # See: https://http-spec.graphql.org/September2026/#sec-GET
+    if value is None or (isinstance(value, str) and not value):
+        return {}
+
+    if isinstance(value, str):
+        return load_json_dict(
+            value,
+            decode_error_msg=decode_error_msg,
+            type_error_msg=type_error_msg,
+            decode_error_status=HTTPStatus.UNPROCESSABLE_ENTITY,
+        )
+
+    if not isinstance(value, dict):
+        raise GraphQLRequestDecodingError(type_error_msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
+
+    return value
