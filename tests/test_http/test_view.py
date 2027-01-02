@@ -309,6 +309,36 @@ class RequestErrorParams(NamedTuple):
                 }
             ],
         ),
+        "operation name is false": RequestErrorParams(
+            body=b'{"query": "{ hello }", "operationName": false}',
+            status=422,
+            errors=[
+                {
+                    "message": "Operation name must be a string.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
+        "document id is not a string": RequestErrorParams(
+            body=b'{"documentId": 1}',
+            status=422,
+            errors=[
+                {
+                    "message": "Document ID must be a string.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
+        "persisted query is not a map": RequestErrorParams(
+            body=b'{"extensions": {"persistedQuery": "abc"}}',
+            status=422,
+            errors=[
+                {
+                    "message": "The `persistedQuery` extension must be a mapping.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
         "subscription over http": RequestErrorParams(
             body=b'{"query": "subscription { hello }"}',
             status=422,
@@ -413,6 +443,15 @@ class GetRequestErrorParams(NamedTuple):
             errors=[
                 {
                     "message": "Variables are invalid JSON.",
+                    "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
+                }
+            ],
+        ),
+        "persisted query is not a map": GetRequestErrorParams(
+            query_params={"extensions": '{"persistedQuery": []}'},
+            errors=[
+                {
+                    "message": "The `persistedQuery` extension must be a mapping.",
                     "extensions": {"status_code": 422, "error_code": "REQUEST_DECODING_ERROR"},
                 }
             ],
