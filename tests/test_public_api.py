@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import dataclasses
+import sys
+import types
 from collections.abc import Callable
 from io import StringIO
 from typing import Any, NamedTuple
@@ -275,6 +277,17 @@ def test_find_contract_errors__module_without_all() -> None:
     errors = find_contract_errors(contract=contract, old_snapshot_names=set())
 
     assert errors == [f"Module '{__name__}' in [modules] has no '__all__'."]
+
+
+def test_find_contract_errors__underscore_name_in_all(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = types.ModuleType("example_module")
+    module.__all__ = ["_internal"]
+    monkeypatch.setitem(sys.modules, "example_module", module)
+    contract = dataclasses.replace(load_contract(), modules=["example_module"])
+
+    errors = find_contract_errors(contract=contract, old_snapshot_names=set())
+
+    assert errors == ["Name 'example_module._internal' has a leading underscore, so it cannot be in '__all__'."]
 
 
 def test_class_members__skip_members_that_another_library_adds() -> None:
