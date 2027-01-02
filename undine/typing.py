@@ -240,7 +240,7 @@ type SortedSequenceWithErrors[T] = SortedSequence[T] | SortedSequence[T | BaseEx
 
 # Literals
 
-type RequestMethod = Literal["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "HEAD", "WEBSOCKET"]
+type RequestMethod = Literal["GET", "POST", "QUERY", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "HEAD", "WEBSOCKET"]
 
 # NewTypes
 

@@ -7,6 +7,7 @@ import pytest
 from pytest_undine.client import GraphQLClientHTTPResponse
 from pytest_undine.query_logging import DBQueryData
 from tests.factories import PersistedDocumentFactory
+from tests.helpers import send_query_method_request
 from undine import Entrypoint, RootType, create_schema
 from undine.http.params import GraphQLRequestParamsParser
 from undine.persisted_documents.models import PersistedDocument, to_document_id
@@ -38,6 +39,24 @@ def test_persisted_documents(graphql, undine_settings) -> None:
 
     assert response.has_errors is False, response.errors
     assert response.json == {"data": {"hello": "Hello World"}}
+
+
+@pytest.mark.django_db
+def test_persisted_documents__query_method(graphql, undine_settings) -> None:
+    document = "query { hello }"
+    PersistedDocumentFactory.create(document_id=to_document_id(document), document=document)
+
+    class Query(RootType):
+        @Entrypoint
+        def hello() -> str:
+            return "Hello World"
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    response = send_query_method_request(graphql, {"documentId": to_document_id(document)})
+
+    assert response.status_code == 200
+    assert response.json() == {"data": {"hello": "Hello World"}}
 
 
 @pytest.mark.django_db
@@ -169,6 +188,33 @@ def test_persisted_documents__apq__save(graphql, undine_settings) -> None:
 
     persisted_document = PersistedDocument.objects.get(document_id=to_document_id(document))
     assert persisted_document.document == document
+
+
+@pytest.mark.django_db
+def test_persisted_documents__apq__save__query_method(graphql, undine_settings) -> None:
+    document = "query { hello }"
+
+    class Query(RootType):
+        @Entrypoint
+        def hello() -> str:
+            return "Hello World"
+
+    undine_settings.SCHEMA = create_schema(query=Query)
+
+    sha_hash = hashlib.sha256(document.encode("utf-8")).hexdigest()
+    extensions = {"persistedQuery": {"version": 1, "sha256Hash": sha_hash}}
+    response = send_query_method_request(graphql, {"query": document, "extensions": extensions})
+
+    assert response.status_code == 200
+    assert response.json() == {"data": {"hello": "Hello World"}}
+
+    persisted_document = PersistedDocument.objects.get(document_id=to_document_id(document))
+    assert persisted_document.document == document
+
+    response = send_query_method_request(graphql, {"extensions": extensions})
+
+    assert response.status_code == 200
+    assert response.json() == {"data": {"hello": "Hello World"}}
 
 
 @pytest.mark.django_db

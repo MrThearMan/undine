@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 from inspect import isawaitable
-from typing import Any, AsyncGenerator, Generator
+from typing import Any, AsyncGenerator, Generator, NamedTuple
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -21,7 +21,7 @@ from graphql import (
 )
 from graphql.type.definition import GraphQLArgument, GraphQLField, GraphQLNonNull
 
-from tests.helpers import MockRequest
+from tests.helpers import MockRequest, parametrize_helper
 from undine import Entrypoint, RootType, create_schema
 from undine.exceptions import GraphQLError, GraphQLErrorGroup
 from undine.execution import (
@@ -47,6 +47,7 @@ from undine.http.params import GraphQLHttpParams
 from undine.lifecycle.hooks import LifecycleHook
 from undine.lifecycle.managers import create_lifecycle_hook_context
 from undine.settings import example_schema
+from undine.typing import RequestMethod
 
 
 def test_execute_graphql(undine_settings) -> None:
@@ -623,7 +624,18 @@ def test_validate_http__subscription_not_allowed(undine_settings) -> None:
     assert context.result.errors[0].extensions.get("error_code") == "UNSUPPORTED_PROTOCOL_FOR_SUBSCRIPTIONS"
 
 
-def test_validate_http__mutation_non_post(undine_settings) -> None:
+class NonPostMethodParams(NamedTuple):
+    method: RequestMethod
+
+
+NON_POST_METHODS = parametrize_helper({
+    "GET": NonPostMethodParams(method="GET"),
+    "QUERY": NonPostMethodParams(method="QUERY"),
+})
+
+
+@pytest.mark.parametrize(**NON_POST_METHODS)
+def test_validate_http__mutation_non_post(method: RequestMethod, undine_settings) -> None:
     undine_settings.SCHEMA = GraphQLSchema(
         query=GraphQLObjectType(
             "Query",
@@ -638,7 +650,7 @@ def test_validate_http__mutation_non_post(undine_settings) -> None:
         extensions={},
     )
 
-    context = create_lifecycle_hook_context(params=params, request=MockRequest(method="GET"))
+    context = create_lifecycle_hook_context(params=params, request=MockRequest(method=method))
     context.document = parse("mutation { testing }")
 
     _validate_http(context, OperationType.MUTATION)
@@ -675,7 +687,8 @@ def test_validate_multipart_mixed__query_not_allowed(undine_settings) -> None:
     assert context.result.errors[0].extensions.get("error_code") == "CANNOT_USE_MULTIPART_MIXED_FOR_QUERIES"
 
 
-def test_validate_multipart_mixed__mutation_non_post(undine_settings) -> None:
+@pytest.mark.parametrize(**NON_POST_METHODS)
+def test_validate_multipart_mixed__mutation_non_post(method: RequestMethod, undine_settings) -> None:
     undine_settings.SCHEMA = example_schema
     undine_settings.ALLOW_MUTATIONS_WITH_MULTIPART_MIXED = True
 
@@ -687,7 +700,7 @@ def test_validate_multipart_mixed__mutation_non_post(undine_settings) -> None:
     )
 
     request = MockRequest(
-        method="GET",
+        method=method,
         response_content_type=MediaType("multipart/mixed"),
     )
     context = create_lifecycle_hook_context(params=params, request=request)
@@ -724,7 +737,8 @@ def test_validate_incremental__disabled(undine_settings) -> None:
     assert context.result.errors[0].extensions.get("error_code") == "INCREMENTAL_DELIVERY_NOT_SUPPORTED"
 
 
-def test_validate_incremental__mutation_non_post(undine_settings) -> None:
+@pytest.mark.parametrize(**NON_POST_METHODS)
+def test_validate_incremental__mutation_non_post(method: RequestMethod, undine_settings) -> None:
     undine_settings.EXPERIMENTAL_INCREMENTAL_DELIVERY = True
 
     params = GraphQLHttpParams(
@@ -734,7 +748,7 @@ def test_validate_incremental__mutation_non_post(undine_settings) -> None:
         extensions={},
     )
 
-    request = MockRequest(method="GET")
+    request = MockRequest(method=method)
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 
@@ -766,7 +780,8 @@ def test_validate_incremental__subscription(undine_settings) -> None:
     assert context.result.errors[0].extensions.get("error_code") == "UNSUPPORTED_PROTOCOL_FOR_SUBSCRIPTIONS"
 
 
-def test_validate_sse__mutation_non_post(undine_settings) -> None:
+@pytest.mark.parametrize(**NON_POST_METHODS)
+def test_validate_sse__mutation_non_post(method: RequestMethod, undine_settings) -> None:
     undine_settings.ALLOW_MUTATIONS_WITH_SSE = True
 
     params = GraphQLHttpParams(
@@ -776,7 +791,7 @@ def test_validate_sse__mutation_non_post(undine_settings) -> None:
         extensions={},
     )
 
-    request = MockRequest(method="GET")
+    request = MockRequest(method=method)
     context = create_lifecycle_hook_context(params=params, request=request)
     context.document = parse("mutation { testing }")
 

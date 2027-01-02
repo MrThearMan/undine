@@ -86,6 +86,52 @@ query {
 }
 ```
 
+## Can I send operations with the HTTP `QUERY` method?
+
+Yes. The [`QUERY` method]{:target="_blank"} is safe and idempotent like `GET`,
+but the request has a body like `POST`. This way, a read request has no URL length limit,
+and proxies know that they can retry it.
+
+[`QUERY` method]: https://www.rfc-editor.org/info/rfc10008/
+
+Send the operation in the body with the `application/json` or `application/graphql` content type.
+
+```shell
+curl -X QUERY http://localhost:8000/graphql/ \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/graphql-response+json" \
+  --data '{"query": "query { tasks { name } }"}'
+```
+
+Undine handles a `QUERY` request like a `POST` request, with these differences:
+
+- Form-encoded and `multipart/form-data` bodies are not supported. The response has status code `415`.
+  This also means that you cannot [upload files](file-upload.md) with `QUERY`.
+- Mutations are not allowed. The response has status code `405` and the `Allow: POST` header.
+
+[Persisted documents](persisted-documents.md) and the [response cache](caching.md) work
+in the same way as for `POST`. Whether a CDN caches `QUERY` responses depends on the CDN.
+[GraphiQL](settings.md#graphiql_enabled) keeps using `POST`.
+
+### CSRF protection
+
+Browsers always send a [CORS preflight request]{:target="_blank"} for `QUERY`,
+so a CSRF token is not needed for it. Django 6.2 and later do not check CSRF for `QUERY`.
+Older versions of `CsrfViewMiddleware` reject a `QUERY` request without a CSRF token
+with status code `403`. On these versions, do one of these:
+
+- Send the CSRF token in the `X-CSRFToken` header, in the same way as for `POST`.
+- Decorate the GraphQL view with `@csrf_exempt`. This also removes the CSRF check for `POST`,
+  so do not do this if you [upload files](file-upload.md).
+
+[CORS preflight request]: https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request
+
+### Server support
+
+These servers pass `QUERY` requests and their body to Django without extra configuration:
+uvicorn 0.58, gunicorn 27.0, Daphne 4.2, and nginx 1.26 as a reverse proxy.
+Check other servers and proxies in front of your API before your clients use `QUERY`.
+
 ## What HTTP status codes does Undine use for errors?
 
 Undine follows the [GraphQL over HTTP spec]{:target="_blank"}.
@@ -111,7 +157,7 @@ The response for a request error has no `data` entry, and it uses a 4xx status c
 The status code depends on the kind of request error:
 
 - `400`: The request body or the GraphQL document cannot be parsed.
-- `405`: A mutation is sent with another method than `POST`.
+- `405`: A mutation is sent with another method than `POST`, for example `GET` or `QUERY`.
   The response has the `Allow: POST` header.
 - `415`: The `Content-Type` header of the request is missing or not supported.
 - `422`: The request is missing the document, or a parameter (`query`, `operationName`,
