@@ -676,17 +676,7 @@ def find_contract_errors(*, contract: Contract, old_snapshot_names: set[str]) ->
     listed_names = contract.supported_names | contract.internal_names
 
     for module_name in contract.modules:
-        module = resolve_name(module_name)
-        if module is MISSING:
-            errors.append(f"Module '{module_name}' in [modules] does not exist.")
-            continue
-        if not hasattr(module, "__all__"):
-            errors.append(f"Module '{module_name}' in [modules] has no '__all__'.")
-            continue
-        for name in module.__all__:
-            qualified_name = f"{module_name}.{name}"
-            if qualified_name not in listed_names:
-                errors.append(f"Name '{qualified_name}' is in the public scope but not in [names].")
+        errors.extend(find_module_errors(module_name, listed_names=listed_names))
 
     duplicate_names = find_duplicates(contract.public_names, contract.semi_public_names, contract.internal_names)
     errors.extend(f"Name '{name}' is in more than one [names] list." for name in sorted(duplicate_names))
@@ -744,6 +734,23 @@ def find_contract_errors(*, contract: Contract, old_snapshot_names: set[str]) ->
         if kind not in contract.kinds
     )
 
+    return errors
+
+
+def find_module_errors(module_name: str, *, listed_names: set[str]) -> list[str]:
+    module = resolve_name(module_name)
+    if module is MISSING:
+        return [f"Module '{module_name}' in [modules] does not exist."]
+    if not hasattr(module, "__all__"):
+        return [f"Module '{module_name}' in [modules] has no '__all__'."]
+
+    errors: list[str] = []
+    for name in module.__all__:
+        qualified_name = f"{module_name}.{name}"
+        if is_underscore_internal(name):
+            errors.append(f"Name '{qualified_name}' has a leading underscore, so it cannot be in '__all__'.")
+        elif qualified_name not in listed_names:
+            errors.append(f"Name '{qualified_name}' is in the public scope but not in [names].")
     return errors
 
 

@@ -20,7 +20,7 @@ The public scope is where public, semi-public and internal names mix:
 
 The contract lists every name and member in the public scope as public, semi-public or internal,
 and the check fails on an unlisted one. Members with a single leading underscore are not in the public scope.
-The contract does not list them.
+The contract does not list them. A name with a single leading underscore in `__all__` is an error.
 Everything outside the public scope is internal, and the contract does not list it.
 
 ### What is public
