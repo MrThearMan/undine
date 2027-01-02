@@ -72,22 +72,20 @@ class GraphQLRequestParamsParser:
         content_type = MediaType(request.content_type)
         charset = str(content_type.params.get("charset", "utf-8"))
 
+        # Django does not parse 'QUERY' request bodies into 'request.POST' or 'request.FILES'.
+        has_form_data = request.method != "QUERY"
+
         if content_type.main_type == "application":
             if content_type.sub_type == "json":
                 return parse_json_body(request.body, charset=charset)
             if content_type.sub_type == "graphql":
                 return {"query": decode_body(request.body, charset=charset)}
-
-        # 'QUERY' is a safe method, so it should not upload files.
-        # Django also does not parse 'QUERY' request bodies into 'request.POST'.
-        if request.method == "QUERY":
-            raise GraphQLUnsupportedContentTypeError(content_type=content_type)
-
-        if content_type.main_type == "application" and content_type.sub_type == "x-www-form-urlencoded":
-            return request.POST.dict()  # type: ignore[return-value]
+            if has_form_data and content_type.sub_type == "x-www-form-urlencoded":
+                return request.POST.dict()  # type: ignore[return-value]
 
         if (
-            undine_settings.FILE_UPLOAD_ENABLED
+            has_form_data
+            and undine_settings.FILE_UPLOAD_ENABLED
             and content_type.main_type == "multipart"
             and content_type.sub_type == "form-data"
         ):
