@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
-from contextlib import suppress
 from http import HTTPStatus
 from typing import (
     TYPE_CHECKING,
@@ -37,6 +36,9 @@ from undine.typing import GQLInfo, RequestMethod, SSEState
 
 if TYPE_CHECKING:
     from django.contrib.sessions.backends.base import SessionBase
+
+
+STOP_COMMUNICATOR_TIMEOUT = 5
 
 
 async def session_aget(session: SessionBase, key: str) -> Any:
@@ -108,8 +110,6 @@ def make_http_scope(**kwargs: Unpack[HTTPScopeArgs]) -> HTTPScope:
 
 
 class TrackedCommunicator(ApplicationCommunicator):
-    """An `ApplicationCommunicator` that records itself when its application starts."""
-
     started: ClassVar[list[TrackedCommunicator]] = []
 
     async def send_input(self, message: Any) -> None:
@@ -120,10 +120,10 @@ class TrackedCommunicator(ApplicationCommunicator):
 
 async def stop_started_communicators() -> None:
     """
-    Disconnect every consumer that a test started, and wait for it to stop.
+    Disconnect every consumer that the test started, and wait for it to stop.
 
-    A consumer that is still running at the end of a test can write its session to the database
-    while the database is flushed, which fails with "database table is locked" on SQLite.
+    A consumer that still runs at the end of a test can write its session to the database
+    while the test database is flushed, which fails with "database table is locked" on SQLite.
     """
     communicators = list(TrackedCommunicator.started)
     TrackedCommunicator.started.clear()
@@ -132,12 +132,9 @@ async def stop_started_communicators() -> None:
         if communicator.future.done():
             continue
 
-        await communicator.send_input({"type": "http.disconnect"})
-        with suppress(Exception):
-            await communicator.wait(timeout=STOP_COMMUNICATOR_TIMEOUT)
-
-
-STOP_COMMUNICATOR_TIMEOUT = 5
+        # Skip 'TrackedCommunicator.send_input' so that the communicator is not registered again.
+        await ApplicationCommunicator.send_input(communicator, {"type": "http.disconnect"})
+        await communicator.wait(timeout=STOP_COMMUNICATOR_TIMEOUT)
 
 
 def make_sse_communicator(

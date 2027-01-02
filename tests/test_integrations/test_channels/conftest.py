@@ -20,6 +20,5 @@ def _clear_sse_cache():
 
 @pytest.fixture(autouse=True)
 async def _stop_started_communicators():
-    """Stop the consumers a test left running before the test database is flushed."""
     yield
     await stop_started_communicators()
