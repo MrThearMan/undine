@@ -54,20 +54,27 @@ def decode_body(body: bytes, charset: str = "utf-8") -> str:
         raise GraphQLRequestDecodingError(msg) from error
 
 
-def load_json_dict(string: str, *, decode_error_msg: str, type_error_msg: str) -> dict[str, Any]:
+def load_json_dict(
+    string: str,
+    *,
+    decode_error_msg: str,
+    type_error_msg: str,
+    decode_error_status: int = HTTPStatus.BAD_REQUEST,
+) -> dict[str, Any]:
     """
     Load JSON dict from string, raising GraphQL errors if decoding fails.
 
     :param string: The string to load.
     :param decode_error_msg: The error message to use if decoding fails.
     :param type_error_msg: The error message to use if the string is not a JSON object.
+    :param decode_error_status: The HTTP status code to use if decoding fails.
     :raises GraphQLRequestDecodingError: If decoding fails or the string is not a JSON object.
     :return: The loaded JSON dict.
     """
     try:
         data = json.loads(string)
     except Exception as error:
-        raise GraphQLRequestDecodingError(decode_error_msg) from error
+        raise GraphQLRequestDecodingError(decode_error_msg, status=decode_error_status) from error
 
     if not isinstance(data, dict):
         raise GraphQLRequestDecodingError(type_error_msg, status=HTTPStatus.UNPROCESSABLE_ENTITY)
