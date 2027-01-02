@@ -40,9 +40,6 @@ __all__ = [
 ]
 
 
-GRAPHQL_REQUEST_METHODS: list[RequestMethod] = ["GET", "POST", "QUERY"]
-
-
 def require_graphql_request_sync(func: SyncViewIn) -> SyncViewOut:
     """
     Perform various checks on the request to ensure it's suitable for GraphQL operations in a synchronous server.
@@ -54,8 +51,8 @@ def require_graphql_request_sync(func: SyncViewIn) -> SyncViewOut:
 
     @wraps(func)
     def wrapper(request: DjangoRequestProtocol) -> DjangoResponseProtocol | HttpResponse:
-        if request.method not in GRAPHQL_REQUEST_METHODS:
-            return HttpMethodNotAllowedResponse(allowed_methods=GRAPHQL_REQUEST_METHODS)
+        if request.method not in _GRAPHQL_REQUEST_METHODS:
+            return HttpMethodNotAllowedResponse(allowed_methods=_GRAPHQL_REQUEST_METHODS)
 
         supported_types = [
             application_graphql,
@@ -95,8 +92,8 @@ def require_graphql_request_async(func: AsyncViewIn) -> AsyncViewOut:
 
     @wraps(func)
     async def wrapper(request: DjangoRequestProtocol) -> DjangoResponseProtocol | HttpResponse:
-        if request.method not in GRAPHQL_REQUEST_METHODS:
-            return HttpMethodNotAllowedResponse(allowed_methods=GRAPHQL_REQUEST_METHODS)
+        if request.method not in _GRAPHQL_REQUEST_METHODS:
+            return HttpMethodNotAllowedResponse(allowed_methods=_GRAPHQL_REQUEST_METHODS)
 
         supported_types = [
             event_stream,
@@ -238,3 +235,6 @@ def add_media_type_param(media_type: MediaType, *, name: str, value: str) -> Med
         del media_type.__dict__["range_params"]
 
     return media_type
+
+
+_GRAPHQL_REQUEST_METHODS: tuple[RequestMethod, ...] = ("GET", "POST", "QUERY")

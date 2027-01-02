@@ -126,8 +126,6 @@ Undine handles a `QUERY` request like a `POST` request, with these differences:
 - Form-encoded and `multipart/form-data` bodies are not supported. The response has status code `415`.
   This also means that you cannot [upload files](file-upload.md) with `QUERY`.
 - Mutations are not allowed. The response has status code `405` and the `Allow: POST` header.
-- [Server-Sent Events](subscriptions.md) in [Single Connection mode](subscriptions.md#single-connection-mode) do not use `QUERY`.
-  A `QUERY` request with a stream token is handled as a normal request.
 
 [Persisted documents](persisted-documents.md) and the [response cache](caching.md) work
 in the same way as for `POST`. The `Cache-Control` header is the same as for `GET`.
