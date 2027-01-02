@@ -131,9 +131,6 @@ PYTHON_GENERATED_MEMBERS = frozenset({
     "__total__",
     "__type_params__",
     "__weakref__",
-    "_abc_impl",
-    "_is_protocol",
-    "_is_runtime_protocol",
 })
 
 POSITIONAL_KINDS = frozenset({"positional-only", "positional-or-keyword"})
@@ -764,7 +761,10 @@ def is_member_scope_class(value: Any) -> bool:
 
 
 def class_members(cls: Any) -> set[str]:
-    """Members that the class or its metaclass define in Undine code, including inherited ones."""
+    """
+    Members that the class or its metaclass define in Undine code, including inherited ones.
+    Members with a leading underscore are internal, so they are not in the public scope.
+    """
     if not inspect.isclass(cls):
         return set()
 
@@ -777,7 +777,11 @@ def class_members(cls: Any) -> set[str]:
     for base_class in type(cls).__mro__:
         if is_own(base_class):
             names |= find_dict_members(base_class)
-    return names - PYTHON_GENERATED_MEMBERS
+    return {name for name in names - PYTHON_GENERATED_MEMBERS if not is_underscore_internal(name)}
+
+
+def is_underscore_internal(name: str) -> bool:
+    return name.startswith("_") and not (name.startswith("__") and name.endswith("__"))
 
 
 def find_dict_members(base_class: type) -> set[str]:
